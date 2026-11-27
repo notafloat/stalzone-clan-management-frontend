@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ABSENCE_MARK_STYLES,
   cycleStage,
@@ -18,6 +18,7 @@ import {
 import type { KvPlayer } from "@/lib/kv/store";
 import { playerPath } from "@/lib/members/members";
 import type { MarkUpdates } from "./KvView";
+import { KvScreenshotImport } from "./KvScreenshotImport";
 
 const WEEKDAYS = [
   "понедельник",
@@ -35,8 +36,48 @@ const TOOL_BUTTON =
 const FIELD =
   "w-full rounded-md border border-solid border-edge-217 bg-surface outline-none focus:border-ink";
 
+const STATUS_FILTERS = [
+  { id: "all", label: "Все" },
+  { id: "unmarked", label: "Без отметки" },
+  { id: "came", label: "Были" },
+  { id: "left", label: "Выходили" },
+  { id: "absent", label: "Не были" },
+] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number]["id"];
+
+const SORTS = [
+  { id: "squads", label: "По отрядам" },
+  { id: "name", label: "По нику" },
+  { id: "unmarked", label: "Сначала без отметки" },
+] as const;
+type Sort = (typeof SORTS)[number]["id"];
+
+const isUnmarked = (mark: KvMark) =>
+  !mark.absence && mark.stages.some((stage) => !stage);
+
+function matchesStatus(mark: KvMark, status: StatusFilter) {
+  switch (status) {
+    case "unmarked":
+      return isUnmarked(mark);
+    case "came":
+      return summarize(mark).kind === "came";
+    case "left":
+      return !mark.absence && mark.stages.includes("left");
+    case "absent":
+      return (
+        Boolean(mark.absence) || mark.stages.every((stage) => stage === "off")
+      );
+    default:
+      return true;
+  }
+}
+
+const FILTER_FIELD =
+  "h-8 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink";
+
 type RowProps = {
   player: KvPlayer;
+  squad?: string;
   mark: KvMark;
   isMe: boolean;
   isFocused: boolean;
@@ -176,6 +217,7 @@ function RowExtras({
 
 function DesktopRow({
   player,
+  squad,
   mark,
   isMe,
   isFocused,
@@ -196,6 +238,11 @@ function DesktopRow({
         >
           {player.name}
         </Link>
+        {squad !== undefined && (
+          <span className="ml-2 text-[12px] text-muted">
+            {squad || "не в составе"}
+          </span>
+        )}
       </div>
       {mark.absence ? (
         <div className="col-span-3 px-1.5">
@@ -227,6 +274,7 @@ function DesktopRow({
 
 function MobileRow({
   player,
+  squad,
   mark,
   isMe,
   isFocused,
@@ -240,10 +288,17 @@ function MobileRow({
       className="flex flex-col gap-2 rounded-lg border border-solid border-line p-3"
       style={{ backgroundColor: rowBackground(isFocused, isMe) }}
     >
-      <span
-        className={`min-w-0 truncate text-[15px] ${isMe ? "font-bold" : "font-semibold"}`}
-      >
-        {player.name}
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span
+          className={`min-w-0 truncate text-[15px] ${isMe ? "font-bold" : "font-semibold"}`}
+        >
+          {player.name}
+        </span>
+        {squad !== undefined && (
+          <span className="flex-none text-[12px] text-muted">
+            {squad || "не в составе"}
+          </span>
+        )}
       </span>
       {mark.absence ? (
         <AbsentButton
@@ -316,6 +371,10 @@ export function KvWarDetail({
   onDelete: () => void;
   onMessage: (message: string | undefined) => void;
 }) {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [sort, setSort] = useState<Sort>("squads");
+
   useEffect(() => {
     if (focusUuid) {
       document
@@ -345,6 +404,40 @@ export function KvWarDetail({
         }),
     ),
   ];
+
+  const query = search.trim().toLowerCase();
+  const visible = inWar.filter(
+    ({ uuid, name }) =>
+      (!query || name.toLowerCase().includes(query)) &&
+      matchesStatus(marks[uuid], status),
+  );
+  const isFiltered = Boolean(query) || status !== "all";
+  const groups =
+    sort === "squads"
+      ? plans
+          .map((plan) => ({
+            key: plan,
+            label: plan || "Не в составе",
+            players: visible.filter(({ uuid }) => marks[uuid].plan === plan),
+            showSquad: false,
+          }))
+          .filter((group) => group.players.length > 0)
+      : [
+          {
+            key: "all",
+            label: isFiltered ? "Найдено" : "Все игроки",
+            players: [...visible].sort(
+              (a, b) =>
+                (sort === "unmarked"
+                  ? Number(isUnmarked(marks[b.uuid])) -
+                    Number(isUnmarked(marks[a.uuid]))
+                  : 0) || a.name.localeCompare(b.name, "ru"),
+            ),
+            showSquad: true,
+          },
+        ];
+  const cameIn = (group: KvPlayer[]) =>
+    group.filter(({ uuid }) => summarize(marks[uuid]).kind === "came").length;
 
   let came = 0;
   let unmarked = 0;
@@ -454,6 +547,15 @@ export function KvWarDetail({
         <div className="flex-1" />
         {canEdit && (
           <>
+            <KvScreenshotImport
+              players={inWar}
+              marks={marks}
+              buttonClassName={TOOL_BUTTON}
+              onApply={(updates, message) => {
+                onUpdate(updates);
+                onMessage(message);
+              }}
+            />
             <button type="button" onClick={markAllIn} className={TOOL_BUTTON}>
               Все из состава были
             </button>
@@ -469,18 +571,59 @@ export function KvWarDetail({
         )}
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Поиск по нику"
+          aria-label="Поиск по нику"
+          className={`${FILTER_FIELD} w-50 max-w-full px-2.5`}
+        />
+        <select
+          value={status}
+          aria-label="Показать"
+          onChange={(event) => setStatus(event.target.value as StatusFilter)}
+          className={FILTER_FIELD}
+        >
+          {STATUS_FILTERS.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <select
+          value={sort}
+          aria-label="Сортировка"
+          onChange={(event) => setSort(event.target.value as Sort)}
+          className={FILTER_FIELD}
+        >
+          {SORTS.map(({ id, label }) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {isFiltered && (
+          <span className="text-[12.5px] text-muted">
+            показано {visible.length} из {inWar.length}
+          </span>
+        )}
+      </div>
+
+      {visible.length === 0 && (
+        <div className="rounded-md border border-solid border-line bg-surface p-8 text-center text-sm text-muted">
+          Никого не нашли
+        </div>
+      )}
+
       {isMobile ? (
-        plans.map((plan) => {
-          const group = inWar.filter(({ uuid }) => marks[uuid].plan === plan);
-          const groupCame = group.filter(
-            ({ uuid }) => summarize(marks[uuid]).kind === "came",
-          ).length;
+        groups.map(({ key, label, players: group, showSquad }) => {
+          const groupCame = cameIn(group);
           return (
-            <div key={plan} className="flex flex-col gap-2">
+            <div key={key} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2.5 px-0.5 pt-1">
-                <span className="text-[15px] font-semibold">
-                  {plan || "Не в составе"}
-                </span>
+                <span className="text-[15px] font-semibold">{label}</span>
                 <span className="text-[12px] text-muted">
                   пришли {groupCame} из {group.length}
                 </span>
@@ -489,6 +632,7 @@ export function KvWarDetail({
                 <MobileRow
                   key={player.uuid}
                   player={player}
+                  squad={showSquad ? marks[player.uuid].plan : undefined}
                   mark={marks[player.uuid]}
                   isMe={player.name === me}
                   isFocused={focusUuid === player.uuid}
@@ -522,19 +666,12 @@ export function KvWarDetail({
               ))}
               <span />
             </div>
-            {plans.map((plan) => {
-              const group = inWar.filter(
-                ({ uuid }) => marks[uuid].plan === plan,
-              );
-              const groupCame = group.filter(
-                ({ uuid }) => summarize(marks[uuid]).kind === "came",
-              ).length;
+            {groups.map(({ key, label, players: group, showSquad }) => {
+              const groupCame = cameIn(group);
               return (
-                <div key={plan}>
+                <div key={key}>
                   <div className="-mt-px flex h-9 items-center justify-between gap-3 border-t border-solid border-line-227 bg-alt-250 px-4">
-                    <span className="text-[13.5px] font-semibold">
-                      {plan || "Не в составе"}
-                    </span>
+                    <span className="text-[13.5px] font-semibold">{label}</span>
                     <span className="text-[12px] text-muted">
                       пришли {groupCame} из {group.length}
                     </span>
@@ -543,6 +680,7 @@ export function KvWarDetail({
                     <DesktopRow
                       key={player.uuid}
                       player={player}
+                      squad={showSquad ? marks[player.uuid].plan : undefined}
                       mark={marks[player.uuid]}
                       isMe={player.name === me}
                       isFocused={focusUuid === player.uuid}
