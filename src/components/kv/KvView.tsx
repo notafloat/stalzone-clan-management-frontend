@@ -8,6 +8,7 @@ import {
   createKvWar,
   deleteKvWar,
   saveKvMarks,
+  saveKvStats,
 } from "@/app/kv/actions";
 import {
   ABSENCE_MARK_STYLES,
@@ -17,8 +18,10 @@ import {
   weekdayDate,
   weekdayOf,
   type KvMark,
+  type KvStats,
   type KvWar,
 } from "@/lib/kv/kv";
+import type { BattleStats } from "@/lib/kv/match-names";
 import type { KvPlayer } from "@/lib/kv/store";
 import { playerPath } from "@/lib/members/members";
 import { pluralRu } from "@/lib/plural";
@@ -113,6 +116,7 @@ function describe(mark: KvMark | undefined, isMandatory: boolean) {
 export function KvView({
   wars: initialWars,
   marks: initialMarks,
+  stats: initialStats,
   players,
   rules,
   planOrder,
@@ -123,6 +127,7 @@ export function KvView({
 }: {
   wars: KvWar[];
   marks: AllMarks;
+  stats: KvStats;
   players: KvPlayer[];
   rules: KvRules;
   planOrder: string[];
@@ -132,6 +137,7 @@ export function KvView({
   initialWar?: string;
 }) {
   const [marks, setMarks] = useState(initialMarks);
+  const [battle, setBattle] = useState(initialStats);
   const [wars, setWars] = useState(initialWars);
   const [openWar, setOpenWar] = useState(
     initialWars.some(({ date }) => date === initialWar)
@@ -183,6 +189,24 @@ export function KvView({
       [date]: { ...current[date], ...updates },
     }));
     enqueue({ date, updates });
+  }
+
+  async function saveStageStats(
+    date: string,
+    stage: number,
+    rows: Record<string, BattleStats>,
+  ) {
+    const ok = await saveKvStats(date, stage, rows).catch(() => false);
+    if (ok) {
+      setBattle((current) => {
+        const war = { ...current[date] };
+        for (const [uuid, stats] of Object.entries(rows)) {
+          war[uuid] = { ...war[uuid], [stage]: stats };
+        }
+        return { ...current, [date]: war };
+      });
+    }
+    return ok;
   }
 
   async function confirm(date: string) {
@@ -337,6 +361,7 @@ export function KvView({
           date={openWar}
           wars={wars}
           marks={marks[openWar] ?? {}}
+          battle={battle[openWar] ?? {}}
           players={players}
           planOrder={planOrder}
           me={me}
@@ -358,6 +383,7 @@ export function KvView({
             setFocusUuid(undefined);
           }}
           onUpdate={(updates) => updateMarks(openWar, updates)}
+          onSaveStats={(stage, rows) => saveStageStats(openWar, stage, rows)}
           onConfirm={() => confirm(openWar)}
           onDelete={() => removeWar(openWar)}
           onMessage={setMessage}
@@ -445,6 +471,13 @@ export function KvView({
           </h1>
           <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13.5px] text-ink-soft">
             <span>{summaryParts.join(" · ")}</span>
+            <Link
+              href="/kv/report"
+              data-kv-report
+              className="text-[13px] text-muted underline"
+            >
+              отчёт за неделю
+            </Link>
             {canEdit && (
               <Link
                 href="/admin?tab=kv"

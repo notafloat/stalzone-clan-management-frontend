@@ -1,13 +1,15 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { kvMarks, kvWars, players } from "@/lib/db/schema";
+import { kvMarks, kvStats, kvWars, players } from "@/lib/db/schema";
 import { RANK_BY_ID } from "@/lib/members/members";
 import type { Lineup } from "@/lib/squads/lineup";
+import type { BattleStats } from "./match-names";
 import type { ClanRank } from "@/lib/stalzone/types";
 import {
   withUnmarkedAsOff,
   type KvMark,
+  type KvStats,
   type KvWar,
   type StageMark,
 } from "./kv";
@@ -55,6 +57,77 @@ export async function getKvData(db: Db) {
     })),
     marks: byWar,
   };
+}
+
+export async function getKvStats(db: Db): Promise<KvStats> {
+  const rows = await db.select().from(kvStats);
+  const stats: KvStats = {};
+  for (const {
+    warDate,
+    playerUuid,
+    stage,
+    kills,
+    deaths,
+    assists,
+    treasury,
+    score,
+  } of rows) {
+    stats[warDate] ??= {};
+    stats[warDate][playerUuid] ??= {};
+    stats[warDate][playerUuid][stage] = {
+      kills,
+      deaths,
+      assists,
+      treasury,
+      score,
+    };
+  }
+  return stats;
+}
+
+/** Only for players who are in that war; anyone else is skipped. */
+export async function saveStats(
+  db: Db,
+  date: string,
+  stage: number,
+  rows: Record<string, BattleStats>,
+  updatedBy: string,
+) {
+  const inWar = new Set(
+    (
+      await db
+        .select({ uuid: kvMarks.playerUuid })
+        .from(kvMarks)
+        .where(eq(kvMarks.warDate, date))
+    ).map(({ uuid }) => uuid),
+  );
+  const values = Object.entries(rows)
+    .filter(([uuid]) => inWar.has(uuid))
+    .map(([playerUuid, stats]) => ({
+      warDate: date,
+      playerUuid,
+      stage,
+      ...stats,
+      updatedBy,
+      updatedAt: new Date(),
+    }));
+  if (values.length === 0) return 0;
+  await db
+    .insert(kvStats)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [kvStats.warDate, kvStats.playerUuid, kvStats.stage],
+      set: {
+        kills: sql`excluded.kills`,
+        deaths: sql`excluded.deaths`,
+        assists: sql`excluded.assists`,
+        treasury: sql`excluded.treasury`,
+        score: sql`excluded.score`,
+        updatedBy: sql`excluded.updated_by`,
+        updatedAt: sql`excluded.updated_at`,
+      },
+    });
+  return values.length;
 }
 
 /** Copies today's lineup, so that later lineup changes don't rewrite past wars. */
@@ -107,6 +180,7 @@ export async function createWar(
 
 export async function deleteWar(db: Db, date: string) {
   await db.transaction(async (tx) => {
+    await tx.delete(kvStats).where(eq(kvStats.warDate, date));
     await tx.delete(kvMarks).where(eq(kvMarks.warDate, date));
     await tx.delete(kvWars).where(eq(kvWars.date, date));
   });

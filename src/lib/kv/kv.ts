@@ -1,3 +1,5 @@
+import { STAT_COLUMNS, STAT_LIMITS, type BattleStats } from "./match-names";
+
 export type StageMark = "in" | "left" | "off" | null;
 export type AbsenceKind = "" | "reason" | "no";
 
@@ -13,6 +15,37 @@ export type KvMark = {
 };
 
 export type KvWar = { date: string; confirmed: boolean; mandatory: boolean };
+
+/** Scoreboard numbers per war, player and stage (0, 1 or 2). */
+export type KvStats = Record<
+  string,
+  Record<string, Partial<Record<number, BattleStats>>>
+>;
+
+const STAGE_COUNT_FOR_STATS = 3;
+
+/** Checks stats sent from the browser: whole numbers within the scoreboard's limits. */
+export function parseStageStats(value: unknown): BattleStats | null {
+  const row = (value ?? {}) as Record<string, unknown>;
+  const stats: Partial<BattleStats> = {};
+  for (const column of STAT_COLUMNS) {
+    const number = row[column];
+    if (
+      !Number.isInteger(number) ||
+      (number as number) < 0 ||
+      (number as number) > STAT_LIMITS[column]
+    ) {
+      return null;
+    }
+    stats[column] = number as number;
+  }
+  return stats as BattleStats;
+}
+
+export const isStage = (value: unknown): value is number =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) < STAGE_COUNT_FOR_STATS;
 
 export type SummaryKind = "came" | "reason" | "no" | "unknown";
 

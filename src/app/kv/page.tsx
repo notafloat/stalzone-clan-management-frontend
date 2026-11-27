@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { dayKey } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
-import { getKvData, getKvPlayers } from "@/lib/kv/store";
+import { getKvData, getKvPlayers, getKvStats } from "@/lib/kv/store";
 import { isOfficerRank } from "@/lib/members/members";
 import { getCurrentMembership } from "@/lib/members/roster";
 import { getKvRules } from "@/lib/settings/store";
@@ -50,6 +50,7 @@ async function Kv({ searchParams }: { searchParams: KvSearchParams }) {
 
   const loaded = await Promise.all([
     getKvData(db),
+    getKvStats(db),
     getKvPlayers(db),
     getKvRules(),
     getLineup(db),
@@ -59,7 +60,7 @@ async function Kv({ searchParams }: { searchParams: KvSearchParams }) {
     return null;
   });
   if (!loaded) return unavailable("КВ временно недоступны.");
-  const [{ wars, marks }, players, rules, { lineup }, { war }] = loaded;
+  const [{ wars, marks }, stats, players, rules, { lineup }, { war }] = loaded;
 
   return (
     <KvView
@@ -67,6 +68,7 @@ async function Kv({ searchParams }: { searchParams: KvSearchParams }) {
       key={wars.map(({ date }) => date).join()}
       wars={wars}
       marks={marks}
+      stats={stats}
       players={players}
       rules={rules}
       planOrder={lineup.squads.map(({ name }) => name)}

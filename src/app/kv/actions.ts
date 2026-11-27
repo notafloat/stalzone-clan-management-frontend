@@ -1,12 +1,20 @@
 "use server";
 
 import { dayKey } from "@/lib/dates";
-import { isWarDate, parseMarkUpdate, weekdayOf } from "@/lib/kv/kv";
+import {
+  isStage,
+  isWarDate,
+  parseMarkUpdate,
+  parseStageStats,
+  weekdayOf,
+} from "@/lib/kv/kv";
+import type { BattleStats } from "@/lib/kv/match-names";
 import {
   confirmWar,
   createWar,
   deleteWar,
   saveMarks,
+  saveStats,
   warExists,
   type MarkUpdate,
 } from "@/lib/kv/store";
@@ -33,6 +41,25 @@ export async function saveKvMarks(date: unknown, marks: unknown) {
   const updates = parseUpdates(marks);
   if (!officer || !isWarDate(date) || !updates) return false;
   await saveMarks(officer.db, date, updates, officer.name);
+  return true;
+}
+
+/** Rows that aren't all valid are refused as a whole, rather than saved in part. */
+export async function saveKvStats(
+  date: unknown,
+  stage: unknown,
+  rows: unknown,
+) {
+  const officer = await getOfficerContext(KV_PATH);
+  if (!officer || !isWarDate(date) || !isStage(stage)) return false;
+  if (typeof rows !== "object" || rows === null) return false;
+  const parsed: Record<string, BattleStats> = {};
+  for (const [uuid, stats] of Object.entries(rows)) {
+    const valid = parseStageStats(stats);
+    if (!valid || typeof uuid !== "string") return false;
+    parsed[uuid] = valid;
+  }
+  await saveStats(officer.db, date, stage, parsed, officer.name);
   return true;
 }
 

@@ -73,7 +73,30 @@ The database holds clan war marks, notes and history that exist nowhere else. On
 0 4 * * * /home/ubuntu/mozg/deploy/backup.sh >> /home/ubuntu/mozg/backups/backup.log 2>&1
 ```
 
-A backup on the server won't survive losing the server, so copy them to your PC regularly:
+### Copies outside the server
+
+A backup on the server won't survive losing the server. The backup script can send each night's file to a Telegram chat:
+
+1. In Telegram, open `@BotFather`, send `/newbot` and follow the steps. Keep the token it gives you secret: anyone with it controls the bot.
+2. Send any message to your new bot, then open `https://api.telegram.org/botTOKEN/getUpdates` in a browser, with your token in place of `TOKEN`. The number after `"chat":{"id":` is your chat id.
+3. On the server, add both to `~/mozg/.env`:
+
+   ```
+   TELEGRAM_BOT_TOKEN=...
+   TELEGRAM_CHAT_ID=...
+   ```
+
+4. Check that it works:
+
+   ```sh
+   ~/mozg/deploy/backup.sh
+   ```
+
+   The file should arrive in the chat. Telegram bots can send files up to 50 MB; uploaded map images make backups bigger, and anything larger is kept on the server only, with a note in `backups/backup.log`.
+
+The backups hold everything on the site, officer notes included, so keep the chat private.
+
+You can also copy them to your PC:
 
 ```sh
 scp -r ubuntu@SERVER_IP:mozg/backups ./mozg-backups

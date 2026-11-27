@@ -19,6 +19,40 @@ import type { KvPlayer } from "@/lib/kv/store";
 import { playerPath } from "@/lib/members/members";
 import type { MarkUpdates } from "./KvView";
 import { KvScreenshotImport } from "./KvScreenshotImport";
+import type { BattleStats } from "@/lib/kv/match-names";
+
+type PlayerBattle = Partial<Record<number, BattleStats>>;
+
+/** The stats from every stage that has them, added up; each stage is in the tooltip. */
+function BattleLine({ battle }: { battle?: PlayerBattle }) {
+  const stages = Object.entries(battle ?? {}).sort(
+    ([a], [b]) => Number(a) - Number(b),
+  );
+  if (stages.length === 0) return null;
+  const total = { kills: 0, deaths: 0, assists: 0, score: 0 };
+  for (const [, stats] of stages) {
+    if (!stats) continue;
+    total.kills += stats.kills;
+    total.deaths += stats.deaths;
+    total.assists += stats.assists;
+    total.score += stats.score;
+  }
+  const title = stages
+    .map(
+      ([stage, stats]) =>
+        `Этап ${Number(stage) + 1}: убийства ${stats?.kills}, смерти ${stats?.deaths}, помощь ${stats?.assists}, счёт ${stats?.score}`,
+    )
+    .join("\n");
+  return (
+    <div
+      data-battle
+      title={title}
+      className="mt-0.5 font-jetbrains-mono text-[11.5px] font-normal text-muted"
+    >
+      У/С/П {total.kills}/{total.deaths}/{total.assists} · счёт {total.score}
+    </div>
+  );
+}
 
 const WEEKDAYS = [
   "понедельник",
@@ -78,6 +112,7 @@ const FILTER_FIELD =
 type RowProps = {
   player: KvPlayer;
   squad?: string;
+  battle?: PlayerBattle;
   mark: KvMark;
   isMe: boolean;
   isFocused: boolean;
@@ -218,6 +253,7 @@ function RowExtras({
 function DesktopRow({
   player,
   squad,
+  battle,
   mark,
   isMe,
   isFocused,
@@ -243,6 +279,7 @@ function DesktopRow({
             {squad || "не в составе"}
           </span>
         )}
+        <BattleLine battle={battle} />
       </div>
       {mark.absence ? (
         <div className="col-span-3 px-1.5">
@@ -275,6 +312,7 @@ function DesktopRow({
 function MobileRow({
   player,
   squad,
+  battle,
   mark,
   isMe,
   isFocused,
@@ -300,6 +338,7 @@ function MobileRow({
           </span>
         )}
       </span>
+      <BattleLine battle={battle} />
       {mark.absence ? (
         <AbsentButton
           mark={mark}
@@ -336,6 +375,7 @@ export function KvWarDetail({
   date,
   wars,
   marks,
+  battle,
   players,
   planOrder,
   me,
@@ -348,6 +388,7 @@ export function KvWarDetail({
   onBack,
   onNavigate,
   onUpdate,
+  onSaveStats,
   onConfirm,
   onDelete,
   onMessage,
@@ -355,6 +396,7 @@ export function KvWarDetail({
   date: string;
   wars: KvWar[];
   marks: MarkUpdates;
+  battle: Record<string, PlayerBattle>;
   players: KvPlayer[];
   planOrder: string[];
   me: string;
@@ -367,6 +409,10 @@ export function KvWarDetail({
   onBack: () => void;
   onNavigate: (date: string) => void;
   onUpdate: (updates: MarkUpdates) => void;
+  onSaveStats: (
+    stage: number,
+    rows: Record<string, BattleStats>,
+  ) => Promise<boolean>;
   onConfirm: () => void;
   onDelete: () => void;
   onMessage: (message: string | undefined) => void;
@@ -551,9 +597,12 @@ export function KvWarDetail({
               players={inWar}
               marks={marks}
               buttonClassName={TOOL_BUTTON}
-              onApply={(updates, message) => {
+              onApply={async (updates, stats, message) => {
                 onUpdate(updates);
                 onMessage(message);
+                if (stats && !(await onSaveStats(stats.stage, stats.rows))) {
+                  onMessage(`${message}. Статистику сохранить не удалось`);
+                }
               }}
             />
             <button type="button" onClick={markAllIn} className={TOOL_BUTTON}>
@@ -632,6 +681,7 @@ export function KvWarDetail({
                 <MobileRow
                   key={player.uuid}
                   player={player}
+                  battle={battle[player.uuid]}
                   squad={showSquad ? marks[player.uuid].plan : undefined}
                   mark={marks[player.uuid]}
                   isMe={player.name === me}
@@ -680,6 +730,7 @@ export function KvWarDetail({
                     <DesktopRow
                       key={player.uuid}
                       player={player}
+                      battle={battle[player.uuid]}
                       squad={showSquad ? marks[player.uuid].plan : undefined}
                       mark={marks[player.uuid]}
                       isMe={player.name === me}

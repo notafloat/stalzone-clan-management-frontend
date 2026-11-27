@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { showInstallPrompt, useInstallOption } from "@/lib/install-prompt";
 
 const MENU_ITEM =
   "block w-full cursor-pointer border-0 bg-transparent px-4 py-2.25 text-left text-sm text-ink no-underline hover:bg-hover";
@@ -22,6 +23,8 @@ export function AccountMenu({
   showAdmin: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [showAppleHint, setShowAppleHint] = useState(false);
+  const installOption = useInstallOption();
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,6 +91,28 @@ export function AccountMenu({
               >
                 Админ-панель
               </Link>
+            )}
+            {installOption && (
+              <button
+                type="button"
+                data-install-app
+                onClick={() => {
+                  if (installOption === "prompt") {
+                    setIsOpen(false);
+                    void showInstallPrompt();
+                  } else {
+                    setShowAppleHint(!showAppleHint);
+                  }
+                }}
+                className={MENU_ITEM}
+              >
+                Установить приложение
+              </button>
+            )}
+            {installOption === "apple" && showAppleHint && (
+              <div className="px-4 pb-2 text-[12.5px] leading-[1.45] text-muted">
+                В Safari нажмите «Поделиться», затем «На экран „Домой“».
+              </div>
             )}
             <Link
               href="/characters"

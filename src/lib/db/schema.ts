@@ -151,6 +151,30 @@ export const kvMarks = pgTable(
   (table) => [primaryKey({ columns: [table.warDate, table.playerUuid] })],
 );
 
+/** What the scoreboard showed for one player on one stage of a clan war. */
+export const kvStats = pgTable(
+  "kv_stats",
+  {
+    warDate: date("war_date", { mode: "string" })
+      .notNull()
+      .references(() => kvWars.date),
+    playerUuid: text("player_uuid")
+      .notNull()
+      .references(() => players.uuid),
+    stage: integer("stage").notNull(),
+    kills: integer("kills").notNull(),
+    deaths: integer("deaths").notNull(),
+    assists: integer("assists").notNull(),
+    treasury: integer("treasury").notNull(),
+    score: integer("score").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.warDate, table.playerUuid, table.stage] }),
+  ],
+);
+
 export const activityDays = pgTable(
   "activity_days",
   {

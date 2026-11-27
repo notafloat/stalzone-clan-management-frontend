@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import {
   Geist,
   Geist_Mono,
@@ -34,6 +34,18 @@ export const metadata: Metadata = {
   title: "Панель клана [MOZG] Zero Braincells",
   description:
     "Состав, журнал и отряды клана [MOZG] Zero Braincells в STALCRAFT",
+  applicationName: "MOZG",
+  appleWebApp: {
+    title: "MOZG",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#121418" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

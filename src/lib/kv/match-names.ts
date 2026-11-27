@@ -50,41 +50,118 @@ const allowedMistakes = (length: number) =>
 
 const MAX_WORDS_PER_NAME = 3;
 
+/** The scoreboard's columns after the nickname, in order. */
+export const STAT_COLUMNS = [
+  "kills",
+  "deaths",
+  "assists",
+  "treasury",
+  "score",
+] as const;
+export type BattleStats = Record<(typeof STAT_COLUMNS)[number], number>;
+
+/** Anything above these is a misread, such as two numbers read as one. */
+export const STAT_LIMITS: BattleStats = {
+  kills: 500,
+  deaths: 500,
+  assists: 500,
+  treasury: 10_000_000,
+  score: 1_000_000,
+};
+
+export type FoundName = {
+  read: string;
+  mistakes: number;
+  /** Each row of numbers that followed the name, one per reading of the screenshot. */
+  rows: number[][];
+};
+
+/** The plain numbers right after the name, until the first word that isn't one. */
+function numbersAfter(words: string[], from: number) {
+  const numbers: number[] = [];
+  for (const word of words.slice(from)) {
+    if (!/^\d+$/.test(word)) break;
+    numbers.push(Number(word));
+  }
+  return numbers;
+}
+
 /**
- * Finds which of `names` appear in text read from a screenshot. A name can be split across
- * words by the reader, so runs of up to three neighbouring words are tried too.
+ * Finds which of `names` appear in text read from a screenshot, and the numbers that follow
+ * each one. A name can be split across words by the reader, so runs of up to three
+ * neighbouring words are tried too.
  */
 export function findNames(lines: string[], names: string[]) {
   const targets = names.map((name) => ({ name, folded: fold(name) }));
-  const found = new Map<string, { read: string; mistakes: number }>();
+  const found = new Map<string, FoundName>();
 
   for (const line of lines) {
     const words = line.split(/\s+/).filter(Boolean);
-    const pieces = new Set<string>();
+    const pieces: { text: string; stop: number }[] = [];
     for (let start = 0; start < words.length; start++) {
       const end = Math.min(words.length, start + MAX_WORDS_PER_NAME);
       for (let stop = start + 1; stop <= end; stop++) {
-        pieces.add(words.slice(start, stop).join(""));
+        pieces.push({ text: words.slice(start, stop).join(""), stop });
       }
     }
 
     for (const { name, folded } of targets) {
       if (!folded) continue;
+      let lineBest: { text: string; stop: number; mistakes: number } | null =
+        null;
       for (const piece of pieces) {
-        const read = fold(piece);
+        const read = fold(piece.text);
         if (read.length < 2 || Math.abs(read.length - folded.length) > 2) {
           continue;
         }
         const mistakes = editDistance(read, folded);
-        const best = found.get(name);
         if (
           mistakes <= allowedMistakes(folded.length) &&
-          (!best || mistakes < best.mistakes)
+          (!lineBest || mistakes < lineBest.mistakes)
         ) {
-          found.set(name, { read: piece, mistakes });
+          lineBest = { ...piece, mistakes };
         }
       }
+      if (!lineBest) continue;
+
+      const entry = found.get(name) ?? {
+        read: lineBest.text,
+        mistakes: lineBest.mistakes,
+        rows: [],
+      };
+      if (lineBest.mistakes < entry.mistakes) {
+        entry.read = lineBest.text;
+        entry.mistakes = lineBest.mistakes;
+      }
+      const numbers = numbersAfter(words, lineBest.stop);
+      if (numbers.length >= STAT_COLUMNS.length) {
+        entry.rows.push(numbers.slice(0, STAT_COLUMNS.length));
+      }
+      found.set(name, entry);
     }
   }
   return found;
+}
+
+/**
+ * The stats that most readings agree on. Null when no reading gave a believable row, so the
+ * officer fills them in or leaves them out.
+ */
+export function pickStats(rows: number[][]): BattleStats | null {
+  const counts = new Map<string, { row: number[]; count: number }>();
+  for (const row of rows) {
+    const isBelievable = STAT_COLUMNS.every(
+      (column, i) => row[i] <= STAT_LIMITS[column],
+    );
+    if (!isBelievable) continue;
+    const key = row.join(",");
+    const entry = counts.get(key) ?? { row, count: 0 };
+    entry.count++;
+    counts.set(key, entry);
+  }
+  const best = [...counts.values()].sort((a, b) => b.count - a.count)[0];
+  if (!best) return null;
+  return Object.fromEntries(
+    STAT_COLUMNS.map((column, i) => [column, best.row[i]]),
+  ) as BattleStats;
 }
