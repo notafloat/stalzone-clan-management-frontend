@@ -21,6 +21,22 @@ Locally, nothing is recorded while the app or `npm run tracker` is stopped. To h
 
 After changing `src/lib/db/schema.ts`, run `npm run db:generate` and then `npm run db:migrate`.
 
+## Gear
+
+Members' armour, weapons, melee weapons, containers and artefacts are on `/members?view=gear` and in their profiles. They come from three places:
+
+- **Operations.** The tracker asks for each member's operations once a day and adds the armour and weapons they took. The API shows no other equipment, melee weapons included. Such items stay "не подтверждено" until a person confirms them, because they may have been sold or rebuilt since. Later operations don't undo that.
+- **Screenshots.** The browser reads item titles, upgrade levels and the owner's nickname, and from a container's card its artefacts and what they add up to («Итоговые характеристики»). It downloads about 20 MB of text recognition data on first use, and the images never leave the computer. A screenshot confirms and adds items and raises levels, but never removes or lowers any. Several screenshots of one container add up, unless they contradict what is known: then the newest one counts.
+- **By hand.** Members can change their own gear, officers and above anyone's.
+
+Officers also see it on `/squads` while forming squads.
+
+Item names, icons and characteristics come from [EXBO's item database](https://github.com/EXBO-Studio/stalzone-database) (Apache 2.0). The tracker reads the list once a day, and the site fetches an item's characteristics at its upgrade level when somebody opens it, so the server needs access to `raw.githubusercontent.com`. What a container's artefacts add up to isn't there: artefacts have random properties that only the game knows.
+
+## Tags
+
+Officers and above can put up to three short tags next to a member's nickname: a preset («Бой», «Ралик», «Био», in `src/lib/members/tags.ts`) or their own text. The whole clan sees them, unlike notes.
+
 ## Deploying
 
 1. Set the variables from `.env.example` on the server, with new secrets and a real database password. The server won't start if a required one is missing.

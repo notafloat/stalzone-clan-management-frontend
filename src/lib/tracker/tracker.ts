@@ -8,6 +8,7 @@ import {
   type EventType,
 } from "@/lib/db/schema";
 import { dayKey } from "@/lib/dates";
+import { updateGear } from "@/lib/gear/sync";
 import { isAllowedClan, RANK_BY_ID, REGION } from "@/lib/members/members";
 import { saveClanInfo } from "@/lib/members/store";
 import { rememberTrackingStart } from "@/lib/settings/store";
@@ -174,7 +175,11 @@ export async function runTracker(db: Db) {
   });
   if (clan) await saveClanInfo(db, clan);
 
-  return { checked: active.length, events, failed };
+  const gearChecked = await updateGear(db, now).catch((error) => {
+    console.error("Could not update the gear:", error);
+    return 0;
+  });
+  return { checked: active.length, events, failed, gearChecked };
 }
 
 async function addFromRoster(

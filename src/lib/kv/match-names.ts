@@ -1,30 +1,15 @@
-/** Letters that look alike across Cyrillic and Latin, and common misreads, so a wrong guess still matches. */
-const LOOKALIKES: Record<string, string> = {
-  а: "a",
-  в: "b",
-  е: "e",
-  ё: "e",
-  к: "k",
-  м: "m",
-  н: "h",
-  о: "o",
-  р: "p",
-  с: "c",
-  т: "t",
-  у: "y",
-  х: "x",
+import { CYRILLIC_LOOKALIKES, foldText } from "@/lib/fold";
+
+/** Common misreads count as the same letter too, so a wrong guess still matches. */
+const LOOKALIKES = {
+  ...CYRILLIC_LOOKALIKES,
   "0": "o",
   "1": "l",
   i: "l",
   "|": "l",
 };
 
-/** Lower case, lookalikes folded, and anything that isn't a letter or digit dropped. */
-const fold = (text: string) =>
-  [...text.toLowerCase()]
-    .map((char) => LOOKALIKES[char] ?? char)
-    .filter((char) => /[\p{L}\p{N}]/u.test(char))
-    .join("");
+const fold = (text: string) => foldText(text, LOOKALIKES);
 
 function editDistance(a: string, b: string) {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);

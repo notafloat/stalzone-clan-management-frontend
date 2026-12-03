@@ -33,6 +33,7 @@ import {
 } from "./members";
 import {
   getFreshTrackedAt,
+  getMemberTags,
   getStoredMembership,
   getStoredPlayers,
   linkCharacter,
@@ -182,6 +183,7 @@ export async function getRoster(
   const stored = db
     ? await getStoredPlayers(db).catch(logFailure("read the roster"))
     : null;
+  const tags = db ? await getMemberTags(db) : null;
   if (stored) {
     refreshRosterInBackground(session.accessToken, clan.info.id);
     return stored
@@ -192,6 +194,7 @@ export async function getRoster(
         lastLogin,
         daysInClan: daysBetween(joinedAt, now) ?? 0,
         daysSinceLastLogin: daysBetween(lastLogin, now),
+        tags: tags?.get(name) ?? [],
       }))
       .sort((a, b) => rankOrder(a.rank) - rankOrder(b.rank));
   }
@@ -216,6 +219,7 @@ export async function getRoster(
       lastLogin: login ? new Date(login) : null,
       daysInClan: daysBetween(member.joinTime, now) ?? 0,
       daysSinceLastLogin: daysBetween(login, now),
+      tags: tags?.get(member.name) ?? [],
     };
   });
 }

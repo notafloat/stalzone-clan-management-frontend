@@ -151,8 +151,8 @@ export function MembersFilter({
       <input
         value={query}
         onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Поиск по нику"
-        aria-label="Поиск по нику"
+        placeholder="Ник или пометка"
+        aria-label="Поиск по нику или пометке"
         className={`${FIELD} h-8.5 max-w-70 flex-[1_1_180px] px-2.5 outline-none placeholder:text-dim-179 focus:border-ink`}
       />
     </div>

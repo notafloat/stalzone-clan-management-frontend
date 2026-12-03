@@ -1,8 +1,14 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, max } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, max, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { Db } from "@/lib/db/client";
-import { activityDays, clanEvents, clanInfo, players } from "@/lib/db/schema";
+import {
+  activityDays,
+  clanEvents,
+  clanInfo,
+  players,
+  playerTags,
+} from "@/lib/db/schema";
 import type { CharacterClanInfo, ClanInfo } from "@/lib/stalzone/types";
 
 const CURRENT_CLAN_ID = 1;
@@ -74,6 +80,40 @@ export async function getMemberNotes(db: Db) {
   return new Map(rows.map((row) => [row.name, row]));
 }
 
+/** By nickname. Pages still work without tags, so a failure only leaves them out. */
+export const getMemberTags = cache(async (db: Db) => {
+  const rows = await db
+    .select({ name: players.name, tags: playerTags.tags })
+    .from(playerTags)
+    .innerJoin(players, eq(players.uuid, playerTags.playerUuid))
+    .where(isNull(players.leftAt))
+    .catch((error) => {
+      console.error("Could not load the tags:", error);
+      return [];
+    });
+  return new Map(rows.map(({ name, tags }) => [name, tags]));
+});
+
+/** False if nobody in the clan has this nickname. */
+export async function writeMemberTags(
+  db: Db,
+  name: string,
+  tags: string[],
+  updatedBy: string,
+) {
+  const [player] = await db
+    .select({ uuid: players.uuid })
+    .from(players)
+    .where(and(eq(players.name, name), isNull(players.leftAt)));
+  if (!player) return false;
+  const values = { tags, updatedBy, updatedAt: new Date() };
+  await db
+    .insert(playerTags)
+    .values({ playerUuid: player.uuid, ...values })
+    .onConflictDoUpdate({ target: playerTags.playerUuid, set: values });
+  return true;
+}
+
 /** Also finds players who have left, so their history can still be shown. */
 export async function findPlayerByName(db: Db, name: string) {
   const rows = await db.select().from(players).where(eq(players.name, name));
@@ -103,14 +143,25 @@ export async function saveClanInfo(db: Db, info: ClanInfo) {
     .onConflictDoUpdate({ target: clanInfo.id, set: values });
 }
 
-/** A character's ID isn't known to match its UUID, so the link is recorded after a live check. */
+/**
+ * A character's ID isn't known to match its UUID, so the link is recorded after a live check.
+ * Nicknames change hands, so whoever was linked to this character by mistake loses it.
+ */
 export async function linkCharacter(
   db: Db,
   characterId: string,
   playerName: string,
 ) {
-  await db
+  const [player] = await db
     .update(players)
     .set({ characterId })
-    .where(and(eq(players.name, playerName), isNull(players.leftAt)));
+    .where(and(eq(players.name, playerName), isNull(players.leftAt)))
+    .returning({ uuid: players.uuid });
+  if (!player) return;
+  await db
+    .update(players)
+    .set({ characterId: null })
+    .where(
+      and(eq(players.characterId, characterId), ne(players.uuid, player.uuid)),
+    );
 }

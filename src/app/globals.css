@@ -7,6 +7,7 @@
   --background: rgb(245, 246, 248);
   --foreground: #171717;
   --surface: white;
+  --gear-light: white;
   --on-ink: white;
   --track: rgb(233, 235, 238);
   --ink: rgb(23, 25, 30);
@@ -69,6 +70,7 @@
   --background: rgb(18, 20, 24);
   --foreground: rgb(236, 238, 242);
   --surface: rgb(27, 30, 36);
+  --gear-light: oklch(0.62 0.01 260);
   --on-ink: rgb(23, 25, 30);
   --track: rgb(14, 15, 18);
   --ink: rgb(236, 238, 242);

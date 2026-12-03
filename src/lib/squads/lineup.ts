@@ -22,6 +22,10 @@ export type LineupLocation =
   | { kind: "no" }
   | { kind: "squad"; id: string };
 
+export const POOL: LineupLocation = { kind: "pool" };
+export const REASON: LineupLocation = { kind: "reason" };
+export const NO_REASON: LineupLocation = { kind: "no" };
+
 const DEFAULT_SQUAD_SIZE = 5;
 const DEFAULT_EVENT = "Сбор";
 

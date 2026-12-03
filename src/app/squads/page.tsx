@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SquadsView } from "@/components/squads/SquadsView";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
+import { getClanGear } from "@/lib/gear/store";
 import { isOfficerRank } from "@/lib/members/members";
 import { getCurrentMembership, getRoster } from "@/lib/members/roster";
 import { getTemplateSettings } from "@/lib/settings/store";
@@ -47,15 +48,30 @@ async function Squads() {
     return null;
   });
   if (!saved) return unavailable("Отряды временно недоступны.");
-  const { templates } = await getTemplateSettings();
+  const canEdit = isOfficerRank(clan.member.rank);
+  const [{ templates }, gear] = await Promise.all([
+    getTemplateSettings(),
+    canEdit
+      ? getClanGear(db).catch((error) => {
+          console.error("Could not load the clan's gear:", error);
+          return null;
+        })
+      : null,
+  ]);
+  const gearByName = new Map(gear?.map((row) => [row.name, row]));
 
   return (
     <SquadsView
       initialLineup={saved.lineup}
       initialVersion={saved.version}
-      members={members.map(({ name, rank }) => ({ name, rank }))}
+      members={members.map(({ name, rank, tags }) => ({
+        name,
+        rank,
+        tags,
+        gear: gearByName.get(name) ?? null,
+      }))}
       me={clan.member.name}
-      canEdit={isOfficerRank(clan.member.rank)}
+      canEdit={canEdit}
       templates={templates}
     />
   );

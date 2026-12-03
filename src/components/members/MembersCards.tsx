@@ -8,6 +8,7 @@ import {
 } from "@/lib/members/members";
 import type { RosterRow } from "@/lib/members/roster-sort";
 import type { AbsenceRules } from "@/lib/settings/settings";
+import { PlayerTags } from "./PlayerTags";
 
 export function MembersCards({
   rows,
@@ -33,8 +34,11 @@ export function MembersCards({
               {row.pos}
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-semibold">
-                {row.name}
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="max-w-full truncate text-[15px] font-semibold">
+                  {row.name}
+                </span>
+                <PlayerTags tags={row.tags} />
               </span>
               <span className="mt-0.75 block font-jetbrains-mono text-[11.5px] text-muted">
                 {formatLastSeen(row.daysSinceLastLogin)}

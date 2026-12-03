@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { ScreenshotPicker } from "@/components/ScreenshotPicker";
 import type { KvMark } from "@/lib/kv/kv";
 import {
   findNames,
@@ -75,26 +77,11 @@ export function KvScreenshotImport({
   const [othersOff, setOthersOff] = useState(false);
   const [error, setError] = useState<string>();
 
-  const addFiles = (added: File[]) => {
-    const images = added.filter((file) => file.type.startsWith("image/"));
-    if (images.length === 0) return;
+  const addFiles = (images: File[]) => {
     setFiles((current) => [...current, ...images].slice(0, MAX_FILES));
     setResults(null);
     setError(undefined);
   };
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function handlePaste(event: ClipboardEvent) {
-      const pasted = [...(event.clipboardData?.files ?? [])];
-      if (pasted.length) {
-        event.preventDefault();
-        addFiles(pasted);
-      }
-    }
-    window.addEventListener("paste", handlePaste);
-    return () => window.removeEventListener("paste", handlePaste);
-  }, [isOpen]);
 
   function close() {
     setIsOpen(false);
@@ -216,215 +203,187 @@ export function KvScreenshotImport({
         Скриншот этапа
       </button>
       {isOpen && (
-        <>
-          <div
-            onClick={isReading ? undefined : close}
-            className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-          />
-          <div
-            role="dialog"
-            aria-label="Отметить этап по скриншоту"
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              addFiles([...event.dataTransfer.files]);
-            }}
-            className="fixed top-1/2 left-1/2 z-51 flex max-h-[90vh] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-auto rounded-xl border border-solid border-line-227 bg-surface p-5 text-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)]"
-          >
-            <div className="text-lg font-semibold">
-              Отметить этап по скриншоту
-            </div>
-            <div className="text-[13px] leading-[1.45] text-muted">
-              Сводка с поля боя со списком вашего клана. Если игроки не
-              поместились на один скриншот, добавьте несколько.
-            </div>
+        <Dialog
+          title="Отметить этап по скриншоту"
+          keepOpen={isReading || results !== null}
+          onClose={close}
+        >
+          <div className="text-[13px] leading-[1.45] text-muted">
+            Сводка с поля боя со списком вашего клана. Если игроки не
+            поместились на один скриншот, добавьте несколько.
+          </div>
 
-            <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
-              {STAGES.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={stage === value}
-                  disabled={isReading}
-                  onClick={() => setStage(value)}
-                  className={segment(stage === value)}
-                >
-                  Этап {value + 1}
-                </button>
-              ))}
-            </div>
-
-            <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-dim-197 px-4 py-5 text-center text-[13.5px] text-ink-soft hover:bg-hover">
-              <span className="font-medium text-ink">
-                Выберите, перетащите или вставьте (Ctrl+V) скриншоты
-              </span>
-              <span className="text-[12.5px] text-muted">
-                {files.length
-                  ? files.map(({ name }) => name).join(", ")
-                  : "PNG или JPG"}
-              </span>
-              <input
-                type="file"
-                multiple
-                accept="image/*"
-                aria-label="Скриншоты"
+          <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
+            {STAGES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={stage === value}
                 disabled={isReading}
-                onChange={(event) => {
-                  addFiles([...(event.target.files ?? [])]);
-                  event.target.value = "";
-                }}
-                className="sr-only"
-              />
-            </label>
+                onClick={() => setStage(value)}
+                className={segment(stage === value)}
+              >
+                Этап {value + 1}
+              </button>
+            ))}
+          </div>
 
-            {files.length > 0 && !results && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isReading}
-                  onClick={read}
-                  className="h-9 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13.5px] font-semibold text-on-ink disabled:cursor-default disabled:opacity-60"
-                >
-                  {isReading
-                    ? `Распознаю… ${progress.done} из ${progress.total}`
-                    : "Распознать"}
-                </button>
-                <button
-                  type="button"
-                  disabled={isReading}
-                  onClick={() => setFiles([])}
-                  className="h-9 cursor-pointer rounded-md border-0 bg-transparent px-2 text-[13px] text-muted hover:text-ink"
-                >
-                  Убрать файлы
-                </button>
-              </div>
-            )}
-            {isReading && (
-              <div className="text-[12.5px] text-muted">
-                Распознавание идёт в браузере и может занять до минуты.
-              </div>
-            )}
-            {error && (
-              <div role="alert" className="text-[13px] text-tone-red-55">
-                {error}
-              </div>
-            )}
+          <ScreenshotPicker
+            hint={
+              files.length
+                ? files.map(({ name }) => name).join(", ")
+                : "PNG или JPG"
+            }
+            disabled={isReading}
+            onPick={addFiles}
+          />
 
-            {results && (
-              <>
-                <div className="text-[13.5px]">
-                  Найдено на скриншоте:{" "}
-                  <span className="font-semibold">{foundCount}</span> из{" "}
-                  {players.length}. Отмеченным поставится «Был» на этапе{" "}
-                  {stage + 1}. Проверьте цифры: в них бывают ошибки
-                  распознавания.
-                </div>
-                <div className="flex max-h-80 flex-col overflow-auto rounded-md border border-solid border-line-soft">
-                  {results.map(({ uuid, name, read }) => {
-                    const isSelected = selected.has(uuid);
-                    const draft = drafts[uuid] ?? emptyDraft();
-                    return (
-                      <div
-                        key={uuid}
-                        data-kv-found={name}
-                        className="flex flex-col gap-1.5 border-b border-solid border-line-soft px-3 py-2 last:border-b-0"
-                      >
-                        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => {
-                              const next = new Set(selected);
-                              if (next.has(uuid)) next.delete(uuid);
-                              else next.add(uuid);
-                              setSelected(next);
-                            }}
-                            className="m-0 accent-ink"
-                          />
-                          <span className="min-w-0 flex-1 truncate font-medium">
-                            {name}
-                          </span>
-                          <span
-                            className={`flex-none text-[12px] ${read ? "text-tone-green-52" : "text-dim-163"}`}
-                          >
-                            {read ? `прочитано «${read}»` : "не найден"}
-                          </span>
-                        </label>
-                        {isSelected && keepStats && (
-                          <div className={`${statsGrid} pl-6`}>
-                            {STAT_COLUMNS.map((column) => (
-                              <input
-                                key={column}
-                                value={draft[column]}
-                                inputMode="numeric"
-                                placeholder={COLUMN_LABELS[column]}
-                                title={COLUMN_TITLES[column]}
-                                aria-label={`${COLUMN_TITLES[column]}: ${name}`}
-                                onChange={(event) => {
-                                  const value = event.target.value.replace(
-                                    /\D/g,
-                                    "",
-                                  );
-                                  setDrafts((current) => ({
-                                    ...current,
-                                    [uuid]: {
-                                      ...(current[uuid] ?? emptyDraft()),
-                                      [column]: value,
-                                    },
-                                  }));
-                                }}
-                                className="h-7.5 min-w-0 rounded-[5px] border border-solid border-edge-217 bg-surface px-1.5 font-jetbrains-mono text-[12.5px] text-ink outline-none focus:border-ink"
-                              />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
-                  <input
-                    type="checkbox"
-                    checked={keepStats}
-                    onChange={() => setKeepStats(!keepStats)}
-                    className="m-0 accent-ink"
-                  />
-                  Сохранить статистику боя (У / С / П / казна / счёт)
-                  {keepStats && ` — для ${statsCount}`}
-                </label>
-                <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
-                  <input
-                    type="checkbox"
-                    checked={othersOff}
-                    onChange={() => setOthersOff(!othersOff)}
-                    className="m-0 accent-ink"
-                  />
-                  Остальным без отметки на этом этапе поставить «Не был»
-                </label>
-              </>
-            )}
-
-            <div className="flex justify-end gap-2 pt-1">
+          {files.length > 0 && !results && (
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={isReading}
-                onClick={close}
-                className="h-9 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3.5 text-[13.5px] hover:bg-hover disabled:opacity-50"
+                onClick={read}
+                className={DIALOG_MAIN_BUTTON}
               >
-                Отмена
+                {isReading
+                  ? `Распознаю… ${progress.done} из ${progress.total}`
+                  : "Распознать"}
               </button>
-              {results && (
-                <button
-                  type="button"
-                  onClick={apply}
-                  className="h-9 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13.5px] font-semibold text-on-ink"
-                >
-                  Отметить ({selected.size})
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={isReading}
+                onClick={() => setFiles([])}
+                className="h-9 cursor-pointer rounded-md border-0 bg-transparent px-2 text-[13px] text-muted hover:text-ink"
+              >
+                Убрать файлы
+              </button>
             </div>
+          )}
+          {isReading && (
+            <div className="text-[12.5px] text-muted">
+              Распознавание идёт в браузере и может занять до минуты.
+            </div>
+          )}
+          {error && (
+            <div role="alert" className="text-[13px] text-tone-red-55">
+              {error}
+            </div>
+          )}
+
+          {results && (
+            <>
+              <div className="text-[13.5px]">
+                Найдено на скриншоте:{" "}
+                <span className="font-semibold">{foundCount}</span> из{" "}
+                {players.length}. Отмеченным поставится «Был» на этапе{" "}
+                {stage + 1}. Проверьте цифры: в них бывают ошибки распознавания.
+              </div>
+              <div className="flex max-h-80 flex-col overflow-auto rounded-md border border-solid border-line-soft">
+                {results.map(({ uuid, name, read }) => {
+                  const isSelected = selected.has(uuid);
+                  const draft = drafts[uuid] ?? emptyDraft();
+                  return (
+                    <div
+                      key={uuid}
+                      data-kv-found={name}
+                      className="flex flex-col gap-1.5 border-b border-solid border-line-soft px-3 py-2 last:border-b-0"
+                    >
+                      <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => {
+                            const next = new Set(selected);
+                            if (next.has(uuid)) next.delete(uuid);
+                            else next.add(uuid);
+                            setSelected(next);
+                          }}
+                          className="m-0 accent-ink"
+                        />
+                        <span className="min-w-0 flex-1 truncate font-medium">
+                          {name}
+                        </span>
+                        <span
+                          className={`flex-none text-[12px] ${read ? "text-tone-green-52" : "text-dim-163"}`}
+                        >
+                          {read ? `прочитано «${read}»` : "не найден"}
+                        </span>
+                      </label>
+                      {isSelected && keepStats && (
+                        <div className={`${statsGrid} pl-6`}>
+                          {STAT_COLUMNS.map((column) => (
+                            <input
+                              key={column}
+                              value={draft[column]}
+                              inputMode="numeric"
+                              placeholder={COLUMN_LABELS[column]}
+                              title={COLUMN_TITLES[column]}
+                              aria-label={`${COLUMN_TITLES[column]}: ${name}`}
+                              onChange={(event) => {
+                                const value = event.target.value.replace(
+                                  /\D/g,
+                                  "",
+                                );
+                                setDrafts((current) => ({
+                                  ...current,
+                                  [uuid]: {
+                                    ...(current[uuid] ?? emptyDraft()),
+                                    [column]: value,
+                                  },
+                                }));
+                              }}
+                              className="h-7.5 min-w-0 rounded-[5px] border border-solid border-edge-217 bg-surface px-1.5 font-jetbrains-mono text-[12.5px] text-ink outline-none focus:border-ink"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={keepStats}
+                  onChange={() => setKeepStats(!keepStats)}
+                  className="m-0 accent-ink"
+                />
+                Сохранить статистику боя (У / С / П / казна / счёт)
+                {keepStats && ` — для ${statsCount}`}
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={othersOff}
+                  onChange={() => setOthersOff(!othersOff)}
+                  className="m-0 accent-ink"
+                />
+                Остальным без отметки на этом этапе поставить «Не был»
+              </label>
+            </>
+          )}
+
+          <div className="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              disabled={isReading}
+              onClick={close}
+              className={DIALOG_BUTTON}
+            >
+              Отмена
+            </button>
+            {results && (
+              <button
+                type="button"
+                onClick={apply}
+                className={DIALOG_MAIN_BUTTON}
+              >
+                Отметить ({selected.size})
+              </button>
+            )}
           </div>
-        </>
+        </Dialog>
       )}
     </>
   );

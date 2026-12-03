@@ -1,0 +1,1 @@
+ALTER TABLE "player_gear" ADD COLUMN "totals" jsonb DEFAULT '{}'::jsonb NOT NULL;

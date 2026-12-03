@@ -71,6 +71,27 @@
       "when": 1795810767105,
       "tag": "0009_complete_the_enforcers",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796305524548,
+      "tag": "0010_last_the_santerians",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796309947032,
+      "tag": "0011_lumpy_harpoon",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796313200192,
+      "tag": "0012_fixed_dust",
+      "breakpoints": true
     }
   ]
 }

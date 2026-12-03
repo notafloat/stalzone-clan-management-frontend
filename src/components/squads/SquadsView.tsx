@@ -11,10 +11,10 @@ import {
 import { saveLineup, type SaveLineupResult } from "@/app/squads/actions";
 import { applyTemplate, newSquad, type Lineup } from "@/lib/squads/lineup";
 import type { SquadTemplate } from "@/lib/settings/settings";
-import type { ClanRank } from "@/lib/stalzone/types";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import { LineupDesktop, LineupMobile } from "./LineupView";
 import { SquadEditor } from "./SquadEditor";
+import type { SquadMember } from "./squad-member";
 
 const HISTORY_LIMIT = 50;
 const TOAST_MS = 2800;
@@ -43,7 +43,7 @@ export function SquadsView({
 }: {
   initialLineup: Lineup;
   initialVersion: number;
-  members: { name: string; rank: ClanRank }[];
+  members: SquadMember[];
   me: string;
   canEdit: boolean;
   templates: SquadTemplate[];
@@ -55,16 +55,20 @@ export function SquadsView({
   const [view, setView] = useState<"lineup" | "editor">(
     canEdit ? "editor" : "lineup",
   );
+  const [showGear, setShowGear] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [isSaving, startSaving] = useTransition();
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isMobile = useIsMobile();
 
-  const ranks = useMemo(
-    () => new Map(members.map(({ name, rank }) => [name, rank])),
+  const membersByName = useMemo(
+    () => new Map(members.map((member) => [member.name, member])),
     [members],
   );
-  const rankOf = useCallback((name: string) => ranks.get(name), [ranks]);
+  const memberOf = useCallback(
+    (name: string) => membersByName.get(name),
+    [membersByName],
+  );
 
   const showToast = useCallback((message: string) => {
     clearTimeout(toastTimer.current);
@@ -256,6 +260,21 @@ export function SquadsView({
                 ))}
               </select>
             </label>
+            {members.some(({ gear }) => gear) && (
+              <button
+                type="button"
+                aria-pressed={showGear}
+                title="Лучшая броня и оружие под каждым ником"
+                onClick={() => setShowGear(!showGear)}
+                className={
+                  showGear
+                    ? "h-8 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3 text-[13px] font-medium text-on-ink"
+                    : TOOL_BUTTON
+                }
+              >
+                Снаряжение
+              </button>
+            )}
             <div className="flex-1" />
             {isDirty && (
               <span className="text-[12.5px] text-tone-amber-52">
@@ -274,9 +293,10 @@ export function SquadsView({
           <SquadEditor
             lineup={lineup}
             members={members}
-            rankOf={rankOf}
+            memberOf={memberOf}
             me={me}
             isMobile={isMobile}
+            showGear={showGear}
             onCommit={commit}
             onDraft={(update) => {
               setLineup(update);
@@ -287,9 +307,9 @@ export function SquadsView({
           />
         </>
       ) : isMobile ? (
-        <LineupMobile lineup={lineup} me={me} rankOf={rankOf} />
+        <LineupMobile lineup={lineup} me={me} memberOf={memberOf} />
       ) : (
-        <LineupDesktop lineup={lineup} me={me} rankOf={rankOf} />
+        <LineupDesktop lineup={lineup} me={me} memberOf={memberOf} />
       )}
 
       {toast && (

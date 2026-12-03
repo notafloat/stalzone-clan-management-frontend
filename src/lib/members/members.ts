@@ -11,6 +11,7 @@ export interface MemberData {
   lastLogin: Date | null;
   daysInClan: number;
   daysSinceLastLogin: number | null;
+  tags: string[];
   /** Only set for officers and above. */
   note?: string;
   noteUpdatedBy?: string;

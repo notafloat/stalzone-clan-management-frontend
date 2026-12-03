@@ -1,6 +1,7 @@
+import { PlayerTags } from "@/components/members/PlayerTags";
 import { RANK_BY_ID } from "@/lib/members/members";
 import type { Lineup, Squad } from "@/lib/squads/lineup";
-import type { ClanRank } from "@/lib/stalzone/types";
+import type { FindMember } from "./squad-member";
 
 const ME_HEAD = "bg-tone-lime-93";
 const ME_ROW = "bg-tone-lime-965";
@@ -8,7 +9,7 @@ const ME_ROW = "bg-tone-lime-965";
 type Props = {
   lineup: Lineup;
   me: string;
-  rankOf: (name: string) => ClanRank | undefined;
+  memberOf: FindMember;
 };
 
 const hasPlayer = (squad: Squad, name: string) => squad.players.includes(name);
@@ -21,9 +22,24 @@ const CARD_HEAD =
 const CARD_TITLE = "text-[11.5px] font-semibold tracking-[0.1em] uppercase";
 const CARD_COUNT = "font-jetbrains-mono text-[12px] text-muted";
 const CARD_ROW =
-  "-mt-px flex h-8 min-w-0 items-center gap-2 border-t border-solid border-line-233 px-3 text-sm";
+  "-mt-px flex min-h-8 min-w-0 items-center gap-2 border-t border-solid border-line-233 px-3 text-sm";
 
-export function LineupDesktop({ lineup, me }: Props) {
+function PlayerName({
+  name,
+  memberOf,
+}: {
+  name: string;
+  memberOf: FindMember;
+}) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1">
+      <span className="max-w-full truncate">{name}</span>
+      <PlayerTags tags={memberOf(name)?.tags ?? []} />
+    </span>
+  );
+}
+
+export function LineupDesktop({ lineup, me, memberOf }: Props) {
   const filled = lineup.squads.filter(({ players }) => players.length > 0);
   const empty = lineup.squads.filter(({ players }) => players.length === 0);
   const { absentReason, absentNo } = lineup;
@@ -54,7 +70,7 @@ export function LineupDesktop({ lineup, me }: Props) {
                   <span className="w-3.5 flex-none text-[12px] font-normal text-dim-179">
                     {i + 1}
                   </span>
-                  <span className="truncate">{player}</span>
+                  <PlayerName name={player} memberOf={memberOf} />
                 </div>
               ))}
             </section>
@@ -139,7 +155,7 @@ function MobileSection({
   );
 }
 
-function MySquad({ lineup, me, rankOf }: Props) {
+function MySquad({ lineup, me, memberOf }: Props) {
   const squad = lineup.squads.find((candidate) => hasPlayer(candidate, me));
   const title = squad
     ? squad.name
@@ -165,26 +181,28 @@ function MySquad({ lineup, me, rankOf }: Props) {
         </div>
       </div>
       {squad?.players.map((player, i) => {
-        const rank = rankOf(player);
+        const member = memberOf(player);
         return (
           <div
             key={player}
-            className="flex h-11.5 items-center gap-3 border-t border-solid border-line-soft px-4"
+            className="flex min-h-11.5 items-center gap-3 border-t border-solid border-line-soft px-4"
           >
             <span className="w-3 text-[13px] text-dim-179">{i + 1}</span>
             <span
               className="h-4.5 w-1 rounded-xs"
               style={{
-                backgroundColor: rank ? RANK_BY_ID[rank]?.color : "transparent",
+                backgroundColor: member
+                  ? RANK_BY_ID[member.rank]?.color
+                  : "transparent",
               }}
             />
             <span
-              className={`min-w-0 flex-1 truncate text-[15.5px] ${player === me ? "font-bold" : "font-medium"}`}
+              className={`min-w-0 flex-1 text-[15.5px] ${player === me ? "font-bold" : "font-medium"}`}
             >
-              {player}
+              <PlayerName name={player} memberOf={memberOf} />
             </span>
             <span className="text-[12px] font-semibold text-ink-soft">
-              {player === me ? "вы" : rank ? "" : "гость"}
+              {player === me ? "вы" : member ? "" : "гость"}
             </span>
           </div>
         );
@@ -194,11 +212,11 @@ function MySquad({ lineup, me, rankOf }: Props) {
 }
 
 export function LineupMobile(props: Props) {
-  const { lineup, me } = props;
+  const { lineup, me, memberOf } = props;
   const filled = lineup.squads.filter(({ players }) => players.length > 0);
   const empty = lineup.squads.filter(({ players }) => players.length === 0);
   const NAME_CELL =
-    "-mt-px flex h-10 min-w-0 items-center gap-2 border-t border-solid border-line-240 px-3.5 text-sm shadow-[inset_-1px_0_0_var(--line-240)]";
+    "-mt-px flex min-h-10 min-w-0 items-center gap-2 border-t border-solid border-line-240 px-3.5 text-sm shadow-[inset_-1px_0_0_var(--line-240)]";
 
   return (
     <>
@@ -222,7 +240,7 @@ export function LineupMobile(props: Props) {
                 <span className="text-[12px] font-normal text-dim-179">
                   {i + 1}
                 </span>
-                <span className="truncate">{player}</span>
+                <PlayerName name={player} memberOf={memberOf} />
               </span>
             ))}
           </div>

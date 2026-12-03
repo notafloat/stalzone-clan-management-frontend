@@ -12,6 +12,8 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { ArtefactEntry, GearKind, GearSource } from "../gear/gear";
+import type { Totals } from "../gear/properties";
 import type { AbsenceKind, StageMark } from "../kv/kv";
 import type { MapPlan } from "../maps/maps";
 import type { Lineup } from "../squads/lineup";
@@ -36,6 +38,10 @@ export const players = pgTable(
     note: text("note"),
     noteUpdatedBy: text("note_updated_by"),
     noteUpdatedAt: timestampTz("note_updated_at"),
+    /** When the tracker asks for the player's operations next. Null: in its next run. */
+    gearCheckAt: timestampTz("gear_check_at"),
+    /** End of the newest operation already used, so an item a person removed doesn't come back from an old one. */
+    gearSeenUntil: timestampTz("gear_seen_until"),
     updatedAt: timestampTz("updated_at").notNull().defaultNow(),
   },
   (table) => [
@@ -43,6 +49,16 @@ export const players = pgTable(
     index("players_character_id_idx").on(table.characterId),
   ],
 );
+
+/** What officers wrote next to a player's nickname. Everyone in the clan sees it, unlike notes. */
+export const playerTags = pgTable("player_tags", {
+  playerUuid: text("player_uuid")
+    .primaryKey()
+    .references(() => players.uuid),
+  tags: jsonb("tags").$type<string[]>().notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+});
 
 /** The latest clan details, saved by the tracker so pages don't wait for the API. */
 export const clanInfo = pgTable("clan_info", {
@@ -173,6 +189,43 @@ export const kvStats = pgTable(
   (table) => [
     primaryKey({ columns: [table.warDate, table.playerUuid, table.stage] }),
   ],
+);
+
+/** The armour, weapons, containers, backpacks and artefacts of EXBO's item database, refreshed daily. */
+export const gearItems = pgTable("gear_items", {
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<GearKind>().notNull(),
+  category: text("category").notNull(),
+  name: text("name").notNull(),
+  rank: text("rank").notNull(),
+  aliases: jsonb("aliases").$type<string[]>().notNull(),
+  /** When the database last listed it. Items dropped from the game stay, as players may still have them. */
+  updatedAt: timestampTz("updated_at").notNull(),
+});
+
+export const playerGear = pgTable(
+  "player_gear",
+  {
+    playerUuid: text("player_uuid")
+      .notNull()
+      .references(() => players.uuid),
+    /** No foreign key: operations name a few items that the item database doesn't have, or not yet. */
+    itemId: text("item_id").notNull(),
+    level: integer("level").notNull(),
+    /** What is in a container or backpack. Empty if it isn't known. */
+    artefacts: jsonb("artefacts")
+      .$type<ArtefactEntry[]>()
+      .notNull()
+      .default([]),
+    /** What the artefacts add up to. Empty if it isn't known. */
+    totals: jsonb("totals").$type<Totals>().notNull().default({}),
+    /** "game" only until a person confirms the item. Then `confirmedBy` is who did it last. */
+    source: text("source").$type<GearSource>().notNull(),
+    /** When the player last had it for certain, also if that was in an operation. */
+    confirmedAt: timestampTz("confirmed_at").notNull(),
+    confirmedBy: text("confirmed_by"),
+  },
+  (table) => [primaryKey({ columns: [table.playerUuid, table.itemId] })],
 );
 
 export const activityDays = pgTable(

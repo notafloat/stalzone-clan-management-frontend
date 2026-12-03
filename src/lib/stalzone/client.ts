@@ -37,6 +37,7 @@ export async function fetchStalzone<T>(
 export async function fetchStalzonePublic<T>(
   path: string,
   revalidate = 60,
+  signal?: AbortSignal,
 ): Promise<T> {
   const res = await fetch(`${STALZONE_API_URL}${path}`, {
     headers: {
@@ -45,6 +46,7 @@ export async function fetchStalzonePublic<T>(
       Accept: "application/json",
     },
     next: { revalidate },
+    signal,
   });
   return parseJson<T>(res);
 }

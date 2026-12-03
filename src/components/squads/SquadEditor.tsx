@@ -1,48 +1,66 @@
 "use client";
 
 import { useEffect, useMemo, useState, type DragEvent } from "react";
+import { GearName } from "@/components/gear/GearChips";
+import { PlayerTags } from "@/components/members/PlayerTags";
+import { TagDialog } from "@/components/members/TagDialog";
+import { foldText } from "@/lib/fold";
+import type { PlayerGear } from "@/lib/gear/gear";
 import { CLAN_RANKS, RANK_BY_ID } from "@/lib/members/members";
+import { knownTags } from "@/lib/members/tags";
 import {
   movePlayer,
+  NO_REASON,
   placedPlayers,
+  POOL,
+  REASON,
   sameLocation,
   type Lineup,
   type LineupLocation,
 } from "@/lib/squads/lineup";
-import type { ClanRank } from "@/lib/stalzone/types";
+import { MoveSheet, type Selection } from "./MoveSheet";
+import { PlayerPeek, usePlayerPeek } from "./PlayerPeek";
+import type { FindMember, SquadMember } from "./squad-member";
 
-const POOL: LineupLocation = { kind: "pool" };
-const REASON: LineupLocation = { kind: "reason" };
-const NO_REASON: LineupLocation = { kind: "no" };
+const MAX_FOUND_ITEMS = 2;
 
 const INPUT =
   "rounded-md border border-solid border-edge-217 bg-surface text-[13px] outline-none focus:border-ink";
 const EMPTY_SLOT =
   "grid h-8.5 place-items-center rounded-[5px] border border-dashed border-edge-213 text-[12.5px] text-dim-163";
+const BAR_BUTTON =
+  "h-7.5 cursor-pointer rounded-[5px] border-0 bg-on-ink/12 px-3 text-[13px] text-on-ink";
 const COUNT_PILL =
   "font-jetbrains-mono rounded-[10px] px-1.75 py-0.5 text-[12px] font-semibold";
 
 const HELP =
-  "Перетаскивайте ники мышью. Без мыши: кликните ник, затем кликните отряд. Двойной клик по нику вернёт его в состав. Название отряда можно переименовать. Чтобы поменять игроков местами, перетащите ник прямо на игрока в полном отряде.";
+  "Перетаскивайте ники мышью. Без мыши: кликните ник, затем кликните отряд. Двойной клик по нику вернёт его в состав. Название отряда можно переименовать. Чтобы поменять игроков местами, перетащите ник прямо на игрока в полном отряде. Наведите на ник, чтобы посмотреть снаряжение: «?» стоит у предметов, которые никто не подтвердил. Пометки меняются после клика по нику.";
 
-type Selection = { name: string; from: LineupLocation };
+/** The best of each, as gear is sorted best first. */
+const bestItems = (gear: PlayerGear[]) =>
+  (["armor", "weapon"] as const).flatMap(
+    (kind) => gear.find((item) => item.kind === kind) ?? [],
+  );
 
 export function SquadEditor({
   lineup,
   members,
-  rankOf,
+  memberOf,
   me,
   isMobile,
+  showGear,
   onCommit,
   onDraft,
   onBeforeTyping,
   onToast,
 }: {
   lineup: Lineup;
-  members: { name: string; rank: ClanRank }[];
-  rankOf: (name: string) => ClanRank | undefined;
+  members: SquadMember[];
+  memberOf: FindMember;
   me: string;
   isMobile: boolean;
+  /** Puts everyone's best armour and weapon under their nicknames. */
+  showGear: boolean;
   /** A finished change: can be undone. */
   onCommit: (next: Lineup) => void;
   /** A change while typing: `onBeforeTyping` already saved the undo point. */
@@ -55,20 +73,23 @@ export function SquadEditor({
   const [poolQuery, setPoolQuery] = useState("");
   const [guestName, setGuestName] = useState("");
   const [dragged, setDragged] = useState<Selection | null>(null);
+  const [tagged, setTagged] = useState<SquadMember | null>(null);
+  const { peek, showSoon, hide: hidePeek } = usePlayerPeek();
 
   useEffect(() => {
+    if (tagged) return;
     function clearOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setSelection(null);
     }
     window.addEventListener("keydown", clearOnEscape);
     return () => window.removeEventListener("keydown", clearOnEscape);
-  }, []);
+  }, [tagged]);
 
   const poolNames = useMemo(() => {
     const placed = placedPlayers(lineup);
     const rosterNames = new Set(members.map(({ name }) => name));
     const order = (name: string) => {
-      const rank = rankOf(name);
+      const rank = memberOf(name)?.rank;
       return rank ? (RANK_BY_ID[rank]?.order ?? 99) : 100;
     };
     return [
@@ -77,12 +98,21 @@ export function SquadEditor({
     ]
       .filter((name) => !placed.has(name))
       .sort((a, b) => order(a) - order(b));
-  }, [lineup, members, rankOf]);
+  }, [lineup, members, memberOf]);
 
-  const search = poolQuery.trim().toLowerCase();
-  const visiblePool = poolNames.filter(
-    (name) => !search || name.toLowerCase().includes(search),
-  );
+  const search = foldText(poolQuery);
+  const isMatch = (text: string) => foldText(text).includes(search);
+  /** `found` are the items that match, unless the nickname or a tag already does. */
+  const visiblePool = poolNames.flatMap((name) => {
+    const member = memberOf(name);
+    if ([name, ...(member?.tags ?? [])].some(isMatch)) {
+      return [{ name, found: [] }];
+    }
+    const found = (member?.gear?.gear ?? []).filter((item) =>
+      [item, ...item.artefacts].some((part) => isMatch(part.name)),
+    );
+    return found.length > 0 ? [{ name, found }] : [];
+  });
 
   function move(
     name: string,
@@ -93,6 +123,7 @@ export function SquadEditor({
     const result = movePlayer(lineup, name, from, target, swapWith);
     setSelection(null);
     setDropTarget(null);
+    hidePeek();
     if (result.message) onToast(result.message);
     if (result.lineup) onCommit(result.lineup);
   }
@@ -138,18 +169,35 @@ export function SquadEditor({
         ? "shadow-[0_0_0_2px_var(--tone-lime-93)]"
         : "";
 
-  function renderChip(name: string, from: LineupLocation) {
-    const rank = rankOf(name);
-    const isGuest = !rank;
+  function renderChip(
+    name: string,
+    from: LineupLocation,
+    found: PlayerGear[] = [],
+  ) {
+    const member = memberOf(name);
+    const rank = member && RANK_BY_ID[member.rank];
+    const items =
+      found.length > 0
+        ? found.slice(0, MAX_FOUND_ITEMS)
+        : showGear && member?.gear
+          ? bestItems(member.gear.gear)
+          : [];
     const isSelected =
       selection?.name === name && sameLocation(selection.from, from);
     return (
       <div
         key={name}
         draggable={!isMobile}
-        title={rank ? RANK_BY_ID[rank]?.label : "Не в клане"}
+        title={member ? undefined : "Не в клане"}
         data-player={name}
+        onPointerEnter={(event) => {
+          if (member && event.pointerType === "mouse" && !dragged) {
+            showSoon(member, event.currentTarget);
+          }
+        }}
+        onPointerLeave={hidePeek}
         onDragStart={(event) => {
+          hidePeek();
           setDragged({ name, from });
           event.dataTransfer.setData("text/plain", name);
           event.dataTransfer.effectAllowed = "move";
@@ -179,19 +227,31 @@ export function SquadEditor({
           event.stopPropagation();
           if (from.kind !== "pool") move(name, from, POOL);
         }}
-        className={`flex h-8.5 min-w-0 cursor-pointer items-center overflow-hidden rounded-[5px] border text-[13.5px] select-none ${
-          isGuest ? "border-dashed border-dim-163" : "border-solid border-line"
+        className={`flex min-h-8.5 min-w-0 cursor-pointer items-center overflow-hidden rounded-[5px] border text-[13.5px] select-none ${
+          member ? "border-solid border-line" : "border-dashed border-dim-163"
         } ${name === me ? "bg-tone-lime-965 font-bold" : "bg-surface font-medium"} ${
           isSelected ? "shadow-[0_0_0_2px_var(--ink)]" : ""
         }`}
       >
         <span
           className="w-1 flex-none self-stretch"
-          style={{
-            backgroundColor: rank ? RANK_BY_ID[rank]?.color : "transparent",
-          }}
+          style={{ backgroundColor: rank?.color ?? "transparent" }}
         />
-        <span className="min-w-0 flex-1 truncate pr-2 pl-2.25">{name}</span>
+        <span className="min-w-0 flex-1 py-1 pr-2 pl-2.25">
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <span className="max-w-full truncate">{name}</span>
+            {member && <PlayerTags tags={member.tags} />}
+          </span>
+          {items.map((item) => (
+            <span
+              key={item.id}
+              data-gear-item={item.id}
+              className="flex items-center gap-1.25 text-[11.5px] leading-4.5 font-normal text-ink-soft"
+            >
+              <GearName item={item} />
+            </span>
+          ))}
+        </span>
       </div>
     );
   }
@@ -199,7 +259,7 @@ export function SquadEditor({
   function addGuest() {
     const name = guestName.trim();
     if (!name) return;
-    if (lineup.guests.includes(name) || rankOf(name)) {
+    if (lineup.guests.includes(name) || memberOf(name)) {
       onToast(`«${name}» уже есть в списке`);
       return;
     }
@@ -207,6 +267,7 @@ export function SquadEditor({
     setGuestName("");
   }
 
+  const selected = selection ? memberOf(selection.name) : undefined;
   const pool = dropZone("pool", POOL);
   const reasonBox = dropZone("reason", REASON);
   const noBox = dropZone("no", NO_REASON);
@@ -223,7 +284,7 @@ export function SquadEditor({
             isMobile ? "static" : "sticky max-h-[calc(100vh-96px)]"
           } ${zoneShadow(pool.isActive)}`}
         >
-          <div className="flex h-11 items-center justify-between border-b border-solid border-line-soft px-3">
+          <div className="flex h-11 flex-none items-center justify-between border-b border-solid border-line-soft px-3">
             <span className="text-sm font-semibold">Состав клана</span>
             <span className={`${COUNT_PILL} min-w-6 bg-wash text-center`}>
               {poolNames.length}
@@ -234,15 +295,17 @@ export function SquadEditor({
               value={poolQuery}
               onChange={(event) => setPoolQuery(event.target.value)}
               onClick={(event) => event.stopPropagation()}
-              placeholder="Поиск по нику"
-              aria-label="Поиск по нику"
+              placeholder="Ник, пометка, предмет"
+              aria-label="Поиск по нику, пометке или предмету"
               className={`${INPUT} h-8 w-full px-2.5`}
             />
           </div>
           <div
-            className={`grid min-h-15 flex-1 content-start gap-1.5 overflow-auto px-2.5 pt-1 pb-2.5 ${isMobile ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)]"}`}
+            className={`grid min-h-15 flex-1 auto-rows-max content-start gap-1.5 overflow-auto px-2.5 pt-1 pb-2.5 ${isMobile ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)]"}`}
           >
-            {visiblePool.map((name) => renderChip(name, POOL))}
+            {visiblePool.map(({ name, found }) =>
+              renderChip(name, POOL, found),
+            )}
             {visiblePool.length === 0 && (
               <div className="col-span-full px-1 py-3.5 text-center text-[12.5px] text-dim-163">
                 {poolNames.length === 0
@@ -452,120 +515,47 @@ export function SquadEditor({
           <span>
             Выбран <b>{selection.name}</b> — кликните отряд или список
           </span>
-          <button
-            type="button"
-            onClick={() => setSelection(null)}
-            className="h-7.5 cursor-pointer rounded-[5px] border-0 bg-on-ink/12 px-3 text-[13px] text-on-ink"
-          >
-            Отмена
-          </button>
+          <span className="flex gap-1.5">
+            {selected && (
+              <button
+                type="button"
+                onClick={() => setTagged(selected)}
+                className={BAR_BUTTON}
+              >
+                Пометки
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSelection(null)}
+              className={BAR_BUTTON}
+            >
+              Отмена
+            </button>
+          </span>
         </div>
       )}
 
       {selection && isMobile && (
         <MoveSheet
           selection={selection}
+          member={selected}
           lineup={lineup}
+          onEditTags={() => setTagged(selected ?? null)}
           onMove={(target) => move(selection.name, selection.from, target)}
           onClose={() => setSelection(null)}
         />
       )}
-    </>
-  );
-}
 
-function MoveSheet({
-  selection,
-  lineup,
-  onMove,
-  onClose,
-}: {
-  selection: Selection;
-  lineup: Lineup;
-  onMove: (target: LineupLocation) => void;
-  onClose: () => void;
-}) {
-  const targets: {
-    label: string;
-    count: string;
-    location: LineupLocation;
-    isFull?: boolean;
-  }[] = [
-    ...lineup.squads.map((squad) => ({
-      label: squad.name,
-      count: `${squad.players.length}/${squad.size}`,
-      location: { kind: "squad", id: squad.id } as LineupLocation,
-      isFull: squad.players.length >= squad.size,
-    })),
-    {
-      label: "По причине",
-      count: String(lineup.absentReason.length),
-      location: REASON,
-    },
-    {
-      label: "Без причины",
-      count: String(lineup.absentNo.length),
-      location: NO_REASON,
-    },
-    { label: "В состав клана", count: "", location: POOL },
-  ];
-  const { from } = selection;
-  const whereNow =
-    from.kind === "squad"
-      ? lineup.squads.find(({ id }) => id === from.id)?.name
-      : { pool: "в составе", reason: "по причине", no: "без причины" }[
-          from.kind
-        ];
-
-  return (
-    <>
-      <div
-        onClick={onClose}
-        className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-      />
-      <div
-        role="dialog"
-        aria-label={`Переместить ${selection.name}`}
-        className="fixed inset-x-0 bottom-0 z-51 max-h-[78vh] overflow-auto rounded-t-[14px] bg-surface px-3.5 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(23,25,30,0.15)]"
-      >
-        <div className="mx-auto mt-1 mb-3 h-1 w-9 rounded-xs bg-edge-213" />
-        <div className="text-[12.5px] text-muted">
-          Переместить · сейчас: {whereNow}
-        </div>
-        <div className="mt-0.5 mb-3.5 text-[19px] font-semibold">
-          {selection.name}
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {targets.map(({ label, count, location, isFull }) => {
-            const isCurrent = sameLocation(location, selection.from);
-            return (
-              <button
-                key={label + count}
-                type="button"
-                disabled={isCurrent || isFull}
-                onClick={() => onMove(location)}
-                className={`flex h-12.5 items-center justify-between gap-2 rounded-lg border border-solid px-3 text-left text-[14.5px] font-medium ${
-                  isCurrent
-                    ? "border-[oklch(0.8_0.12_120)] bg-tone-lime-93"
-                    : "border-edge-217 bg-surface"
-                } ${isFull && !isCurrent ? "opacity-45" : ""}`}
-              >
-                <span className="truncate">{label}</span>
-                <span className="font-jetbrains-mono text-[12.5px] text-muted">
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-2.5 h-12 w-full rounded-lg border border-solid border-edge-217 bg-surface text-[15px] font-medium"
-        >
-          Отмена
-        </button>
-      </div>
+      {peek && !dragged && !tagged && <PlayerPeek {...peek} />}
+      {tagged && (
+        <TagDialog
+          name={tagged.name}
+          tags={tagged.tags}
+          known={knownTags(members)}
+          onClose={() => setTagged(null)}
+        />
+      )}
     </>
   );
 }

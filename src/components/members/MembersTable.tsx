@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { saveMemberNote } from "@/app/members/actions";
 import { LocalTime } from "@/components/LocalTime";
 import { NoteField } from "@/components/NoteField";
@@ -18,6 +19,9 @@ import {
   type SortKey,
   type SortState,
 } from "@/lib/members/roster-sort";
+import { PlayerTags } from "./PlayerTags";
+import { TagButton } from "./TagButton";
+import { TagDialog } from "./TagDialog";
 
 const WIDE_ONLY = "hidden min-[1100px]:table-cell";
 const MONO_CELL =
@@ -47,16 +51,20 @@ export function MembersTable({
   emptyText,
   sort,
   onSortChange,
-  canEditNotes,
+  canEdit,
+  knownTags,
   rules,
 }: {
   rows: RosterRow[];
   emptyText: string;
   sort: SortState;
   onSortChange: (sort: SortState) => void;
-  canEditNotes: boolean;
+  canEdit: boolean;
+  knownTags: string[];
   rules: AbsenceRules;
 }) {
+  const [tagged, setTagged] = useState<RosterRow | null>(null);
+
   return (
     <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
       <table className="w-full min-w-217.5 border-collapse text-left text-sm min-[1100px]:min-w-255">
@@ -70,7 +78,7 @@ export function MembersTable({
                 onSort={() => onSortChange(toggleSort(sort, column.key))}
               />
             ))}
-            {canEditNotes && (
+            {canEdit && (
               <th scope="col" className={`${HEADER_TEXT} w-[20%] px-4`}>
                 Заметка
               </th>
@@ -94,12 +102,21 @@ export function MembersTable({
             <MemberRow
               key={row.name}
               row={row}
-              canEditNotes={canEditNotes}
+              canEdit={canEdit}
+              onEditTags={() => setTagged(row)}
               rules={rules}
             />
           ))}
         </tbody>
       </table>
+      {tagged && (
+        <TagDialog
+          name={tagged.name}
+          tags={tagged.tags}
+          known={knownTags}
+          onClose={() => setTagged(null)}
+        />
+      )}
     </div>
   );
 }
@@ -139,11 +156,13 @@ function ColumnHeader({
 
 function MemberRow({
   row,
-  canEditNotes,
+  canEdit,
+  onEditTags,
   rules,
 }: {
   row: RosterRow;
-  canEditNotes: boolean;
+  canEdit: boolean;
+  onEditTags: () => void;
   rules: AbsenceRules;
 }) {
   const router = useRouter();
@@ -155,20 +174,28 @@ function MemberRow({
   return (
     <tr
       onClick={() => router.push(href)}
-      className="h-10.5 cursor-pointer border-t border-solid border-line-soft hover:bg-alt-250"
+      className="group h-10.5 cursor-pointer border-t border-solid border-line-soft hover:bg-alt-250"
     >
       <td className="px-3.5 font-jetbrains-mono text-[12px] text-dim-179">
         {row.pos}
       </td>
 
-      <td className="max-w-0 truncate px-3.5">
-        <Link
-          href={href}
-          onClick={(event) => event.stopPropagation()}
-          className="font-semibold text-ink no-underline"
-        >
-          {row.name}
-        </Link>
+      <td className="max-w-0 px-3.5 py-1">
+        <div className="flex items-center gap-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            <Link
+              href={href}
+              onClick={(event) => event.stopPropagation()}
+              className="max-w-full truncate font-semibold text-ink no-underline"
+            >
+              {row.name}
+            </Link>
+            <PlayerTags tags={row.tags} />
+          </span>
+          {canEdit && (
+            <TagButton name={row.name} isInTable onClick={onEditTags} />
+          )}
+        </div>
       </td>
 
       <td className="px-3.5">
@@ -210,7 +237,7 @@ function MemberRow({
         </span>
       </td>
 
-      {canEditNotes && (
+      {canEdit && (
         <td className="px-2" onClick={(event) => event.stopPropagation()}>
           <NoteField
             initialValue={row.note ?? ""}

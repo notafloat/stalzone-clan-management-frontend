@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { showInstallPrompt, useInstallOption } from "@/lib/install-prompt";
+import { playerPath } from "@/lib/members/members";
 
 const MENU_ITEM =
   "block w-full cursor-pointer border-0 bg-transparent px-4 py-2.25 text-left text-sm text-ink no-underline hover:bg-hover";
@@ -92,6 +93,13 @@ export function AccountMenu({
                 Админ-панель
               </Link>
             )}
+            <Link
+              href={`${playerPath(name)}#gear`}
+              onClick={() => setIsOpen(false)}
+              className={MENU_ITEM}
+            >
+              Моё снаряжение
+            </Link>
             {installOption && (
               <button
                 type="button"

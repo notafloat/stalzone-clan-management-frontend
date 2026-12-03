@@ -14,6 +14,7 @@ import {
   type RosterRow,
   type SortState,
 } from "@/lib/members/roster-sort";
+import { knownTags } from "@/lib/members/tags";
 import { pluralRu } from "@/lib/plural";
 import type { AbsenceRules } from "@/lib/settings/settings";
 import { useIsMobile } from "@/lib/use-is-mobile";
@@ -24,12 +25,13 @@ import { MembersTable } from "./MembersTable";
 export function MembersView({
   members,
   initialAttentionOnly = false,
-  canEditNotes,
+  canEdit,
   rules,
 }: {
   members: MemberData[];
   initialAttentionOnly?: boolean;
-  canEditNotes: boolean;
+  /** Notes and tags, for officers and above. */
+  canEdit: boolean;
   rules: AbsenceRules;
 }) {
   const [rank, setRank] = useState<RankFilter>("all");
@@ -48,7 +50,9 @@ export function MembersView({
       (row) =>
         (rank === "all" || row.rank === rank) &&
         (!attentionOnly || needsAttention(row, rules)) &&
-        (!search || row.name.toLowerCase().includes(search)),
+        [row.name, ...row.tags].some((text) =>
+          text.toLowerCase().includes(search),
+        ),
     );
     return sortRows(visible, sort);
   }, [members, rank, attentionOnly, query, sort, rules]);
@@ -79,11 +83,12 @@ export function MembersView({
           emptyText={emptyText}
           sort={sort}
           onSortChange={setSort}
-          canEditNotes={canEditNotes}
+          canEdit={canEdit}
+          knownTags={knownTags(members)}
           rules={rules}
         />
       )}
-      <AbsenceLegend rules={rules} canEditRules={canEditNotes} />
+      <AbsenceLegend rules={rules} canEditRules={canEdit} />
     </div>
   );
 }

@@ -99,15 +99,17 @@ export interface OperationSessionParticipant {
   damageReceived: number;
   damageDealt: number;
   armorClass: string;
-  armorItemId: string;
+  /** An item's code is missing when the player had nothing there; its level is then 0. */
+  armorItemId?: string;
   armorLevel: number;
-  primaryWeaponItemId: string;
+  primaryWeaponItemId?: string;
   primaryWeaponLevel: number;
-  secondaryWeaponItemId: string;
+  secondaryWeaponItemId?: string;
   secondaryWeaponLevel: number;
 }
 
 export interface OperationSession {
+  /** Too big for a JavaScript number, so it arrives rounded. Don't tell sessions apart by it. */
   id: number;
   map: string;
   startTime: IsoDateTime;

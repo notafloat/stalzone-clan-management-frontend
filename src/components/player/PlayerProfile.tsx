@@ -2,10 +2,13 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
+import { GearPanel } from "@/components/gear/GearPanel";
 import { LocalTime } from "@/components/LocalTime";
+import { PlayerTags } from "@/components/members/PlayerTags";
 import { StatCard, StatGrid } from "@/components/StatCard";
 import { daysBetween } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
+import { getEditablePlayers, getPlayerGear } from "@/lib/gear/store";
 import { getGameStats } from "@/lib/members/game-stats";
 import {
   allianceLabel,
@@ -28,10 +31,12 @@ import {
   getMemberNotes,
   getPlayerEvents,
 } from "@/lib/members/store";
+import { knownTags } from "@/lib/members/tags";
 import { DAY_FORMS, pluralRu } from "@/lib/plural";
 import { getAbsenceRules, getTrackingStart } from "@/lib/settings/store";
 import type { Lineup } from "@/lib/squads/lineup";
 import { getLineup } from "@/lib/squads/store";
+import { EditTagsButton } from "./EditTagsButton";
 import { MemberNoteBox } from "./MemberNoteBox";
 import { ActivityGrid, RankHistory } from "./PlayerSections";
 
@@ -127,10 +132,11 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const name = decodeName((await params).name);
   const path = playerPath(name);
 
-  const [{ clan }, members] = await Promise.all([
+  const [membership, members] = await Promise.all([
     getCurrentMembership(path),
     getRoster(path, { lastLogins: false }),
   ]);
+  const { clan } = membership;
   const clanLabel = `[${clan.info.tag}] ${clan.info.name}`;
   const backLink = (
     <Link
@@ -180,15 +186,21 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const rules = await getAbsenceRules();
   const flag = absenceFlag(member, rules);
 
-  const canSeeNote = isOfficerRank(clan.member.rank);
-  const [activeDays, trackingStart, saved, notes] = await Promise.all([
+  const isOfficer = isOfficerRank(clan.member.rank);
+  const [activeDays, gear, trackingStart, saved, notes] = await Promise.all([
     db && record
       ? getActivityDays(db, record.uuid).catch(logFailure("the activity"))
+      : null,
+    db && record
+      ? Promise.all([
+          getPlayerGear(db, record.uuid),
+          getEditablePlayers(db, membership),
+        ]).catch(logFailure("the gear"))
       : null,
     getTrackingStart(),
     db ? getLineup(db).catch(logFailure("the lineup")) : null,
     // Fetched only after the rank check, so that notes never reach anyone else's browser.
-    db && canSeeNote ? getMemberNotes(db).catch(logFailure("the notes")) : null,
+    db && isOfficer ? getMemberNotes(db).catch(logFailure("the notes")) : null,
   ]);
   const place = saved && lineupPlace(saved.lineup, name);
 
@@ -223,6 +235,14 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
               >
                 {ABSENCE_STYLES[flag].label}
               </span>
+            )}
+            <PlayerTags tags={member.tags} size="large" />
+            {db && isOfficer && (
+              <EditTagsButton
+                name={name}
+                tags={member.tags}
+                known={knownTags(members)}
+              />
             )}
           </>
         }
@@ -285,6 +305,13 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
               joinedAt={member.joinTime}
               trackingStart={trackingStart}
               now={new Date()}
+            />
+          )}
+          {record && gear && (
+            <GearPanel
+              player={{ uuid: record.uuid, name }}
+              gear={gear[0]}
+              editable={gear[1]}
             />
           )}
           <Panel
