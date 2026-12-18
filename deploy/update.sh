@@ -71,7 +71,7 @@ remote "set -euo pipefail; cd ~/mozg && mkdir -p backups
   docker tag mozg-migrate:latest mozg-migrate:previous"
 
 step "Uploading the images (about 360 MB)"
-docker save mozg-app mozg-migrate | gzip | remote "gunzip | docker load"
+docker save mozg-app:latest mozg-migrate:latest | gzip | remote "gunzip | docker load"
 
 step "Starting"
 git archive --format=tar HEAD | remote "tar -x -C ~/mozg"
