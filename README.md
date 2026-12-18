@@ -13,7 +13,7 @@ The Stalzone API only reports the clan's current state, so a scheduled job recor
    ```
 4. Create the tables: `npm run db:migrate`
 5. With the app running, start the job in a second terminal: `npm run tracker`
-6. Open `/clan` or `/members` while signed in. Loading the roster needs a member's token, and this is how members get added.
+6. Open any page while signed in. Loading the roster needs a member's token, so pages read it in the background at most every 5 minutes, and this is how new members get added.
 
 Pages read members from this database, so they load quickly but can be up to one run behind. If the data is more than an hour old, pages go back to the much slower live API, and saving notes or lineups always checks the player's rank live.
 

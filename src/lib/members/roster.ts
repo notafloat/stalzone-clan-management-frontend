@@ -124,6 +124,7 @@ export async function getCurrentMembership(
   );
   if (!clan) redirect(characterSelectionPath(returnTo));
 
+  if (getDb()) refreshRosterInBackground(session.accessToken, clan.info.id);
   return { session, clan };
 }
 
@@ -152,7 +153,7 @@ const fetchClanMembers = (accessToken: string, clanId: string) =>
 
 let lastRosterRefresh = 0;
 
-/** New members only appear in the roster, so it's still read now and then. */
+/** New members only appear in the roster, so any page reads it now and then. */
 function refreshRosterInBackground(accessToken: string, clanId: string) {
   const now = Date.now();
   if (now - lastRosterRefresh < ROSTER_REFRESH_MS) return;
@@ -185,7 +186,6 @@ export async function getRoster(
     : null;
   const tags = db ? await getMemberTags(db) : null;
   if (stored) {
-    refreshRosterInBackground(session.accessToken, clan.info.id);
     return stored
       .map(({ name, rank, joinedAt, lastLogin }): MemberData => ({
         name,

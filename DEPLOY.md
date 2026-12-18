@@ -55,7 +55,7 @@ docker compose -f compose.prod.yaml ps
 docker compose -f compose.prod.yaml logs --tail=30 app tracker caddy
 ```
 
-Open `https://YOUR_DOMAIN` and sign in. Members are added when a clan member opens `/clan` or `/members`, and the tracker takes it from there.
+Open `https://YOUR_DOMAIN` and sign in. Members are added when a clan member opens any page, and the tracker takes it from there.
 
 If the site can't be reached, also open the server's own firewall, then reload:
 
@@ -86,13 +86,17 @@ A backup on the server won't survive losing the server. The backup script can se
    TELEGRAM_CHAT_ID=...
    ```
 
-4. Check that it works:
+4. Apply the settings and check that it works:
 
    ```sh
-   ~/mozg/deploy/backup.sh
+   cd ~/mozg
+   docker compose -f compose.prod.yaml up -d --no-build tracker
+   deploy/backup.sh
    ```
 
    The file should arrive in the chat. Telegram bots can send files up to 50 MB; uploaded map images make backups bigger, and anything larger is kept on the server only, with a note in `backups/backup.log`.
+
+The same bot also writes to the chat when the tracker hasn't worked for 30 minutes, and again when it works again: the logins and rank changes of that time are lost for good.
 
 The backups hold everything on the site, officer notes included, so keep the chat private.
 
@@ -149,6 +153,14 @@ Then start it on the server. Use this in place of the `up -d --build` command in
 cd ~/mozg
 docker compose -f compose.prod.yaml up -d --no-build
 ```
+
+Once it runs, later updates are one command on your PC. It saves the database first, keeps the running version for a rollback, deploys the last commit and checks that pages open:
+
+```sh
+SERVER=ubuntu@SERVER_IP KEY=~/.ssh/your.key deploy/update.sh
+```
+
+If the new version misbehaves, the same with `--rollback` brings back the one before.
 
 Each update uploads about 360 MB. In a test with limits close to Micro's, the first start took 6–12 minutes while the database set itself up, so give it time before assuming it failed. Pages then took 1–5 seconds, and saving a clan war took about 20 seconds.
 
