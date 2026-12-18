@@ -9,12 +9,13 @@ file="${1:?usage: send-backup.sh FILE}"
 # Telegram bots can upload files up to 50 MB.
 max_bytes=$((49 * 1024 * 1024))
 
+# Empty if it isn't set. A missing one must not end the script: under pipefail grep would.
 setting() {
   local name="$1"
   if [ -n "${!name:-}" ]; then
     printf '%s' "${!name}"
   elif [ -f .env ]; then
-    grep -E "^${name}=" .env | tail -n 1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^["'\'']//' -e 's/["'\'']$//'
+    { grep -E "^${name}=" .env || true; } | tail -n 1 | cut -d= -f2- | tr -d '\r' | sed -e 's/^["'\'']//' -e 's/["'\'']$//'
   fi
 }
 
