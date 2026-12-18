@@ -16,7 +16,8 @@ export async function GET(
   if (!(await getSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const item = parseItemPath((await params).path);
+  // Anything, as the auction shows every item.
+  const item = parseItemPath((await params).path, { anyItem: true });
   const level = Number(req.nextUrl.searchParams.get("level") ?? 0);
   if (
     !item ||

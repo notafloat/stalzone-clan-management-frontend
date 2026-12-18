@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { saveGear } from "@/app/members/gear-actions";
 import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
 import { LocalTime } from "@/components/LocalTime";
@@ -8,6 +8,7 @@ import { toEntry, type GearChanges } from "@/lib/gear/entries";
 import {
   categoryLabel,
   formatLevel,
+  gearStatsPath,
   holdsArtefacts,
   isConfirmed,
   rankColor,
@@ -15,7 +16,6 @@ import {
   SOURCE_LABELS,
   type PlayerGear,
 } from "@/lib/gear/gear";
-import type { StatRow, StatSection, StatTone } from "@/lib/gear/item-stats";
 import {
   formatTotal,
   listTotals,
@@ -24,14 +24,12 @@ import {
 } from "@/lib/gear/properties";
 import { Artefacts } from "./Artefacts";
 import { GearIcon } from "./GearIcon";
-import { useItemStats } from "./use-item-stats";
-
-/** Full class strings, so Tailwind can detect them. */
-const TONE_CLASSES: Record<StatTone, string> = {
-  good: "text-tone-green-52",
-  bad: "text-tone-red-55",
-  upgrade: "text-tone-amber-52",
-};
+import {
+  ItemCharacteristics,
+  Rows,
+  Section,
+  ValueRow,
+} from "./ItemCharacteristics";
 
 /** Everything there is to know about one item of a player. */
 export function GearDetails({
@@ -83,7 +81,7 @@ export function GearDetails({
           </Section>
         </>
       )}
-      <Characteristics item={item} />
+      <ItemCharacteristics path={gearStatsPath(item)} />
       <div className="flex justify-end pt-1">
         <button type="button" onClick={onClose} className={DIALOG_BUTTON}>
           Закрыть
@@ -190,113 +188,5 @@ function TotalsList({ totals, canEdit }: { totals: Totals; canEdit: boolean }) {
         />
       ))}
     </Rows>
-  );
-}
-
-/** From the game's item database, so the same for everyone who has the item at this level. */
-function Characteristics({ item }: { item: PlayerGear }) {
-  const { stats, hasFailed } = useItemStats(item);
-  if (!stats) {
-    return (
-      <div role="status" className="text-[13px] text-muted">
-        {hasFailed
-          ? "Характеристики из базы игры сейчас недоступны"
-          : "Загружаю характеристики…"}
-      </div>
-    );
-  }
-  return (
-    <>
-      {stats.sections.map((section, index) => (
-        <StatRows
-          key={index}
-          section={section}
-          fallbackTitle={index === 0 ? "Характеристики" : "Прочее"}
-        />
-      ))}
-      {stats.details.length > 0 && (
-        <details>
-          <summary className="w-fit cursor-pointer text-[13px] text-muted hover:text-ink">
-            Показать все свойства
-          </summary>
-          <div className="flex flex-col gap-3 pt-3">
-            {stats.details.map((section, index) => (
-              <StatRows key={index} section={section} fallbackTitle="Прочее" />
-            ))}
-          </div>
-        </details>
-      )}
-    </>
-  );
-}
-
-function StatRows({
-  section: { title, rows },
-  fallbackTitle,
-}: {
-  section: StatSection;
-  fallbackTitle: string;
-}) {
-  return (
-    <Section title={title || fallbackTitle}>
-      <Rows>
-        {rows.map((row, index) => (
-          <StatLine key={index} row={row} />
-        ))}
-      </Rows>
-    </Section>
-  );
-}
-
-function StatLine({ row: { label, value, tone } }: { row: StatRow }) {
-  return value ? (
-    <ValueRow
-      label={label}
-      value={value}
-      className={tone ? TONE_CLASSES[tone] : ""}
-    />
-  ) : (
-    <div className="col-span-full py-0.75 text-ink-soft">{label}</div>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section data-gear-section={title}>
-      <h3 className="m-0 mb-1 text-[13px] font-semibold">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Rows({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-x-8 text-[13px] min-[560px]:grid-cols-2">
-      {children}
-    </div>
-  );
-}
-
-function ValueRow({
-  label,
-  value,
-  className,
-}: {
-  label: string;
-  value: string;
-  className: string;
-}) {
-  return (
-    <div
-      data-stat={label}
-      className="flex items-baseline gap-3 border-b border-solid border-line-soft py-0.75"
-    >
-      <span className="min-w-0 flex-1 text-ink-soft">{label}</span>
-      <span
-        className={`flex-none font-jetbrains-mono text-[12.5px] ${className}`}
-      >
-        {value}
-      </span>
-    </div>
   );
 }

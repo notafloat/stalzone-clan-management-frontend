@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AuctionCharacteristics } from "@/components/auction/AuctionCharacteristics";
 import { AuctionItemView } from "@/components/auction/AuctionItemView";
+import { FavoriteButton } from "@/components/auction/FavoriteButton";
 import { GearIcon } from "@/components/gear/GearIcon";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { UnavailablePage } from "@/components/UnavailablePage";
@@ -12,7 +14,12 @@ import {
   PERIODS,
 } from "@/lib/auction/auction";
 import { findAuctionItem } from "@/lib/auction/catalog";
-import { getAuctionDays, getAuctionState } from "@/lib/auction/store";
+import {
+  getAuctionDays,
+  getAuctionState,
+  isFavorite as isItemFavorite,
+} from "@/lib/auction/store";
+import { canUpgrade, gearKind } from "@/lib/gear/gear";
 import { getDb } from "@/lib/db/client";
 import { getCurrentMembership } from "@/lib/members/roster";
 
@@ -51,25 +58,18 @@ export default function AuctionItemPage({ params }: { params: Params }) {
 async function AuctionItem({ params }: { params: Params }) {
   await connection();
   const { id } = await params;
-  await getCurrentMembership(`/auction/${encodeURIComponent(id)}`);
+  const { session } = await getCurrentMembership(
+    `/auction/${encodeURIComponent(id)}`,
+  );
   const item = await findAuctionItem(id);
   if (!item) notFound();
 
-  const header = (
-    <div className="flex items-center gap-4 border-b border-solid border-line pb-4">
-      <GearIcon item={item} size={56} />
-      <div className="min-w-0">
-        <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-          <Link href="/auction" className="text-muted no-underline">
-            Аукцион
-          </Link>{" "}
-          · {auctionCategoryLabel(item.category)}
-        </div>
-        <h1 className="mt-1 truncate text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-          {item.name}
-        </h1>
-      </div>
-    </div>
+  const kind = gearKind(item.category);
+  const characteristics = (
+    <AuctionCharacteristics
+      item={item}
+      canUpgrade={isArtefact(item) || (kind !== null && canUpgrade(kind))}
+    />
   );
 
   const db = getDb();
@@ -86,10 +86,31 @@ async function AuctionItem({ params }: { params: Params }) {
   const now = new Date();
   const today = moscowDay(now);
   const firstDay = addDays(today, 1 - Math.max(...PERIODS));
-  const [state, days] = await Promise.all([
+  const [state, days, isFavorite] = await Promise.all([
     getAuctionState(db, id),
     getAuctionDays(db, id, new Date(`${firstDay}T00:00:00${MOSCOW_OFFSET}`)),
+    session.characterId ? isItemFavorite(db, session.characterId, id) : false,
   ]);
+  const header = (
+    <div className="flex items-center gap-4 border-b border-solid border-line pb-4">
+      <GearIcon item={item} size={56} />
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+          <Link href="/auction" className="text-muted no-underline">
+            Аукцион
+          </Link>{" "}
+          · {auctionCategoryLabel(item.category)}
+        </div>
+        <h1 className="mt-1 truncate text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
+          {item.name}
+        </h1>
+      </div>
+      {session.characterId && (
+        <FavoriteButton itemId={item.id} isFavorite={isFavorite} />
+      )}
+    </div>
+  );
+
   const filledTo = state?.filledTo ?? null;
 
   return (
@@ -113,6 +134,7 @@ async function AuctionItem({ params }: { params: Params }) {
         lotCount={state?.lotCount ?? 0}
         lotsAt={state?.lotsAt?.toISOString() ?? null}
         renderedAt={now.toISOString()}
+        characteristics={characteristics}
       />
     </>
   );

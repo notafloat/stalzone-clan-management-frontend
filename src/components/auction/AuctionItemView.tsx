@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { syncAuctionItem, type AuctionSyncResult } from "@/app/auction/actions";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
 import {
@@ -169,6 +175,7 @@ export function AuctionItemView({
   lotCount,
   lotsAt,
   renderedAt,
+  characteristics,
 }: {
   itemId: string;
   isArtefact: boolean;
@@ -183,6 +190,8 @@ export function AuctionItemView({
   lotCount: number;
   lotsAt: string | null;
   renderedAt: string;
+  /** Between the charts and the lots. */
+  characteristics: ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>(30);
   const [quality, setQuality] = useState<number | null>(null);
@@ -349,6 +358,8 @@ export function AuctionItemView({
           <DayTable days={chartDays} />
         </Panel>
       )}
+
+      {characteristics}
 
       <Panel
         title="Лоты сейчас"

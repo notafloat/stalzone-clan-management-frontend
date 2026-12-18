@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { findAuctionItem } from "@/lib/auction/catalog";
-import { syncOpenedItem } from "@/lib/auction/store";
+import { recordView, setFavorite, syncOpenedItem } from "@/lib/auction/store";
 import { getDb } from "@/lib/db/client";
 import { getCurrentMembership } from "@/lib/members/roster";
 
@@ -17,11 +17,18 @@ export type AuctionSyncResult = "updated" | "fresh" | "failed";
 export async function syncAuctionItem(
   itemId: string,
 ): Promise<AuctionSyncResult> {
-  await getCurrentMembership(`/auction/${encodeURIComponent(itemId)}`);
+  const { session } = await getCurrentMembership(
+    `/auction/${encodeURIComponent(itemId)}`,
+  );
   const db = getDb();
   // Only items of the game, so that nobody can fill the database with others.
   if (!db || typeof itemId !== "string" || !(await findAuctionItem(itemId))) {
     return "failed";
+  }
+  if (session.characterId) {
+    await recordView(db, session.characterId, itemId).catch((error) =>
+      console.error("Could not remember the view:", error),
+    );
   }
   const result = await syncOpenedItem(db, itemId, {
     minIntervalMs: MIN_INTERVAL_MS,
@@ -35,4 +42,33 @@ export async function syncAuctionItem(
   );
   refresh();
   return result;
+}
+
+/** Adds the item to the member's favourites, or takes it out. False if that failed. */
+export async function saveFavorite(
+  itemId: string,
+  isWanted: boolean,
+): Promise<boolean> {
+  const { session } = await getCurrentMembership(
+    `/auction/${encodeURIComponent(itemId)}`,
+  );
+  const db = getDb();
+  if (
+    !db ||
+    !session.characterId ||
+    typeof itemId !== "string" ||
+    typeof isWanted !== "boolean" ||
+    !(await findAuctionItem(itemId))
+  ) {
+    return false;
+  }
+  const ok = await setFavorite(db, session.characterId, itemId, isWanted).then(
+    () => true,
+    (error) => {
+      console.error("Could not save the favourite:", error);
+      return false;
+    },
+  );
+  refresh();
+  return ok;
 }

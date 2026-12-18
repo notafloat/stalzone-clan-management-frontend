@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { gearStatsPath, type PlayerGear } from "@/lib/gear/gear";
 import type { ItemStats } from "@/lib/gear/item-stats";
 
 const loaded = new Map<string, Promise<ItemStats>>();
@@ -20,9 +19,8 @@ function loadStats(path: string) {
   return stats;
 }
 
-/** What the game's card says about an item at its level. Null until loaded. */
-export function useItemStats(item: PlayerGear) {
-  const path = gearStatsPath(item);
+/** What the game's card says about an item, from its path for the stats route. Null until loaded. */
+export function useItemStats(path: string) {
   const [stats, setStats] = useState<ItemStats | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
 

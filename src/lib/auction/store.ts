@@ -7,13 +7,18 @@ import {
   gte,
   inArray,
   isNull,
-  isNotNull,
   lt,
   or,
   sql,
 } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { auctionActivity, auctionItems, auctionSales } from "@/lib/db/schema";
+import {
+  auctionActivity,
+  auctionFavorites,
+  auctionItems,
+  auctionSales,
+  auctionViews,
+} from "@/lib/db/schema";
 import { StalzoneError } from "@/lib/stalzone/client";
 import {
   isArtefact,
@@ -281,9 +286,9 @@ async function runTasks(
 }
 
 /**
- * Measures how busy items are, then keeps the newest sales of the busiest items and of those
- * opened lately current, and fills in their history. Items take turns, so that one long history
- * doesn't hold up the rest.
+ * Measures how busy items are, then keeps the newest sales of the busiest items, members'
+ * favourites and the items opened lately current, and fills in their history. Items take turns,
+ * so that one long history doesn't hold up the rest.
  */
 export async function trackAuction(
   db: Db,
@@ -306,11 +311,20 @@ export async function trackAuction(
   let requests = 0;
 
   const toMeasure = await idsToMeasure(db, catalog, MEASURE_PER_RUN);
-  const busiest = (await getBusiestItems(db)).map(({ itemId }) => itemId);
-  if (busiest.length > 0) {
+  const favorites = await db
+    .selectDistinct({ itemId: auctionFavorites.itemId })
+    .from(auctionFavorites);
+  // Kept whether anyone opens them or not.
+  const kept = [
+    ...new Set([
+      ...(await getBusiestItems(db)).map(({ itemId }) => itemId),
+      ...favorites.map(({ itemId }) => itemId),
+    ]),
+  ];
+  if (kept.length > 0) {
     await db
       .insert(auctionItems)
-      .values(busiest.map((itemId) => ({ itemId })))
+      .values(kept.map((itemId) => ({ itemId })))
       .onConflictDoNothing();
   }
 
@@ -322,9 +336,7 @@ export async function trackAuction(
       and(
         or(
           gte(auctionItems.viewedAt, new Date(Date.now() - viewedWithinMs)),
-          busiest.length > 0
-            ? inArray(auctionItems.itemId, busiest)
-            : sql`false`,
+          kept.length > 0 ? inArray(auctionItems.itemId, kept) : sql`false`,
         ),
         or(
           eq(auctionItems.isComplete, false),
@@ -384,17 +396,83 @@ async function pruneSales(db: Db) {
   await db
     .delete(auctionSales)
     .where(lt(auctionSales.soldAt, new Date(Date.now() - KEEP_DAYS * DAY_MS)));
+  await db
+    .delete(auctionViews)
+    .where(
+      lt(auctionViews.viewedAt, new Date(Date.now() - KEEP_DAYS * DAY_MS)),
+    );
 }
 
 export const getAuctionState = getState;
 
-/** The items opened last, for the auction's first page. */
-export async function getRecentItems(db: Db, limit: number) {
+/** Remembers that a member opened an item, for their own list. */
+export async function recordView(db: Db, characterId: string, itemId: string) {
+  const viewedAt = new Date();
+  await db
+    .insert(auctionViews)
+    .values({ characterId, itemId, viewedAt })
+    .onConflictDoUpdate({
+      target: [auctionViews.characterId, auctionViews.itemId],
+      set: { viewedAt },
+    });
+}
+
+/** A member's favourite items, the last added first. */
+export async function getFavorites(db: Db, characterId: string) {
   return db
-    .select({ itemId: auctionItems.itemId, viewedAt: auctionItems.viewedAt })
-    .from(auctionItems)
-    .where(isNotNull(auctionItems.viewedAt))
-    .orderBy(desc(auctionItems.viewedAt))
+    .select({ itemId: auctionFavorites.itemId })
+    .from(auctionFavorites)
+    .where(eq(auctionFavorites.characterId, characterId))
+    .orderBy(desc(auctionFavorites.addedAt));
+}
+
+export async function isFavorite(db: Db, characterId: string, itemId: string) {
+  const [row] = await db
+    .select({ itemId: auctionFavorites.itemId })
+    .from(auctionFavorites)
+    .where(
+      and(
+        eq(auctionFavorites.characterId, characterId),
+        eq(auctionFavorites.itemId, itemId),
+      ),
+    );
+  return Boolean(row);
+}
+
+export async function setFavorite(
+  db: Db,
+  characterId: string,
+  itemId: string,
+  isWanted: boolean,
+) {
+  if (isWanted) {
+    await db
+      .insert(auctionFavorites)
+      .values({ characterId, itemId, addedAt: new Date() })
+      .onConflictDoNothing();
+  } else {
+    await db
+      .delete(auctionFavorites)
+      .where(
+        and(
+          eq(auctionFavorites.characterId, characterId),
+          eq(auctionFavorites.itemId, itemId),
+        ),
+      );
+  }
+}
+
+/** The items a member opened last, for the auction's first page. */
+export async function getRecentItems(
+  db: Db,
+  characterId: string,
+  limit: number,
+) {
+  return db
+    .select({ itemId: auctionViews.itemId })
+    .from(auctionViews)
+    .where(eq(auctionViews.characterId, characterId))
+    .orderBy(desc(auctionViews.viewedAt))
     .limit(limit);
 }
 

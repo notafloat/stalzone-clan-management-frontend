@@ -175,8 +175,14 @@ export const gearIconPath = ({
   id,
 }: Pick<GearItem, "category" | "id">) => `/api/gear/icons/${category}/${id}`;
 
-export const gearStatsPath = ({ category, id, level }: PlayerGear) =>
-  `/api/gear/stats/${category}/${id}?level=${level}`;
+/** Any item of the game, at an upgrade level if it has them. */
+export const itemStatsPath = (
+  { category, id }: Pick<GearItem, "category" | "id">,
+  level = 0,
+) => `/api/gear/stats/${category}/${id}?level=${level}`;
+
+export const gearStatsPath = (item: PlayerGear) =>
+  itemStatsPath(item, item.level);
 
 /** A category added to the game later still gets a label, only a less exact one. */
 export const categoryLabel = ({ kind, category }: GearItem) =>

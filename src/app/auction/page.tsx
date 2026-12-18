@@ -6,11 +6,16 @@ import { GearIcon } from "@/components/gear/GearIcon";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { auctionCategoryLabel, type AuctionItem } from "@/lib/auction/auction";
 import { getAuctionCatalog } from "@/lib/auction/catalog";
-import { getBusiestItems, getRecentItems } from "@/lib/auction/store";
+import {
+  getBusiestItems,
+  getFavorites,
+  getRecentItems,
+} from "@/lib/auction/store";
 import { getDb } from "@/lib/db/client";
 import { getCurrentMembership } from "@/lib/members/roster";
 
-const RECENT_ITEMS = 24;
+/** More than two rows hold on the widest screen. */
+const RECENT_ITEMS = 12;
 
 export default function AuctionPage() {
   return (
@@ -39,14 +44,27 @@ export default function AuctionPage() {
 
 async function Auction() {
   await connection();
-  await getCurrentMembership("/auction");
+  const { session } = await getCurrentMembership("/auction");
   const db = getDb();
-  const [catalog, recent, busiest] = await Promise.all([
+  const [catalog, recent, busiest, favorites] = await Promise.all([
     getAuctionCatalog(),
-    db ? getRecentItems(db, RECENT_ITEMS).catch(() => []) : [],
+    db && session.characterId
+      ? getRecentItems(db, session.characterId, RECENT_ITEMS).catch(() => [])
+      : [],
     db ? getBusiestItems(db).catch(() => []) : [],
+    db && session.characterId
+      ? getFavorites(db, session.characterId).catch(() => [])
+      : [],
   ]);
   const byId = new Map(catalog.map((item) => [item.id, item]));
+  const withCategory = (item: AuctionItem) => ({
+    item,
+    note: auctionCategoryLabel(item.category),
+  });
+  const favoriteItems = favorites.flatMap(({ itemId }) => {
+    const item = byId.get(itemId);
+    return item ? [withCategory(item)] : [];
+  });
   const recentItems = recent.flatMap(({ itemId }) => byId.get(itemId) ?? []);
   const busiestItems = busiest.flatMap(({ itemId, salesPerDay }) => {
     const item = byId.get(itemId);
@@ -58,12 +76,11 @@ async function Auction() {
   return (
     <>
       <AuctionSearch />
+      <ItemList title="Избранное" items={favoriteItems} />
       <ItemList
-        title="Недавно смотрели в клане"
-        items={recentItems.map((item) => ({
-          item,
-          note: auctionCategoryLabel(item.category),
-        }))}
+        title="Вы недавно смотрели"
+        twoRows
+        items={recentItems.map(withCategory)}
       />
       <ItemList
         title="Отслеживаются постоянно: больше всего оборот"
@@ -81,9 +98,12 @@ const formatSalesPerDay = (value: number) =>
 function ItemList({
   title,
   items,
+  twoRows = false,
 }: {
   title: string;
   items: { item: AuctionItem; note: string }[];
+  /** As many as fit in two rows, however wide the screen. */
+  twoRows?: boolean;
 }) {
   if (items.length === 0) return null;
   return (
@@ -91,12 +111,17 @@ function ItemList({
       <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
         {title}
       </h2>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2">
+      <ul
+        className={`grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-2 ${
+          // Rows of a fixed height, and only two of them showing.
+          twoRows ? "max-h-[128px] auto-rows-[60px] overflow-hidden" : ""
+        }`}
+      >
         {items.map(({ item, note }) => (
           <li key={item.id}>
             <Link
               href={`/auction/${item.id}`}
-              className="flex items-center gap-3 rounded-md border border-solid border-line bg-surface px-3 py-2 text-ink no-underline hover:border-edge-207"
+              className="flex h-full items-center gap-3 rounded-md border border-solid border-line bg-surface px-3 py-2 text-ink no-underline hover:border-edge-207"
             >
               <GearIcon item={item} size={36} />
               <span className="flex min-w-0 flex-col">

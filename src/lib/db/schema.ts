@@ -297,3 +297,26 @@ export const auctionActivity = pgTable("auction_activity", {
   /** Roubles a day: sales by their median price, so that a single absurd price doesn't count. */
   turnoverPerDay: doublePrecision("turnover_per_day").notNull(),
 });
+
+/** Which items each member opened on the auction page, for their own "Вы недавно смотрели". */
+export const auctionViews = pgTable(
+  "auction_views",
+  {
+    /** The game's character, as the session has it. */
+    characterId: text("character_id").notNull(),
+    itemId: text("item_id").notNull(),
+    viewedAt: timestampTz("viewed_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.characterId, table.itemId] })],
+);
+
+/** Each member's favourite auction items. Their history is kept like the busiest items'. */
+export const auctionFavorites = pgTable(
+  "auction_favorites",
+  {
+    characterId: text("character_id").notNull(),
+    itemId: text("item_id").notNull(),
+    addedAt: timestampTz("added_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.characterId, table.itemId] })],
+);
