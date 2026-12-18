@@ -13,7 +13,7 @@ export async function GET(
   if (!(await getSession())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const item = parseItemPath((await params).path);
+  const item = parseItemPath((await params).path, { anyItem: true });
   const res =
     item &&
     (await fetchGearFile(

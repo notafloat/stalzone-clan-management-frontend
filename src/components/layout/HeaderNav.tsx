@@ -10,6 +10,7 @@ const NAV_LINKS = [
   { href: "/squads", label: "Отряды" },
   { href: "/kv", label: "КВ" },
   { href: "/maps", label: "Карты" },
+  { href: "/auction", label: "Аукцион" },
 ];
 const ADMIN_LINK = { href: "/admin", label: "Админ" };
 
@@ -20,6 +21,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/squads": "Отряды",
   "/kv": "Активность на КВ",
   "/maps": "Карты",
+  "/auction": "Аукцион",
   "/admin": "Настройки клана",
 };
 
@@ -69,7 +71,7 @@ export function BottomNav() {
   return (
     <nav
       data-bottom-nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-solid border-line-227 bg-surface pb-[env(safe-area-inset-bottom)] font-golos min-[760px]:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-solid border-line-227 bg-surface pb-[env(safe-area-inset-bottom)] font-golos min-[760px]:hidden"
     >
       {NAV_LINKS.map(({ href, label }) => {
         const isActive = pathname.startsWith(href);
@@ -78,7 +80,7 @@ export function BottomNav() {
             key={href}
             href={href}
             aria-current={isActive ? "page" : undefined}
-            className={`flex h-14 flex-col items-center justify-center gap-1 text-[12px] no-underline ${
+            className={`flex h-14 min-w-0 flex-col items-center justify-center gap-1 text-[11px] no-underline ${
               isActive ? "font-semibold text-ink" : "font-medium text-muted"
             }`}
           >

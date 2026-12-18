@@ -5,7 +5,8 @@ export interface Lot {
   itemId: string;
   amount: number;
   startPrice: number;
-  currentPrice: number;
+  /** Missing until someone bids. */
+  currentPrice?: number;
   buyoutPrice: number;
   startTime: IsoDateTime;
   endTime: IsoDateTime;

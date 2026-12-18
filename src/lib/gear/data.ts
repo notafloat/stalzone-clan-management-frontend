@@ -6,10 +6,10 @@ import { gearKind } from "./gear";
 const ITEM_PATH = /^([a-z_]+(?:\/[a-z_]+)?)\/([a-z0-9]+)$/;
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/** Null for anything that isn't gear. */
-export function parseItemPath(path: string[]) {
+/** Null for anything that isn't gear, unless any item will do, as for the auction's icons. */
+export function parseItemPath(path: string[], { anyItem = false } = {}) {
   const [, category, id] = path.join("/").match(ITEM_PATH) ?? [];
-  return category && gearKind(category) ? { category, id } : null;
+  return category && (anyItem || gearKind(category)) ? { category, id } : null;
 }
 
 /** A file of EXBO's item database, kept for that long. Null if there is none. */

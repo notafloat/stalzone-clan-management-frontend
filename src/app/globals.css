@@ -7,6 +7,9 @@
   --background: rgb(245, 246, 248);
   --foreground: #171717;
   --surface: white;
+  /* Charts: checked for colour blindness against the surface. */
+  --series-1: #257de0;
+  --series-2: #f47230;
   --gear-light: white;
   --on-ink: white;
   --track: rgb(233, 235, 238);
@@ -70,6 +73,8 @@
   --background: rgb(18, 20, 24);
   --foreground: rgb(236, 238, 242);
   --surface: rgb(27, 30, 36);
+  --series-1: #338ced;
+  --series-2: #e76624;
   --gear-light: oklch(0.62 0.01 260);
   --on-ink: rgb(23, 25, 30);
   --track: rgb(14, 15, 18);
@@ -132,6 +137,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
   --color-on-ink: var(--on-ink);
   --color-track: var(--track);
   --color-ink: var(--ink);

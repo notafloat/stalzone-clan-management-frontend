@@ -33,6 +33,18 @@ Officers also see it on `/squads` while forming squads.
 
 Item names, icons and characteristics come from [EXBO's item database](https://github.com/EXBO-Studio/stalzone-database) (Apache 2.0). The tracker reads the list once a day, and the site fetches an item's characteristics at its upgrade level when somebody opens it, so the server needs access to `raw.githubusercontent.com`. What a container's artefacts add up to isn't there: artefacts have random properties that only the game knows.
 
+## Auction
+
+`/auction` finds any item of the game and shows, by day in Moscow time, the median and lowest price for one, the number of sales, and the lots on sale now. Artefacts can be filtered by grade. The whole clan sees it.
+
+The API answers auction requests in several seconds and gives at most 200 sales at a time, so the site stores sales:
+
+- When a member opens an item, the page shows what is stored at once, then asks for the newest sales (up to 600) and the lots, and redraws.
+- After each tracker run, for about two minutes, the site fills in older sales of items opened in the last 7 days, until 90 days are covered. Items nobody opens are never asked for.
+- Sales older than a year are deleted.
+
+The API's `/auction/{item}/history` and `/lots` are cached by Cloudflare for hours whatever the query, so the site asks for them with a trailing slash, which isn't cached.
+
 ## Tags
 
 Officers and above can put up to three short tags next to a member's nickname: a preset («Бой», «Ралик», «Био», in `src/lib/members/tags.ts`) or their own text. The whole clan sees them, unlike notes.

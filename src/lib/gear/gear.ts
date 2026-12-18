@@ -109,7 +109,7 @@ export function gearKind(category: string): GearKind | null {
 }
 
 /** The classes as item cards in the game name them. */
-const CATEGORY_LABELS: Record<string, string> = {
+export const CATEGORY_LABELS: Record<string, string> = {
   "armor/clothes": "Одежда",
   "armor/combat": "Боевые",
   "armor/combined": "Комбинированные",
@@ -170,8 +170,10 @@ export const rankColor = (rank: string) =>
 export const rankLabel = (rank: string) =>
   GEAR_RANKS.find(({ id }) => id === rank)?.label ?? "";
 
-export const gearIconPath = ({ category, id }: GearItem) =>
-  `/api/gear/icons/${category}/${id}`;
+export const gearIconPath = ({
+  category,
+  id,
+}: Pick<GearItem, "category" | "id">) => `/api/gear/icons/${category}/${id}`;
 
 export const gearStatsPath = ({ category, id, level }: PlayerGear) =>
   `/api/gear/stats/${category}/${id}?level=${level}`;

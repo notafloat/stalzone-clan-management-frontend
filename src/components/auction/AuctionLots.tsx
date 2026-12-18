@@ -1,0 +1,160 @@
+"use client";
+
+import { useState } from "react";
+import {
+  formatPrice,
+  QUALITIES,
+  qualityLabel,
+  type AuctionLot,
+} from "@/lib/auction/auction";
+
+type SortKey = "unit" | "buyout" | "bid" | "amount" | "ends";
+
+const COLUMNS: { key: SortKey; label: string }[] = [
+  { key: "unit", label: "Выкуп за шт." },
+  { key: "buyout", label: "Выкуп" },
+  { key: "bid", label: "Ставка" },
+  { key: "amount", label: "Штук" },
+  { key: "ends", label: "Осталось" },
+];
+
+const HEADER_CELL =
+  "h-9 px-3 text-left text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-ink-soft uppercase";
+const CELL = "h-9 px-3 font-jetbrains-mono text-[13px] whitespace-nowrap";
+
+/** Lots without the value, such as those that can't be bought out, go last whichever way. */
+function sortValue(lot: AuctionLot, key: SortKey, now: number) {
+  switch (key) {
+    case "unit":
+      return lot.buyoutPrice === null ? null : lot.buyoutPrice / lot.amount;
+    case "buyout":
+      return lot.buyoutPrice;
+    case "bid":
+      return lot.bid;
+    case "amount":
+      return lot.amount;
+    case "ends":
+      return Date.parse(lot.endTime) - now;
+  }
+}
+
+function timeLeft(endTime: string, now: number) {
+  const minutes = Math.round((Date.parse(endTime) - now) / 60_000);
+  if (minutes <= 0) return "закончился";
+  if (minutes < 60) return `${minutes} мин`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24
+    ? `${hours} ч ${minutes % 60} мин`
+    : `${Math.floor(hours / 24)} д ${hours % 24} ч`;
+}
+
+export function AuctionLots({
+  lots,
+  showQuality,
+  now,
+}: {
+  lots: AuctionLot[];
+  showQuality: boolean;
+  /** When the page was made, so that the server and the browser agree. */
+  now: number;
+}) {
+  const [sort, setSort] = useState<{ key: SortKey; isAscending: boolean }>({
+    key: "unit",
+    isAscending: true,
+  });
+  const sorted = [...lots].sort((a, b) => {
+    const [x, y] = [sortValue(a, sort.key, now), sortValue(b, sort.key, now)];
+    if (x === null || y === null)
+      return Number(x === null) - Number(y === null);
+    return sort.isAscending ? x - y : y - x;
+  });
+
+  function sortBy(key: SortKey) {
+    setSort((current) => ({
+      key,
+      isAscending: current.key === key ? !current.isAscending : true,
+    }));
+  }
+
+  return (
+    <div className="max-h-120 overflow-auto">
+      <table className="w-full border-collapse">
+        <thead className="sticky top-0 bg-surface">
+          <tr className="border-b border-solid border-line">
+            {showQuality && <th className={HEADER_CELL}>Редкость</th>}
+            {COLUMNS.map(({ key, label }) => (
+              <th
+                key={key}
+                aria-sort={
+                  sort.key === key
+                    ? sort.isAscending
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+                className={HEADER_CELL}
+              >
+                <button
+                  type="button"
+                  onClick={() => sortBy(key)}
+                  className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] text-[inherit] uppercase"
+                >
+                  {label}
+                  <span aria-hidden className="ml-1 text-muted">
+                    {sort.key === key ? (sort.isAscending ? "↑" : "↓") : ""}
+                  </span>
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((lot, i) => (
+            <tr
+              key={i}
+              className="border-b border-solid border-line last:border-b-0"
+            >
+              {showQuality && (
+                <td className="h-9 px-3 text-[13px] whitespace-nowrap">
+                  {lot.quality !== null && (
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="size-2 flex-none rounded-full"
+                        style={{
+                          backgroundColor: QUALITIES[lot.quality]?.color,
+                        }}
+                      />
+                      {qualityLabel(lot.quality)}
+                      {lot.level !== null && (
+                        <span className="font-jetbrains-mono text-muted">
+                          +{lot.level}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </td>
+              )}
+              <td className={`${CELL} font-semibold text-ink`}>
+                {lot.buyoutPrice === null
+                  ? "—"
+                  : formatPrice(lot.buyoutPrice / lot.amount)}
+              </td>
+              <td className={`${CELL} text-ink-soft`}>
+                {lot.buyoutPrice === null
+                  ? "нет"
+                  : formatPrice(lot.buyoutPrice)}
+              </td>
+              <td className={`${CELL} text-ink-soft`}>
+                {lot.bid === null ? "нет" : formatPrice(lot.bid)}
+              </td>
+              <td className={`${CELL} text-ink-soft`}>{lot.amount}</td>
+              <td className={`${CELL} text-muted`}>
+                {timeLeft(lot.endTime, now)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

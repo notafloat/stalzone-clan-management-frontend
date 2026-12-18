@@ -9,16 +9,26 @@ const rankGlow = (rank: string) =>
  * On the colour of the item's rank, as in the game. Not optimised: the pictures are small
  * already, and the server has little CPU to spare.
  */
-export function GearIcon({ item }: { item: GearItem }) {
+export function GearIcon({
+  item,
+  size = 40,
+}: {
+  item: Pick<GearItem, "category" | "id" | "rank">;
+  size?: number;
+}) {
   return (
     <Image
       src={gearIconPath(item)}
       alt=""
-      width={40}
-      height={40}
+      width={size}
+      height={size}
       unoptimized
-      style={{ backgroundImage: rankGlow(item.rank) }}
-      className="size-10 flex-none rounded-[5px] object-contain p-0.5"
+      style={{
+        backgroundImage: rankGlow(item.rank),
+        width: size,
+        height: size,
+      }}
+      className="flex-none rounded-[5px] object-contain p-0.5"
     />
   );
 }

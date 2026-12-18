@@ -1,4 +1,5 @@
 import {
+  bigint,
   bigserial,
   boolean,
   customType,
@@ -12,6 +13,7 @@ import {
   timestamp,
   unique,
 } from "drizzle-orm/pg-core";
+import type { AuctionLot } from "../auction/auction";
 import type { ArtefactEntry, GearKind, GearSource } from "../gear/gear";
 import type { Totals } from "../gear/properties";
 import type { AbsenceKind, StageMark } from "../kv/kv";
@@ -238,4 +240,50 @@ export const activityDays = pgTable(
     day: date("day", { mode: "string" }).notNull(),
   },
   (table) => [primaryKey({ columns: [table.playerUuid, table.day] })],
+);
+
+/** Items someone opened on the auction page, and how much of their sales history is stored. */
+export const auctionItems = pgTable("auction_items", {
+  itemId: text("item_id").primaryKey(),
+  /** When a member last opened it. The tracker fills in the history of recent ones only. */
+  viewedAt: timestampTz("viewed_at").notNull(),
+  /** When the newest sales were last asked for. */
+  syncedAt: timestampTz("synced_at"),
+  /** The newest sale stored. */
+  newestAt: timestampTz("newest_at"),
+  /** Every sale from this one to the newest is stored. Older ones may be too, but with a gap. */
+  filledTo: timestampTz("filled_to"),
+  /** Set once the history goes back far enough, or there is no older one. */
+  isComplete: boolean("is_complete").notNull().default(false),
+  /** The lots as last seen. */
+  lots: jsonb("lots").$type<AuctionLot[]>().notNull().default([]),
+  lotCount: integer("lot_count").notNull().default(0),
+  lotsAt: timestampTz("lots_at"),
+});
+
+export const auctionSales = pgTable(
+  "auction_sales",
+  {
+    itemId: text("item_id").notNull(),
+    soldAt: timestampTz("sold_at").notNull(),
+    /** For all of them, not for one. */
+    price: bigint("price", { mode: "number" }).notNull(),
+    amount: integer("amount").notNull(),
+    /** An artefact's grade, 0 to 5. */
+    quality: integer("quality"),
+    level: integer("level"),
+  },
+  (table) => [
+    // Pages overlap, so the same sale is often stored twice; this keeps one.
+    unique()
+      .on(
+        table.itemId,
+        table.soldAt,
+        table.price,
+        table.amount,
+        table.quality,
+        table.level,
+      )
+      .nullsNotDistinct(),
+  ],
 );
