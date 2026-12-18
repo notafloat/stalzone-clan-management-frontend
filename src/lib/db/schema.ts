@@ -4,6 +4,7 @@ import {
   boolean,
   customType,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -242,11 +243,11 @@ export const activityDays = pgTable(
   (table) => [primaryKey({ columns: [table.playerUuid, table.day] })],
 );
 
-/** Items someone opened on the auction page, and how much of their sales history is stored. */
+/** Items whose sales are stored: those opened lately and the busiest. How much of it is stored. */
 export const auctionItems = pgTable("auction_items", {
   itemId: text("item_id").primaryKey(),
-  /** When a member last opened it. The tracker fills in the history of recent ones only. */
-  viewedAt: timestampTz("viewed_at").notNull(),
+  /** When a member last opened it. Null for the busiest items, which are tracked anyway. */
+  viewedAt: timestampTz("viewed_at"),
   /** When the newest sales were last asked for. */
   syncedAt: timestampTz("synced_at"),
   /** The newest sale stored. */
@@ -287,3 +288,12 @@ export const auctionSales = pgTable(
       .nullsNotDistinct(),
   ],
 );
+
+/** How busy each item's auction is, measured weekly, so that the busiest are tracked without being opened. */
+export const auctionActivity = pgTable("auction_activity", {
+  itemId: text("item_id").primaryKey(),
+  measuredAt: timestampTz("measured_at").notNull(),
+  salesPerDay: doublePrecision("sales_per_day").notNull(),
+  /** Roubles a day: sales by their median price, so that a single absurd price doesn't count. */
+  turnoverPerDay: doublePrecision("turnover_per_day").notNull(),
+});

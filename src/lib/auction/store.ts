@@ -1,8 +1,26 @@
 import "server-only";
-import { and, count, desc, eq, gte, isNull, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  isNotNull,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { auctionItems, auctionSales } from "@/lib/db/schema";
-import type { AuctionDay, AuctionLot } from "./auction";
+import { auctionActivity, auctionItems, auctionSales } from "@/lib/db/schema";
+import { StalzoneError } from "@/lib/stalzone/client";
+import {
+  isArtefact,
+  type AuctionDay,
+  type AuctionItem,
+  type AuctionLot,
+} from "./auction";
 import { fetchLots, fetchSales, PAGE_SIZE, type Sale } from "./api";
 
 const MINUTE_MS = 60 * 1000;
@@ -12,6 +30,20 @@ const HISTORY_DAYS = 90;
 /** Older sales are deleted. */
 const KEEP_DAYS = 365;
 const TIME_ZONE = "Europe/Moscow";
+const HOUR_MS = 60 * MINUTE_MS;
+/** How many of the busiest items are tracked without anyone opening them. */
+const BUSIEST_ITEMS = 40;
+/** Fewer sales than this a day aren't worth tracking unasked, however dear. */
+const MIN_BUSY_SALES_PER_DAY = 1;
+/** Activity is the sales of this many days, measured again after that many. */
+const ACTIVITY_DAYS = 30;
+const MEASURE_EVERY_DAYS = 7;
+/** All items get measured in under a day, and the week after spread out as they came. */
+const MEASURE_PER_RUN = 24;
+/** Requests at once. The API allows 400 a minute, and each takes seconds. */
+const WORKERS = 4;
+/** Pages of older sales an item gets before the next one has its turn. */
+const PAGES_PER_TURN = 5;
 
 export type AuctionState = typeof auctionItems.$inferSelect;
 
@@ -169,58 +201,179 @@ export async function syncOpenedItem(
   });
 }
 
+const median = (values: number[]) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length / 2;
+  return sorted.length === 0
+    ? 0
+    : sorted.length % 2
+      ? sorted[Math.floor(middle)]
+      : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+
+/** From one page of the newest sales: enough to tell a busy item from a quiet one. */
+async function measureActivity(db: Db, itemId: string) {
+  const now = Date.now();
+  const window = ACTIVITY_DAYS * DAY_MS;
+  const { sales } = await fetchSales(itemId, 0).catch((error) => {
+    // Some listed items aren't the auction's at all.
+    if (error instanceof StalzoneError && error.status === 400) {
+      return { sales: [] };
+    }
+    throw error;
+  });
+  const recent = sales.filter(({ soldAt }) => now - soldAt.getTime() < window);
+  // A full page may reach back less far than the window.
+  const covered =
+    sales.length < PAGE_SIZE ? window : now - oldest(sales).getTime();
+  const days = Math.max(Math.min(window, covered), HOUR_MS) / DAY_MS;
+  const salesPerDay = recent.length / days;
+  const activity = {
+    measuredAt: new Date(now),
+    salesPerDay,
+    turnoverPerDay: salesPerDay * median(recent.map(({ price }) => price)),
+  };
+  await db
+    .insert(auctionActivity)
+    .values({ itemId, ...activity })
+    .onConflictDoUpdate({ target: auctionActivity.itemId, set: activity });
+}
+
+/** Items never measured first, then those measured longest ago; artefacts before the rest. */
+async function idsToMeasure(db: Db, catalog: AuctionItem[], limit: number) {
+  const measured = new Map(
+    (
+      await db
+        .select({
+          itemId: auctionActivity.itemId,
+          measuredAt: auctionActivity.measuredAt,
+        })
+        .from(auctionActivity)
+    ).map(({ itemId, measuredAt }) => [itemId, measuredAt.getTime()]),
+  );
+  const due = Date.now() - MEASURE_EVERY_DAYS * DAY_MS;
+  return catalog
+    .filter(({ id }) => (measured.get(id) ?? 0) < due)
+    .sort(
+      (a, b) =>
+        (measured.get(a.id) ?? 0) - (measured.get(b.id) ?? 0) ||
+        Number(!isArtefact(a)) - Number(!isArtefact(b)),
+    )
+    .slice(0, limit)
+    .map(({ id }) => id);
+}
+
+/** Runs the tasks a few at a time, until there are none or the time is up. */
+async function runTasks(
+  queue: (() => Promise<void>)[],
+  workers: number,
+  hasTime: () => boolean,
+) {
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (hasTime() && queue.length > 0) {
+        await queue.shift()!().catch((error) =>
+          console.error("Auction task failed:", error),
+        );
+      }
+    }),
+  );
+}
+
 /**
- * For items opened recently: keeps their newest sales current and fills in their history,
- * until a request would no longer fit in the time.
+ * Measures how busy items are, then keeps the newest sales of the busiest items and of those
+ * opened lately current, and fills in their history. Items take turns, so that one long history
+ * doesn't hold up the rest.
  */
 export async function trackAuction(
   db: Db,
   {
+    catalog,
     budgetMs,
     viewedWithinMs,
     staleAfterMs,
-  }: { budgetMs: number; viewedWithinMs: number; staleAfterMs: number },
+  }: {
+    /** Empty if the item list couldn't be had: then nothing is measured. */
+    catalog: AuctionItem[];
+    budgetMs: number;
+    viewedWithinMs: number;
+    staleAfterMs: number;
+  },
 ) {
   const started = Date.now();
   // A request takes up to about ten seconds.
   const hasTime = () => Date.now() - started < budgetMs - 10_000;
-  const now = new Date();
+  let requests = 0;
+
+  const toMeasure = await idsToMeasure(db, catalog, MEASURE_PER_RUN);
+  const busiest = (await getBusiestItems(db)).map(({ itemId }) => itemId);
+  if (busiest.length > 0) {
+    await db
+      .insert(auctionItems)
+      .values(busiest.map((itemId) => ({ itemId })))
+      .onConflictDoNothing();
+  }
+
+  const staleBefore = new Date(Date.now() - staleAfterMs);
   const states = await db
-    .select()
+    .select({ itemId: auctionItems.itemId })
     .from(auctionItems)
     .where(
       and(
-        gte(auctionItems.viewedAt, new Date(now.getTime() - viewedWithinMs)),
+        or(
+          gte(auctionItems.viewedAt, new Date(Date.now() - viewedWithinMs)),
+          busiest.length > 0
+            ? inArray(auctionItems.itemId, busiest)
+            : sql`false`,
+        ),
         or(
           eq(auctionItems.isComplete, false),
           isNull(auctionItems.syncedAt),
-          lt(auctionItems.syncedAt, new Date(now.getTime() - staleAfterMs)),
+          lt(auctionItems.syncedAt, staleBefore),
         ),
       ),
     )
-    .orderBy(desc(auctionItems.viewedAt));
+    // What members are looking at comes first, then the histories that reach back least.
+    .orderBy(
+      sql`${auctionItems.viewedAt} desc nulls last`,
+      sql`${auctionItems.filledTo} desc nulls first`,
+    );
 
-  let requests = 0;
-  for (const { itemId } of states) {
-    if (!hasTime()) break;
+  const queue: (() => Promise<void>)[] = toMeasure.map((itemId) => async () => {
+    await measureActivity(db, itemId);
+    requests++;
+  });
+  // Every item gets its newest sales first, then they take turns at the older ones.
+  const fillTurn = (itemId: string) => async () => {
+    const hasMore = await exclusively(itemId, async () => {
+      for (let page = 0; page < PAGES_PER_TURN; page++) {
+        const state = await getState(db, itemId);
+        if (!state || !hasTime() || !(await fillOlder(db, state))) {
+          return false;
+        }
+        requests++;
+      }
+      return true;
+    });
+    if (hasMore) queue.push(fillTurn(itemId));
+  };
+  const syncTurn = (itemId: string) => async () => {
     await exclusively(itemId, async () => {
-      let state = await getState(db, itemId);
-      const isStale =
-        !state?.syncedAt ||
-        Date.now() - state.syncedAt.getTime() > staleAfterMs;
-      if (state && isStale) {
+      const state = await getState(db, itemId);
+      if (state && (!state.syncedAt || state.syncedAt < staleBefore)) {
         await syncNewest(db, state, 1);
         requests++;
-        state = await getState(db, itemId);
-      }
-      while (state && hasTime() && (await fillOlder(db, state))) {
-        requests++;
-        state = await getState(db, itemId);
       }
     });
-  }
+  };
+  queue.push(
+    ...states.map(({ itemId }) => syncTurn(itemId)),
+    ...states.map(({ itemId }) => fillTurn(itemId)),
+  );
+  await runTasks(queue, WORKERS, hasTime);
+
   await pruneSales(db);
-  return { items: states.length, requests };
+  return { measured: toMeasure.length, items: states.length, requests };
 }
 
 let lastPrune = 0;
@@ -240,8 +393,25 @@ export async function getRecentItems(db: Db, limit: number) {
   return db
     .select({ itemId: auctionItems.itemId, viewedAt: auctionItems.viewedAt })
     .from(auctionItems)
+    .where(isNotNull(auctionItems.viewedAt))
     .orderBy(desc(auctionItems.viewedAt))
     .limit(limit);
+}
+
+/**
+ * The items tracked without being opened: the most money changing hands, from those busy enough
+ * to be worth it.
+ */
+export async function getBusiestItems(db: Db) {
+  return db
+    .select({
+      itemId: auctionActivity.itemId,
+      salesPerDay: auctionActivity.salesPerDay,
+    })
+    .from(auctionActivity)
+    .where(gte(auctionActivity.salesPerDay, MIN_BUSY_SALES_PER_DAY))
+    .orderBy(desc(auctionActivity.turnoverPerDay))
+    .limit(BUSIEST_ITEMS);
 }
 
 /** Each day from `since`, for all sales and for each grade. */

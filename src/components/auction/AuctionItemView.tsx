@@ -260,7 +260,7 @@ export function AuctionItemView({
               ? "Продаж пока не сохранено."
               : isComplete
                 ? `Раньше ${dayLabel(coveredFrom)} сделок нет или они уже не хранятся.`
-                : `История собрана с ${dayLabel(coveredFrom)}. Более старые дни трекер докачивает сам, пока предмет смотрят.`}
+                : `История собрана с ${dayLabel(coveredFrom)}. Более старые дни трекер докачивает сам.`}
           </span>
         )}
       </div>
