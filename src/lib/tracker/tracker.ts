@@ -151,8 +151,11 @@ async function inBatches<T>(
   }
 }
 
-/** Checks every known member using only the app's credentials. */
-export async function runTracker(db: Db) {
+/**
+ * Checks every known member using only the app's credentials. Gear can be left out: it only
+ * changes once a day and takes the longest.
+ */
+export async function runTracker(db: Db, { withGear = true } = {}) {
   const now = new Date();
   await rememberTrackingStart(db, now);
   const active = await db
@@ -175,10 +178,12 @@ export async function runTracker(db: Db) {
   });
   if (clan) await saveClanInfo(db, clan);
 
-  const gearChecked = await updateGear(db, now).catch((error) => {
-    console.error("Could not update the gear:", error);
-    return 0;
-  });
+  const gearChecked = withGear
+    ? await updateGear(db, now).catch((error) => {
+        console.error("Could not update the gear:", error);
+        return 0;
+      })
+    : 0;
   return { checked: active.length, events, failed, gearChecked };
 }
 

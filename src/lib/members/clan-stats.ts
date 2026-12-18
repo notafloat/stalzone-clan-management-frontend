@@ -46,8 +46,12 @@ export type HeadcountDay = {
   dayOfMonth: string;
   count: number;
   joined: number;
+  left: number;
   isWeekend: boolean;
 };
+
+/** One stay in the clan. Null while it lasts. */
+export type Membership = { joinedAt: Date; leftAt: Date | null };
 
 export function shiftDay(key: string, days: number) {
   const date = new Date(`${key}T00:00:00Z`);
@@ -56,18 +60,21 @@ export function shiftDay(key: string, days: number) {
 }
 
 /**
- * Rebuilt from the join dates of the current members. The API keeps no history,
- * so anyone who has since left is not counted on the days they were in the clan.
+ * Who was in the clan at the end of each day. Players who left the day they joined don't
+ * count on any day, only as joined and left.
  */
 export function headcountByDay(
-  members: MemberData[],
+  memberships: Membership[],
   founded: Date,
   now: Date,
 ): HeadcountDay[] {
   const today = dayKey(now);
   const earliest = shiftDay(today, 1 - CHART_DAYS);
   const foundedKey = dayKey(founded);
-  const joinDays = members.map(({ joinTime }) => dayKey(joinTime));
+  const stays = memberships.map(({ joinedAt, leftAt }) => ({
+    from: dayKey(joinedAt),
+    until: leftAt && dayKey(leftAt),
+  }));
 
   const days: HeadcountDay[] = [];
   let key = foundedKey > earliest ? foundedKey : earliest;
@@ -78,8 +85,11 @@ export function headcountByDay(
     days.push({
       label: `${day}.${month}`,
       dayOfMonth: day,
-      count: joinDays.filter((joined) => joined <= current).length,
-      joined: joinDays.filter((joined) => joined === current).length,
+      count: stays.filter(
+        ({ from, until }) => from <= current && (!until || until > current),
+      ).length,
+      joined: stays.filter(({ from }) => from === current).length,
+      left: stays.filter(({ until }) => until === current).length,
       isWeekend: weekday === 0 || weekday === 6,
     });
     key = shiftDay(key, 1);

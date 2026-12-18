@@ -4,9 +4,14 @@ import { Panel, PanelAsideText } from "./Panel";
 const COLUMN_GAP = "gap-[clamp(3px,0.6vw,8px)]";
 const HEADROOM = 1.1;
 
-function dayTitle({ label, count, joined }: HeadcountDay) {
-  const base = `${label} · ${count} в клане`;
-  return joined > 0 ? `${base}, вступили ${joined}` : base;
+function dayTitle({ label, count, joined, left }: HeadcountDay) {
+  return [
+    `${label} · ${count} в клане`,
+    joined > 0 && `вступили ${joined}`,
+    left > 0 && `ушли ${left}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
 }
 
 export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
@@ -66,6 +71,9 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
                   <span className="text-tone-green-52">
                     {day.joined > 0 && `+${day.joined}`}
                   </span>
+                  <span className="text-tone-red-55">
+                    {day.left > 0 && `−${day.left}`}
+                  </span>
                 </div>
               ))}
             </div>
@@ -77,7 +85,10 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
             вступили
           </span>
           <span>жирным — выходные</span>
-          <span>по текущему составу, без ушедших</span>
+          <span>
+            <span className="font-jetbrains-mono text-tone-red-55">−n</span>{" "}
+            ушли
+          </span>
         </div>
       </div>
     </Panel>

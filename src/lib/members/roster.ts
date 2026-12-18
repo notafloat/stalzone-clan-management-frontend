@@ -153,6 +153,12 @@ const fetchClanMembers = (accessToken: string, clanId: string) =>
 
 let lastRosterRefresh = 0;
 
+/** Adds the members who joined since the roster was last read. */
+export async function refreshRoster(accessToken: string, clanId: string) {
+  lastRosterRefresh = Date.now();
+  await recordRoster(await fetchClanMembers(accessToken, clanId));
+}
+
 /** New members only appear in the roster, so any page reads it now and then. */
 function refreshRosterInBackground(accessToken: string, clanId: string) {
   const now = Date.now();
@@ -160,9 +166,7 @@ function refreshRosterInBackground(accessToken: string, clanId: string) {
   lastRosterRefresh = now;
 
   after(() =>
-    fetchClanMembers(accessToken, clanId)
-      .then(recordRoster)
-      .catch(logFailure("refresh the roster")),
+    refreshRoster(accessToken, clanId).catch(logFailure("refresh the roster")),
   );
 }
 

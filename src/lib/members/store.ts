@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, max, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { Db } from "@/lib/db/client";
 import {
@@ -10,6 +10,7 @@ import {
   playerTags,
 } from "@/lib/db/schema";
 import type { CharacterClanInfo, ClanInfo } from "@/lib/stalzone/types";
+import type { Membership } from "./clan-stats";
 
 const CURRENT_CLAN_ID = 1;
 
@@ -65,6 +66,33 @@ export async function getStoredPlayers(db: Db) {
     .where(isNull(players.leftAt))
     .orderBy(asc(players.joinedAt));
   return rows.length > 0 ? rows : null;
+}
+
+/** Every stay in the clan since the tracker started, of players who left as well. */
+export async function getMemberships(db: Db): Promise<Membership[]> {
+  const events = await db
+    .select({
+      uuid: clanEvents.playerUuid,
+      type: clanEvents.type,
+      at: clanEvents.occurredAt,
+    })
+    .from(clanEvents)
+    .where(inArray(clanEvents.type, ["joined", "left"]))
+    .orderBy(asc(clanEvents.occurredAt), asc(clanEvents.id));
+  const memberships: Membership[] = [];
+  const current = new Map<string, Membership>();
+  for (const { uuid, type, at } of events) {
+    if (type === "joined") {
+      const stay = { joinedAt: at, leftAt: null };
+      memberships.push(stay);
+      current.set(uuid, stay);
+    } else {
+      const stay = current.get(uuid);
+      if (stay) stay.leftAt = at;
+      current.delete(uuid);
+    }
+  }
+  return memberships;
 }
 
 /** Only for officers and above: the caller must check the rank first. */
