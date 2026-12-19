@@ -721,7 +721,7 @@ export function MapsView({
   }
 
   return (
-    <div className="grid h-[calc(100vh-57px)] min-h-155 grid-cols-[minmax(0,1fr)_264px] grid-rows-[minmax(0,1fr)] min-[1180px]:grid-cols-[256px_minmax(0,1fr)_288px]">
+    <div className="grid h-[calc(100vh-97px)] min-h-155 grid-cols-[minmax(0,1fr)_264px] grid-rows-[minmax(0,1fr)] min-[1180px]:grid-cols-[256px_minmax(0,1fr)_288px]">
       <aside className="hidden flex-col gap-5 overflow-auto border-r border-solid border-line-227 bg-surface px-3 pt-4 pb-6 min-[1180px]:flex">
         <div className="px-1 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
           Карты и планы

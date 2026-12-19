@@ -138,7 +138,7 @@ export const GEAR_RANKS = [
   { id: "RANK_LEGEND", label: "Легенда", color: GAME_COLORS.yellow },
 ];
 
-const rankOrder = (rank: string) =>
+export const rankOrder = (rank: string) =>
   GEAR_RANKS.findIndex(({ id }) => id === rank);
 
 /** Best first: the highest level, then the highest rank, then the one confirmed last. */
@@ -175,11 +175,14 @@ export const gearIconPath = ({
   id,
 }: Pick<GearItem, "category" | "id">) => `/api/gear/icons/${category}/${id}`;
 
+/** Raise it when `ItemStats` changes: browsers keep the answers for a day. */
+const STATS_VERSION = 2;
+
 /** Any item of the game, at an upgrade level if it has them. */
 export const itemStatsPath = (
   { category, id }: Pick<GearItem, "category" | "id">,
   level = 0,
-) => `/api/gear/stats/${category}/${id}?level=${level}`;
+) => `/api/gear/stats/${category}/${id}?level=${level}&v=${STATS_VERSION}`;
 
 export const gearStatsPath = (item: PlayerGear) =>
   itemStatsPath(item, item.level);

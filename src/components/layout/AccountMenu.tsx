@@ -88,9 +88,9 @@ export function AccountMenu({
               <Link
                 href="/admin"
                 onClick={() => setIsOpen(false)}
-                className={`${MENU_ITEM} min-[760px]:hidden`}
+                className={MENU_ITEM}
               >
-                Админ-панель
+                Настройки клана
               </Link>
             )}
             <Link

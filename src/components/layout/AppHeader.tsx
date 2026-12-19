@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { HeaderNavLinks, MobilePageTitle } from "./HeaderNav";
-import { RankedHeaderNav } from "./RankedNav";
+import { HeaderNav, HeaderNavLinks, MobilePageTitle } from "./HeaderNav";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function AppHeader({ children }: { children?: ReactNode }) {
@@ -19,7 +18,7 @@ export function AppHeader({ children }: { children?: ReactNode }) {
         </span>
       </Link>
       <Suspense fallback={<HeaderNavLinks />}>
-        <RankedHeaderNav />
+        <HeaderNav />
       </Suspense>
       <Suspense fallback={null}>
         <MobilePageTitle />

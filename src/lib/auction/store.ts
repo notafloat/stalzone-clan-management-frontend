@@ -26,6 +26,7 @@ import {
   type AuctionItem,
   type AuctionLot,
 } from "./auction";
+import type { ItemActivity } from "./browse";
 import { fetchLots, fetchSales, PAGE_SIZE, type Sale } from "./api";
 
 const MINUTE_MS = 60 * 1000;
@@ -237,6 +238,10 @@ async function measureActivity(db: Db, itemId: string) {
     measuredAt: new Date(now),
     salesPerDay,
     turnoverPerDay: salesPerDay * median(recent.map(({ price }) => price)),
+    unitPrice:
+      recent.length > 0
+        ? median(recent.map(({ price, amount }) => price / amount))
+        : null,
   };
   await db
     .insert(auctionActivity)
@@ -252,9 +257,14 @@ async function idsToMeasure(db: Db, catalog: AuctionItem[], limit: number) {
         .select({
           itemId: auctionActivity.itemId,
           measuredAt: auctionActivity.measuredAt,
+          // Measured before prices were kept.
+          lacksPrice: sql<boolean>`${auctionActivity.salesPerDay} > 0 and ${auctionActivity.unitPrice} is null`,
         })
         .from(auctionActivity)
-    ).map(({ itemId, measuredAt }) => [itemId, measuredAt.getTime()]),
+    ).map(({ itemId, measuredAt, lacksPrice }) => [
+      itemId,
+      lacksPrice ? 0 : measuredAt.getTime(),
+    ]),
   );
   const due = Date.now() - MEASURE_EVERY_DAYS * DAY_MS;
   return catalog
@@ -490,6 +500,21 @@ export async function getBusiestItems(db: Db) {
     .where(gte(auctionActivity.salesPerDay, MIN_BUSY_SALES_PER_DAY))
     .orderBy(desc(auctionActivity.turnoverPerDay))
     .limit(BUSIEST_ITEMS);
+}
+
+/** How every item measured so far sells, by its id. */
+export async function getActivity(
+  db: Db,
+): Promise<ReadonlyMap<string, ItemActivity>> {
+  const rows = await db
+    .select({
+      itemId: auctionActivity.itemId,
+      salesPerDay: auctionActivity.salesPerDay,
+      turnoverPerDay: auctionActivity.turnoverPerDay,
+      unitPrice: auctionActivity.unitPrice,
+    })
+    .from(auctionActivity);
+  return new Map(rows.map(({ itemId, ...activity }) => [itemId, activity]));
 }
 
 /** Each day from `since`, for all sales and for each grade. */

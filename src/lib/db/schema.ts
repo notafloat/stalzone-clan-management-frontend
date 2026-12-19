@@ -296,6 +296,8 @@ export const auctionActivity = pgTable("auction_activity", {
   salesPerDay: doublePrecision("sales_per_day").notNull(),
   /** Roubles a day: sales by their median price, so that a single absurd price doesn't count. */
   turnoverPerDay: doublePrecision("turnover_per_day").notNull(),
+  /** The median price for one. Null if nothing sold, or if measured before this was kept. */
+  unitPrice: doublePrecision("unit_price"),
 });
 
 /** Which items each member opened on the auction page, for their own "Вы недавно смотрели". */

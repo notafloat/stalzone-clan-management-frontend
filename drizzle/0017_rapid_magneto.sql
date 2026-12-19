@@ -1,0 +1,1 @@
+ALTER TABLE "auction_activity" ADD COLUMN "unit_price" double precision;

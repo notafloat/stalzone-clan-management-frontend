@@ -15,10 +15,15 @@ const TONE_CLASSES: Record<StatTone, string> = {
 export function ItemCharacteristics({
   path,
   mainTitle = "Характеристики",
+  showDescription = false,
+  changeRow = (row) => row,
 }: {
   path: string;
   /** Of the first section, unless the game gives it one. Empty where the page says it already. */
   mainTitle?: string;
+  showDescription?: boolean;
+  /** Shows a row otherwise than the database has it. */
+  changeRow?: (row: StatRow) => StatRow;
 }) {
   const { stats, hasFailed } = useItemStats(path);
   if (!stats) {
@@ -32,10 +37,15 @@ export function ItemCharacteristics({
   }
   return (
     <>
+      {stats.sections.length === 0 && (
+        <div className="text-[13px] text-muted">
+          У этого предмета нет характеристик
+        </div>
+      )}
       {stats.sections.map((section, index) => (
         <StatRows
           key={index}
-          section={section}
+          section={{ ...section, rows: section.rows.map(changeRow) }}
           fallbackTitle={index === 0 ? mainTitle : "Прочее"}
         />
       ))}
@@ -50,6 +60,11 @@ export function ItemCharacteristics({
             ))}
           </div>
         </details>
+      )}
+      {showDescription && stats.description && (
+        <p className="m-0 max-w-[75ch] text-[14px] leading-[1.55] whitespace-pre-line text-ink-soft">
+          {stats.description}
+        </p>
       )}
     </>
   );

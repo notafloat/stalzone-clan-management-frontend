@@ -73,6 +73,14 @@ export function formatShortPrice(value: number) {
 /** The rest of the game's classes. Weapons and armour are named as on the gear page. */
 const GROUP_LABELS: Record<string, string> = {
   "armor/device": "Устройства",
+  "attachment/accessory": "Жетоны и брелоки",
+  "attachment/barrel": "Дульные устройства",
+  "attachment/collimator_sights": "Прицелы",
+  "attachment/forend": "Цевья",
+  "attachment/handgrips": "Рукоятки на цевьё",
+  "attachment/mag": "Магазины",
+  "attachment/other": "Подствольные и прочее",
+  "attachment/pistol_handle": "Пистолетные рукоятки",
   "other/skins": "Скины",
   "supply/drink": "Напитки",
   "supply/food": "Еда",

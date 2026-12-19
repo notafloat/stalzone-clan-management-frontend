@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Панель клана [MOZG] Zero Braincells",
     short_name: "MOZG",
     description:
-      "Состав, журнал, отряды, КВ и карты клана [MOZG] Zero Braincells в STALCRAFT",
+      "Состав, журнал, отряды, КВ, карты и аукцион клана [MOZG] Zero Braincells в STALCRAFT",
     start_url: "/clan",
     scope: "/",
     display: "standalone",

@@ -1,13 +1,21 @@
 // Turns an item of EXBO's database into what its card in the game says about it.
 
 export type StatTone = "good" | "bad" | "upgrade";
-export type StatRow = { label: string; value: string; tone?: StatTone };
+export type StatRow = {
+  label: string;
+  value: string;
+  tone?: StatTone;
+  /** What an artefact's property is at least and at most. */
+  range?: { min: number; max: number };
+};
 export type StatSection = { title: string; rows: StatRow[] };
 
 export type ItemStats = {
   sections: StatSection[];
   /** For firearms, what "Показать все свойства" adds in the game. */
   details: StatSection[];
+  /** What the game tells about it. Empty if nothing. */
+  description: string;
 };
 
 const TONES: Record<string, StatTone> = {
@@ -23,12 +31,16 @@ const HIDDEN_KEYS = [
   "core.tooltip.info.durability",
   "core.tooltip.info.max_durability",
   "core.tooltip.info.base_price",
+  // An artefact's grade, always white and not yet studied here.
+  "core.quality.common",
 ];
 /** Its value counts what is inside, which is nothing here. */
 const COUNTED_KEYS = [
   "stalker.tooltip.backpack.info.size",
   "weapon.tooltip.weapon.info.clip_size",
 ];
+/** "Компактный контейнер" is a class, anything longer a description. */
+const MAX_CLASS_LENGTH = 30;
 const LIMITS_TITLE = "Предел накопления";
 /** What a container or backpack gives by itself follows its limits. */
 const OWN_TITLE = "Без артефактов";
@@ -86,6 +98,11 @@ function parseElement(element: Node): StatRow[] {
         ? value.replace(/^0\//, "")
         : value.replace(/^\[(.+); \1\]$/, "$1"),
       tone: TONES[String(formatted.valueColor)],
+      ...(element.type === "range" &&
+        typeof element.min === "number" &&
+        typeof element.max === "number" && {
+          range: { min: element.min, max: element.max },
+        }),
     },
   ];
 }
@@ -125,12 +142,31 @@ function joinUntitled(sections: StatSection[]): StatSection[] {
   return joined;
 }
 
+/** The longest text without a title. A container's class is one too, but short. */
+const descriptionOf = (blocks: Node[]) =>
+  blocks
+    .filter(({ type, title }) => type === "text" && !textOf(title))
+    .map(({ text }) =>
+      textOf(text)
+        // Colours, such as "§#EEEEEE".
+        .replace(/§(?:#[0-9a-f]{6}|.)/gi, "")
+        // Line breaks, also written out as "\n" or "@".
+        .replace(/(?:\\n|\n|@)+/g, "\n")
+        .trim(),
+    )
+    .filter((text) => text.length > MAX_CLASS_LENGTH)
+    .reduce(
+      (longest, text) => (text.length > longest.length ? text : longest),
+      "",
+    );
+
 /** Null if it isn't an item. */
 export function parseItemStats(item: unknown): ItemStats | null {
   if (!isNode(item) || !Array.isArray(item.infoBlocks)) return null;
   const blocks = nodesOf(item.infoBlocks);
   const sections = joinUntitled(blocks.flatMap(parseBlock));
   return {
+    description: descriptionOf(blocks),
     sections: sections.map((section, i) =>
       !section.title && sections[i - 1]?.title === LIMITS_TITLE
         ? { ...section, title: OWN_TITLE }

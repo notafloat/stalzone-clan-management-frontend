@@ -44,7 +44,12 @@ function search(index: Entry[], query: string) {
   return [...byName.sort(startsFirst), ...byClass];
 }
 
-export function AuctionSearch() {
+export function AuctionSearch({
+  basePath = "/auction",
+}: {
+  /** Where an item opens: its prices or its card. */
+  basePath?: "/auction" | "/items";
+}) {
   const router = useRouter();
   const [items, setItems] = useState<AuctionItem[] | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
@@ -82,7 +87,7 @@ export function AuctionSearch() {
   const isOpen = query.trim() !== "";
 
   function open(item: AuctionItem) {
-    router.push(`/auction/${item.id}`);
+    router.push(`${basePath}/${item.id}`);
   }
 
   function handleKey(event: KeyboardEvent) {
