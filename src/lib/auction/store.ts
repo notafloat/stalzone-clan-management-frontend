@@ -502,9 +502,10 @@ export async function getBusiestItems(db: Db) {
     .limit(BUSIEST_ITEMS);
 }
 
-/** How every item measured so far sells, by its id. */
+/** How every item measured so far sells, or only the given ones, by id. */
 export async function getActivity(
   db: Db,
+  ids?: string[],
 ): Promise<ReadonlyMap<string, ItemActivity>> {
   const rows = await db
     .select({
@@ -513,7 +514,8 @@ export async function getActivity(
       turnoverPerDay: auctionActivity.turnoverPerDay,
       unitPrice: auctionActivity.unitPrice,
     })
-    .from(auctionActivity);
+    .from(auctionActivity)
+    .where(ids && inArray(auctionActivity.itemId, ids));
   return new Map(rows.map(({ itemId, ...activity }) => [itemId, activity]));
 }
 

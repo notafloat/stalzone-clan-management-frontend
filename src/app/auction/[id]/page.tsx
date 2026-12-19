@@ -4,23 +4,34 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AuctionItemView } from "@/components/auction/AuctionItemView";
 import { FavoriteButton } from "@/components/auction/FavoriteButton";
+import { CompareButton } from "@/components/items/CompareButton";
 import { ItemCard } from "@/components/items/ItemCard";
+import { ItemCards } from "@/components/items/ItemCards";
 import { HEADER_LINK, ItemHeader } from "@/components/items/ItemHeader";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { UnavailablePage } from "@/components/UnavailablePage";
-import { isArtefact, PERIODS } from "@/lib/auction/auction";
-import { findAuctionItem } from "@/lib/auction/catalog";
+import { isArtefact, PERIODS, type AuctionItem } from "@/lib/auction/auction";
+import { salesNote, type ItemActivity } from "@/lib/auction/browse";
+import { findAuctionItem, getAuctionCatalog } from "@/lib/auction/catalog";
 import {
+  getActivity,
   getAuctionDays,
   getAuctionState,
   isFavorite as isItemFavorite,
 } from "@/lib/auction/store";
-import { getDb } from "@/lib/db/client";
+import { getDb, type Db } from "@/lib/db/client";
+import {
+  hasComparison,
+  isComparable,
+  sortBySimilarity,
+} from "@/lib/gear/compare";
 import { getCurrentMembership } from "@/lib/members/roster";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Moscow has had no summer time since 2014. */
 const MOSCOW_OFFSET = "+03:00";
+
+const SIMILAR_ITEMS = 8;
 
 /** "2026-12-19" in Moscow. */
 const moscowDay = (date: Date) =>
@@ -43,14 +54,14 @@ export default function AuctionItemPage({ params }: { params: Params }) {
             <div className="h-130 animate-pulse rounded-md border border-solid border-line bg-surface" />
           }
         >
-          <AuctionItem params={params} />
+          <AuctionItemContent params={params} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function AuctionItem({ params }: { params: Params }) {
+async function AuctionItemContent({ params }: { params: Params }) {
   await connection();
   const { id } = await params;
   const { session } = await getCurrentMembership(
@@ -86,6 +97,7 @@ async function AuctionItem({ params }: { params: Params }) {
         <Link href={`/items/${item.id}`} className={HEADER_LINK}>
           О предмете
         </Link>
+        {hasComparison(item) && <CompareButton item={item} />}
         {session.characterId && (
           <FavoriteButton itemId={item.id} isFavorite={isFavorite} />
         )}
@@ -110,6 +122,43 @@ async function AuctionItem({ params }: { params: Params }) {
         renderedAt={now.toISOString()}
         characteristics={<ItemCard item={item} />}
       />
+      {hasComparison(item) && (
+        <Suspense>
+          <SimilarItems db={db} item={item} />
+        </Suspense>
+      )}
     </>
+  );
+}
+
+/** The same class and the nearest rank first, as in the comparison. */
+async function SimilarItems({ db, item }: { db: Db; item: AuctionItem }) {
+  const catalog = await getAuctionCatalog();
+  const similar = sortBySimilarity(
+    item,
+    catalog.filter(
+      (other) => other.id !== item.id && isComparable(item, other),
+    ),
+  ).slice(0, SIMILAR_ITEMS);
+  if (similar.length === 0) return null;
+  const activity = await getActivity(
+    db,
+    similar.map(({ id }) => id),
+  ).catch(() => new Map<string, ItemActivity>());
+
+  return (
+    <section className="flex flex-col gap-2.5">
+      <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
+        Похожие предметы
+      </h2>
+      <ItemCards
+        items={similar.map((other) => ({
+          item: other,
+          note: salesNote(activity.get(other.id)),
+        }))}
+        basePath="/auction"
+        canCompare
+      />
+    </section>
   );
 }

@@ -22,10 +22,11 @@ const SECTIONS = [
     ],
   },
   {
-    label: "Предметы",
+    label: "Прочее",
     pages: [
       { href: "/auction", label: "Аукцион" },
       { href: "/items", label: "Справочник" },
+      { href: "/items/combat", label: "Калькулятор боя" },
     ],
   },
 ];
@@ -38,6 +39,12 @@ const sectionOf = (pathname: string | undefined) =>
   SECTIONS.find(({ pages }) =>
     pages.some(({ href }) => isWithin(pathname, href)),
   );
+
+/** The most exact one: the calculator's address is within the directory's. */
+const pageOf = (pages: { href: string }[], pathname: string | undefined) =>
+  pages
+    .filter(({ href }) => isWithin(pathname, href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
 
 export function HeaderNavLinks({ pathname }: { pathname?: string }) {
   const current = sectionOf(pathname);
@@ -84,19 +91,20 @@ export function SectionTabs() {
   const pathname = usePathname();
   const section = sectionOf(pathname);
   if (!section) return null;
+  const current = pageOf(section.pages, pathname);
   return (
     <nav
       aria-label={section.label}
       className="flex h-10 gap-5 border-b border-solid border-line-227 bg-surface px-[clamp(14px,2vw,24px)] font-golos"
     >
       {section.pages.map(({ href, label }) => {
-        const isActive = isWithin(pathname, href);
+        const isActive = href === current?.href;
         return (
           <Link
             key={href}
             href={href}
             aria-current={isActive ? "page" : undefined}
-            className={`-mb-px flex items-center border-0 border-b-2 border-solid text-[13.5px] no-underline ${
+            className={`-mb-px flex items-center border-0 border-b-2 border-solid text-[13.5px] whitespace-nowrap no-underline ${
               isActive
                 ? "border-[oklch(0.75_0.17_120)] font-semibold text-ink"
                 : "border-transparent font-medium text-ink-soft hover:text-ink"

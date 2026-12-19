@@ -28,7 +28,7 @@ export function ItemHeader({
           {item.name}
         </h1>
       </div>
-      <div className="flex flex-none items-center gap-2">{children}</div>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
 }

@@ -112,6 +112,16 @@ export async function getPlayerGear(
   return withArtefacts(db, gear);
 }
 
+/** The same by the game's character. Empty for one the tracker hasn't seen. */
+export async function getCharacterGear(db: Db, characterId: string) {
+  const [player] = await db
+    .select({ uuid: players.uuid })
+    .from(players)
+    .where(eq(players.characterId, characterId))
+    .limit(1);
+  return player ? getPlayerGear(db, player.uuid) : [];
+}
+
 /**
  * Everyone in the clan, in the order of the roster, with their gear.
  * Call after `await connection()`, because it reads the current time.

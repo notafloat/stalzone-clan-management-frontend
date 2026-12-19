@@ -170,8 +170,8 @@ function TotalsList({ totals, canEdit }: { totals: Totals; canEdit: boolean }) {
   if (rows.length === 0) {
     return (
       <div className="text-[13px] leading-[1.45] text-muted">
-        Пока неизвестны: у каждого артефакта случайные свойства, посчитать их
-        нельзя.
+        Пока неизвестны: API игры не сообщает точное качество и дополнительные
+        свойства артефактов.
         {canEdit &&
           " Добавьте скриншот карточки контейнера, и сайт прочитает их с него."}
       </div>

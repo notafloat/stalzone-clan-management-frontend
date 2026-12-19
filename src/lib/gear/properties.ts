@@ -75,8 +75,9 @@ export const isPropertyId = (value: string): value is PropertyId =>
   PROPERTIES.some(({ id }) => id === value);
 
 /**
- * What the game calls "Итоговые характеристики" of a container with its artefacts. They can't be
- * calculated from the artefacts, because each has random properties that only the game knows.
+ * What the game calls "Итоговые характеристики" of a container with its artefacts. They are read
+ * from the game, because EXBO's API tells neither an artefact's exact quality nor which of its
+ * additional properties it has.
  */
 export type Totals = Partial<Record<PropertyId, number>>;
 

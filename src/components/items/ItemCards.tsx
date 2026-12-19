@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { GearIcon } from "@/components/gear/GearIcon";
 import type { AuctionItem } from "@/lib/auction/auction";
+import { CompareToggle } from "./CompareButton";
 
 /** Items as cards that open their page, in the auction or in the directory. */
 export function ItemCards({
   items,
   basePath,
   twoRows = false,
+  canCompare = false,
 }: {
   items: { item: AuctionItem; note: string }[];
   basePath: "/auction" | "/items";
   /** As many as fit in two rows, however wide the screen. */
   twoRows?: boolean;
+  /** Each can be added to the comparison. */
+  canCompare?: boolean;
 }) {
   return (
     <ul
@@ -21,12 +25,15 @@ export function ItemCards({
       }`}
     >
       {items.map(({ item, note }) => (
-        <li key={item.id}>
+        <li
+          key={item.id}
+          className="flex overflow-hidden rounded-md border border-solid border-line bg-surface hover:border-edge-207"
+        >
           <Link
             href={`${basePath}/${item.id}`}
             // A list can have hundreds of them.
             prefetch={false}
-            className="flex h-full items-center gap-3 rounded-md border border-solid border-line bg-surface px-3 py-2 text-ink no-underline hover:border-edge-207"
+            className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-ink no-underline"
           >
             <GearIcon item={item} size={36} />
             <span className="flex min-w-0 flex-col">
@@ -36,6 +43,7 @@ export function ItemCards({
               <span className="truncate text-[12px] text-muted">{note}</span>
             </span>
           </Link>
+          {canCompare && <CompareToggle item={item} />}
         </li>
       ))}
     </ul>

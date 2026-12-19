@@ -6,16 +6,13 @@ import { ItemCards } from "@/components/items/ItemCards";
 import { ItemFilters } from "@/components/items/ItemFilters";
 import { ItemGroups } from "@/components/items/ItemGroups";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import {
-  auctionCategoryLabel,
-  formatPrice,
-  type AuctionItem,
-} from "@/lib/auction/auction";
+import { auctionCategoryLabel, type AuctionItem } from "@/lib/auction/auction";
 import {
   AUCTION_SORTS,
   browseHref,
   browseItems,
   parseBrowse,
+  salesNote,
   type BrowseSearchParams,
   type ItemActivity,
 } from "@/lib/auction/browse";
@@ -166,21 +163,6 @@ async function Auction({ searchParams }: { searchParams: BrowseSearchParams }) {
       )}
     </>
   );
-}
-
-function salesNote(sold: ItemActivity | undefined) {
-  if (!sold) return "ещё не измерено";
-  if (sold.salesPerDay === 0) return "за месяц не продавался";
-  const { salesPerDay } = sold;
-  const perDay =
-    salesPerDay < 0.1
-      ? "реже 0,1 в день"
-      : `≈ ${salesPerDay.toLocaleString("ru-RU", {
-          maximumFractionDigits: salesPerDay < 10 ? 1 : 0,
-        })} в день`;
-  return sold.unitPrice === null
-    ? perDay
-    : `${formatPrice(sold.unitPrice)} ₽ · ${perDay}`;
 }
 
 function ItemList({

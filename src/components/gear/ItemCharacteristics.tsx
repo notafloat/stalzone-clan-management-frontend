@@ -1,7 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { StatRow, StatSection, StatTone } from "@/lib/gear/item-stats";
+import type {
+  ItemStats,
+  StatRow,
+  StatSection,
+  StatTone,
+} from "@/lib/gear/item-stats";
 import { useItemStats } from "./use-item-stats";
 
 /** Full class strings, so Tailwind can detect them. */
@@ -17,6 +22,7 @@ export function ItemCharacteristics({
   mainTitle = "Характеристики",
   showDescription = false,
   changeRow = (row) => row,
+  renderExtra,
 }: {
   path: string;
   /** Of the first section, unless the game gives it one. Empty where the page says it already. */
@@ -24,6 +30,8 @@ export function ItemCharacteristics({
   showDescription?: boolean;
   /** Shows a row otherwise than the database has it. */
   changeRow?: (row: StatRow) => StatRow;
+  /** Goes last. */
+  renderExtra?: (stats: ItemStats) => ReactNode;
 }) {
   const { stats, hasFailed } = useItemStats(path);
   if (!stats) {
@@ -66,6 +74,7 @@ export function ItemCharacteristics({
           {stats.description}
         </p>
       )}
+      {renderExtra?.(stats)}
     </>
   );
 }

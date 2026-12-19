@@ -37,3 +37,38 @@ export function useItemStats(path: string) {
 
   return { stats, hasFailed };
 }
+
+/**
+ * The same for several at once. While an item's new path loads, such as at another level, it keeps
+ * what it had; `isCurrent` tells.
+ */
+export function useItemStatsOf(items: { id: string; path: string }[]) {
+  const [known, setKnown] = useState<
+    Record<string, { path: string; stats: ItemStats | null }>
+  >({});
+  const wanted = items.map(({ id, path }) => `${id} ${path}`).join("\n");
+
+  useEffect(() => {
+    let isWanted = true;
+    for (const line of wanted.split("\n").filter(Boolean)) {
+      const [id, path] = line.split(" ");
+      const keep = (stats: ItemStats | null) => {
+        if (isWanted) setKnown((all) => ({ ...all, [id]: { path, stats } }));
+      };
+      loadStats(path).then(keep, () => keep(null));
+    }
+    return () => {
+      isWanted = false;
+    };
+  }, [wanted]);
+
+  return items.map(({ id, path }) => {
+    const found = known[id];
+    const isCurrent = found?.path === path;
+    return {
+      stats: found?.stats ?? null,
+      isCurrent,
+      hasFailed: isCurrent && found.stats === null,
+    };
+  });
+}

@@ -10,6 +10,12 @@
   /* Charts: checked for colour blindness against the surface. */
   --series-1: #257de0;
   --series-2: #f47230;
+  --series-3: #1b6c3a;
+  --series-4: #a31e8d;
+  /* Behind compared values. */
+  --place-best: oklch(0.88 0.12 150);
+  --place-middle: oklch(0.95 0.11 98);
+  --place-worst: oklch(0.86 0.09 25);
   --gear-light: white;
   --on-ink: white;
   --track: rgb(233, 235, 238);
@@ -75,6 +81,11 @@
   --surface: rgb(27, 30, 36);
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #45a075;
+  --series-4: #c629ac;
+  --place-best: oklch(0.43 0.11 150);
+  --place-middle: oklch(0.47 0.09 92);
+  --place-worst: oklch(0.4 0.13 25);
   --gear-light: oklch(0.62 0.01 260);
   --on-ink: rgb(23, 25, 30);
   --track: rgb(14, 15, 18);
@@ -139,6 +150,9 @@
   --color-surface: var(--surface);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
+  --color-place-best: var(--place-best);
+  --color-place-middle: var(--place-middle);
+  --color-place-worst: var(--place-worst);
   --color-on-ink: var(--on-ink);
   --color-track: var(--track);
   --color-ink: var(--ink);

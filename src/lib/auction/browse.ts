@@ -1,5 +1,5 @@
 import { GEAR_RANKS, rankOrder } from "@/lib/gear/gear";
-import type { AuctionItem } from "./auction";
+import { formatPrice, type AuctionItem } from "./auction";
 import { classesOf, classLabel, isInGroup, ITEM_GROUPS } from "./groups";
 
 /** How an item sells, from the weekly measurement. */
@@ -9,6 +9,22 @@ export type ItemActivity = {
   /** The median for one. Null if there were no sales, or it hasn't been measured yet. */
   unitPrice: number | null;
 };
+
+/** The price and how often it sells, for an item's card. */
+export function salesNote(sold: ItemActivity | undefined) {
+  if (!sold) return "ещё не измерено";
+  if (sold.salesPerDay === 0) return "за месяц не продавался";
+  const { salesPerDay } = sold;
+  const perDay =
+    salesPerDay < 0.1
+      ? "реже 0,1 в день"
+      : `≈ ${salesPerDay.toLocaleString("ru-RU", {
+          maximumFractionDigits: salesPerDay < 10 ? 1 : 0,
+        })} в день`;
+  return sold.unitPrice === null
+    ? perDay
+    : `${formatPrice(sold.unitPrice)} ₽ · ${perDay}`;
+}
 
 export const SORT_LABELS = {
   turnover: "По обороту",
