@@ -73,7 +73,7 @@ export function ArtefactName({
             id={id}
             role="tooltip"
             style={{ ...position, width: WIDTH }}
-            className="pointer-events-none fixed z-50 max-w-[calc(100vw-12px)] rounded-md border border-solid border-line bg-surface p-3 font-golos shadow-lg"
+            className="pointer-events-none fixed z-50 max-w-[calc(100vw-12px)] rounded-md bg-surface-container p-4 font-sans shadow-level2"
           >
             <ArtefactCard artefact={artefact} />
           </div>,
@@ -96,15 +96,15 @@ function ArtefactCard({ artefact }: { artefact: InsertedArtefact }) {
           className="size-2.5 flex-none self-center rounded-full"
           style={{ backgroundColor: gradeColor(grade.id) }}
         />
-        <span className="min-w-0 flex-1 text-[13.5px] leading-tight font-semibold text-ink">
+        <span className="min-w-0 flex-1 text-label-large text-on-surface">
           {item.name}
         </span>
-        <span className="font-jetbrains-mono text-[12.5px] text-muted">
+        <span className="font-mono text-body-small text-on-surface-variant">
           +{level} · {format(percent, 2)}%
         </span>
       </div>
       {rows.length === 0 && (
-        <div className="text-[12.5px] text-muted">
+        <div className="text-body-small text-on-surface-variant">
           {hasFailed
             ? "Характеристики сейчас недоступны"
             : "Загружаю характеристики…"}
@@ -122,10 +122,10 @@ function ArtefactCard({ artefact }: { artefact: InsertedArtefact }) {
               value={value}
               className={
                 tone === "good"
-                  ? "text-tone-green-52"
+                  ? "text-success"
                   : tone === "bad"
-                    ? "text-tone-red-55"
-                    : "text-ink"
+                    ? "text-error"
+                    : "text-on-surface"
               }
             />
           );
@@ -133,7 +133,7 @@ function ArtefactCard({ artefact }: { artefact: InsertedArtefact }) {
       </dl>
       {bonuses.length > 0 && (
         <div>
-          <div className="mb-0.5 text-[12px] font-semibold text-ink-strong">
+          <div className="mb-0.5 text-label-medium text-on-surface">
             Дополнительные
           </div>
           <dl className="m-0 flex flex-col gap-0.5">
@@ -153,7 +153,7 @@ function ArtefactCard({ artefact }: { artefact: InsertedArtefact }) {
           </dl>
         </div>
       )}
-      <div className="text-[12px] leading-[1.4] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         Без эффективности и защиты контейнера
       </div>
     </div>
@@ -170,11 +170,9 @@ function Line({
   className: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[12.5px] leading-[1.4]">
-      <dt className="min-w-0 text-ink-soft">{label}</dt>
-      <dd className={`m-0 text-right font-jetbrains-mono ${className}`}>
-        {value}
-      </dd>
+    <div className="flex items-baseline justify-between gap-3 text-body-small">
+      <dt className="min-w-0 text-on-surface-variant">{label}</dt>
+      <dd className={`m-0 text-right font-mono ${className}`}>{value}</dd>
     </div>
   );
 }

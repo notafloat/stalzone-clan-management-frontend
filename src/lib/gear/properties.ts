@@ -98,10 +98,10 @@ export const withoutTotal = (totals: Totals, removed: PropertyId): Totals =>
 
 /** What is good for the player is green, as in the game. Full class strings for Tailwind. */
 export function totalClassName(value: number, better?: "lower") {
-  if (value === 0) return "text-ink";
+  if (value === 0) return "text-on-surface";
   return (better === "lower" ? value < 0 : value > 0)
-    ? "text-tone-green-52"
-    : "text-tone-red-55";
+    ? "text-success"
+    : "text-error";
 }
 
 export const formatTotal = (value: number, unit = "") =>

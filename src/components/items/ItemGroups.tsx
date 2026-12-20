@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { chip } from "@/components/ui/styles";
 import { browseHref, type Browse } from "@/lib/auction/browse";
 import { ITEM_GROUPS } from "@/lib/auction/groups";
 
@@ -21,36 +22,41 @@ export function ItemGroups({
 
   return (
     <div className="flex flex-col gap-3">
-      <nav aria-label="Разделы предметов" className="flex flex-wrap gap-1.5">
+      <nav aria-label="Разделы предметов" className="flex flex-wrap gap-2">
         {hasAll && (
-          <Chip href={groupHref(null)} isActive={browse.group === null}>
+          <ChipLink href={groupHref(null)} isActive={browse.group === null}>
             Все
-          </Chip>
+          </ChipLink>
         )}
         {ITEM_GROUPS.map(({ id, label }) => (
-          <Chip key={id} href={groupHref(id)} isActive={id === browse.group}>
+          <ChipLink
+            key={id}
+            href={groupHref(id)}
+            isActive={id === browse.group}
+          >
             {label}
-          </Chip>
+          </ChipLink>
         ))}
       </nav>
       {classes.length > 1 && (
-        <nav aria-label="Классы" className="flex flex-wrap gap-1">
-          <Chip
+        <nav
+          aria-label="Классы"
+          className="flex flex-wrap gap-2 border-t border-solid border-outline-variant/50 pt-3"
+        >
+          <ChipLink
             href={browseHref(basePath, browse, { class: null })}
             isActive={browse.class === null}
-            isSmall
           >
             Все
-          </Chip>
+          </ChipLink>
           {classes.map((name) => (
-            <Chip
+            <ChipLink
               key={name}
               href={browseHref(basePath, browse, { class: name })}
               isActive={name === browse.class}
-              isSmall
             >
               {name}
-            </Chip>
+            </ChipLink>
           ))}
         </nav>
       )}
@@ -58,15 +64,13 @@ export function ItemGroups({
   );
 }
 
-function Chip({
+function ChipLink({
   href,
   isActive,
-  isSmall = false,
   children,
 }: {
   href: string;
   isActive: boolean;
-  isSmall?: boolean;
   children: string;
 }) {
   return (
@@ -75,15 +79,7 @@ function Chip({
       scroll={false}
       prefetch={false}
       aria-current={isActive ? "true" : undefined}
-      className={`flex items-center rounded-md no-underline ${
-        isSmall ? "h-7 px-2.5 text-[12.5px]" : "h-8.5 px-3 text-[13.5px]"
-      } ${
-        isActive
-          ? "bg-tone-lime-93 font-semibold text-ink"
-          : isSmall
-            ? "font-medium text-ink-soft hover:bg-hover"
-            : "bg-surface font-medium text-ink-soft hover:bg-hover"
-      }`}
+      className={chip(isActive)}
     >
       {children}
     </Link>

@@ -2,6 +2,8 @@
 
 import { Fragment } from "react";
 import { Panel } from "@/components/clan/Panel";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { button } from "@/components/ui/styles";
 import type { AuctionItem } from "@/lib/auction/auction";
 import {
   effectiveHealth,
@@ -24,7 +26,7 @@ import {
   type Saved,
 } from "@/lib/gear/saved-builds";
 import { ArtefactName } from "./ArtefactName";
-import { CHIP, format, formatSeconds, REMOVE } from "./combat-parts";
+import { format, formatSeconds } from "./combat-parts";
 import { fromBuild, toBuild, type Container } from "./container-build";
 import { PLACES } from "./places";
 import { useContainerTotals } from "./use-container-totals";
@@ -105,8 +107,8 @@ export function ContainerComparison({
   if (columns.length < 2) {
     return (
       <Panel title="Сравнение контейнеров" className="">
-        <p className="m-0 p-4 text-[13px] text-muted">
-          Пока есть только один. Нажмите «+ Новый» над контейнером, соберите
+        <p className="m-0 px-4 pb-4 text-body-medium text-on-surface-variant">
+          Пока есть только один. Нажмите «Новый» над контейнером, соберите
           другой, и они встанут рядом.
         </p>
       </Panel>
@@ -164,10 +166,13 @@ export function ContainerComparison({
     <Panel title="Сравнение контейнеров" className="">
       {/* Relative, or its texts for screen readers would widen the page. */}
       <div className="relative overflow-x-auto">
-        <table data-containers className="w-full border-collapse text-[13px]">
+        <table
+          data-containers
+          className="w-full border-collapse text-body-medium"
+        >
           <thead>
-            <tr className="border-b border-solid border-line align-top">
-              <th className="sticky left-0 z-1 w-55 min-w-28 bg-surface p-3">
+            <tr className="align-top">
+              <th className="sticky left-0 z-1 w-55 min-w-28 bg-surface-container-low p-3">
                 <span className="sr-only">Характеристика</span>
               </th>
               {columns.map((column) => (
@@ -195,7 +200,7 @@ export function ContainerComparison({
                   <th
                     scope="colgroup"
                     colSpan={columns.length + 1}
-                    className="bg-head px-3 py-1.5 text-left text-[12px] font-semibold text-ink-strong"
+                    className="bg-surface-container px-3 py-2 text-left text-label-medium text-on-surface-variant"
                   >
                     <span className="sticky left-3">{title}</span>
                   </th>
@@ -208,7 +213,7 @@ export function ContainerComparison({
           </tbody>
         </table>
       </div>
-      <p className="m-0 border-t border-solid border-line px-4 py-3 text-[12.5px] leading-[1.45] text-muted">
+      <p className="m-0 border-t border-solid border-outline-variant/50 px-4 py-3 text-body-small text-on-surface-variant">
         Броня, пластина, расходники и стрелок у всех одни — те, что выбраны
         выше. Зелёным отмечено лучшее для цели значение, красным — худшее,
         жёлтым — промежуточные. Сохранённое хранится в этом браузере.
@@ -234,11 +239,11 @@ function ComparedRow({
   return (
     <tr
       data-row={label}
-      className="border-b border-solid border-line-soft last:border-b-0"
+      className="border-b border-solid border-outline-variant/50 last:border-b-0"
     >
       <th
         scope="row"
-        className="sticky left-0 z-1 max-w-55 bg-surface px-3 py-1.5 text-left font-normal text-ink-soft"
+        className="sticky left-0 z-1 max-w-55 bg-surface-container-low px-3 py-2 text-left font-normal text-on-surface-variant"
       >
         {label}
       </th>
@@ -247,7 +252,7 @@ function ComparedRow({
         return (
           <td
             key={i}
-            className={`px-3 py-1.5 font-jetbrains-mono text-[12.5px] ${place ? PLACES[place].className : "text-ink"} ${totals[i].isCurrent ? "" : "opacity-50"}`}
+            className={`px-3 py-2 font-mono text-body-small ${place ? PLACES[place].className : "text-on-surface"} ${totals[i].isCurrent ? "" : "opacity-50"}`}
           >
             {totals[i].hasFailed ? "?" : text}
             {place && <span className="sr-only"> ({PLACES[place].label})</span>}
@@ -270,26 +275,20 @@ function ColumnHead({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[14px] leading-tight font-semibold text-ink">
-          {name}
-        </span>
+        <span className="text-label-large text-on-surface">{name}</span>
         {saved && (
-          <button
-            type="button"
-            aria-label={`Удалить из сохранённых: ${name}`}
+          <RemoveButton
+            label={`Удалить из сохранённых: ${name}`}
             onClick={() => onRemove(name)}
-            className={REMOVE}
-          >
-            ×
-          </button>
+          />
         )}
       </div>
-      <ul className="m-0 flex list-none flex-col p-0 text-[12px] leading-[1.45] text-muted">
+      <ul className="m-0 flex list-none flex-col p-0 text-body-small text-on-surface-variant">
         {container.artefacts.map((artefact) => (
           <li key={artefact.key}>
             <ArtefactName
               artefact={artefact}
-              className="text-[12px] text-ink-soft"
+              className="text-body-small text-on-surface-variant"
             />{" "}
             +{artefact.level}, {format(artefact.percent, 2)}%
           </li>
@@ -299,7 +298,7 @@ function ColumnHead({
         )}
       </ul>
       {isOpen ? (
-        <span className="text-[12px] font-semibold text-ink-soft">
+        <span className="text-label-medium text-on-surface-variant">
           {saved ? "Сейчас в расчёте" : "Не сохранён"}
         </span>
       ) : (
@@ -307,7 +306,7 @@ function ColumnHead({
           <button
             type="button"
             onClick={() => onOpen(saved)}
-            className={`${CHIP} w-fit`}
+            className={`${button("tonal", "small")} self-start`}
           >
             Выбрать
           </button>

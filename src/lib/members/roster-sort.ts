@@ -1,16 +1,20 @@
+import type { ReportRow } from "@/lib/kv/report";
+import { countActive, type DayStatus } from "./activity";
 import { RANK_BY_ID, type MemberData } from "./members";
 
+/** A player with what the roster shows besides the profile. */
+export type RosterMember = MemberData & {
+  /** On each of the last days. Null if it couldn't be read. */
+  activity: DayStatus[] | null;
+  /** At recent clan wars. Null for who was in none. */
+  wars: Pick<ReportRow, "wars" | "attendance" | "noReason"> | null;
+};
+
 /** `pos` is the place in the full roster, so it doesn't change when filtering. */
-export type RosterRow = MemberData & { pos: number };
+export type RosterRow = RosterMember & { pos: number };
 
 export type SortKey =
-  | "pos"
-  | "name"
-  | "rank"
-  | "joinTime"
-  | "daysInClan"
-  | "lastLogin"
-  | "daysSinceLastLogin";
+  "name" | "rank" | "lastLogin" | "activity" | "attendance" | "daysInClan";
 
 export type SortState = { key: SortKey; dir: "asc" | "desc" };
 
@@ -19,31 +23,41 @@ const UNKNOWN_RANK_ORDER = 99;
 /** null means unknown, which always sorts last. */
 const SORT_VALUES: Record<SortKey, (row: RosterRow) => string | number | null> =
   {
-    pos: (row) => row.pos,
     name: (row) => row.name,
     rank: (row) => RANK_BY_ID[row.rank]?.order ?? UNKNOWN_RANK_ORDER,
-    joinTime: (row) => row.joinTime.getTime(),
-    daysInClan: (row) => row.daysInClan,
     lastLogin: (row) => row.lastLogin?.getTime() ?? null,
-    daysSinceLastLogin: (row) => row.daysSinceLastLogin,
+    activity: (row) => row.activity && countActive(row.activity).active,
+    attendance: (row) => row.wars?.attendance ?? null,
+    daysInClan: (row) => row.daysInClan,
   };
 
-/** On these columns the largest or latest value is the useful one to see first. */
-const DESCENDING_FIRST: SortKey[] = [
-  "daysInClan",
-  "lastLogin",
-  "daysSinceLastLogin",
+/** The first way a column sorts: what is most useful to see first. */
+const FIRST_DIR: Record<SortKey, SortState["dir"]> = {
+  name: "asc",
+  rank: "asc",
+  lastLogin: "desc",
+  activity: "desc",
+  attendance: "desc",
+  daysInClan: "desc",
+};
+
+/** The order of the roster itself. */
+export const INITIAL_SORT: SortState = { key: "rank", dir: "asc" };
+
+/** For a list without columns to click. */
+export const SORT_OPTIONS: { label: string; sort: SortState }[] = [
+  { label: "По званию", sort: INITIAL_SORT },
+  { label: "По нику", sort: { key: "name", dir: "asc" } },
+  { label: "Недавно заходили", sort: { key: "lastLogin", dir: "desc" } },
+  { label: "Давно не заходили", sort: { key: "lastLogin", dir: "asc" } },
+  { label: "Самые активные", sort: { key: "activity", dir: "desc" } },
+  { label: "Лучшая явка на КВ", sort: { key: "attendance", dir: "desc" } },
+  { label: "Дольше в клане", sort: { key: "daysInClan", dir: "desc" } },
+  { label: "Новые в клане", sort: { key: "daysInClan", dir: "asc" } },
 ];
 
-export const INITIAL_SORT: SortState = { key: "pos", dir: "asc" };
-
-export const sortBy = (key: SortKey): SortState => ({
-  key,
-  dir: DESCENDING_FIRST.includes(key) ? "desc" : "asc",
-});
-
 export function toggleSort(current: SortState, key: SortKey): SortState {
-  if (current.key !== key) return sortBy(key);
+  if (current.key !== key) return { key, dir: FIRST_DIR[key] };
   return { key, dir: current.dir === "asc" ? "desc" : "asc" };
 }
 

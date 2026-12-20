@@ -3,8 +3,9 @@ import { RANK_BY_ID } from "@/lib/members/members";
 import type { Lineup, Squad } from "@/lib/squads/lineup";
 import type { FindMember } from "./squad-member";
 
-const ME_HEAD = "bg-tone-lime-93";
-const ME_ROW = "bg-tone-lime-965";
+const HEAD = "bg-surface-container text-on-surface";
+/** The squad of the player who is looking. */
+const ME_HEAD = "bg-primary-container text-on-primary-container";
 
 type Props = {
   lineup: Lineup;
@@ -15,14 +16,13 @@ type Props = {
 const hasPlayer = (squad: Squad, name: string) => squad.players.includes(name);
 const squadCount = ({ players, size }: Squad) => `${players.length}/${size}`;
 
-const CARD =
-  "overflow-hidden rounded-md border border-solid border-line bg-surface";
-const CARD_HEAD =
-  "flex h-9 items-center justify-between gap-2 border-b border-solid border-line px-3";
-const CARD_TITLE = "text-[11.5px] font-semibold tracking-[0.1em] uppercase";
-const CARD_COUNT = "font-jetbrains-mono text-[12px] text-muted";
+const CARD = "overflow-hidden rounded-md bg-surface-container-low";
+const CARD_HEAD = "flex h-10 items-center justify-between gap-2 px-3";
+const CARD_TITLE = "text-title-small";
+const CARD_COUNT = "flex-none font-mono text-label-medium";
 const CARD_ROW =
-  "-mt-px flex min-h-8 min-w-0 items-center gap-2 border-t border-solid border-line-233 px-3 text-sm";
+  "-mt-px flex min-h-9 min-w-0 items-center gap-2 border-t border-solid border-outline-variant/50 px-3 text-body-medium";
+const PLACE = "flex-none font-mono text-body-small text-on-surface-variant";
 
 function PlayerName({
   name,
@@ -55,21 +55,17 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
               className={`${CARD} min-w-0 flex-[1_1_170px]`}
             >
               <div
-                className={`${CARD_HEAD} ${hasPlayer(squad, me) ? ME_HEAD : "bg-head"}`}
+                className={`${CARD_HEAD} ${hasPlayer(squad, me) ? ME_HEAD : HEAD}`}
               >
-                <span className={`${CARD_TITLE} truncate`}>{squad.name}</span>
-                <span className={`${CARD_COUNT} flex-none`}>
-                  {squadCount(squad)}
-                </span>
+                <h2 className={`${CARD_TITLE} truncate`}>{squad.name}</h2>
+                <span className={CARD_COUNT}>{squadCount(squad)}</span>
               </div>
               {squad.players.map((player, i) => (
                 <div
                   key={player}
-                  className={`${CARD_ROW} ${player === me ? `${ME_ROW} font-bold` : ""}`}
+                  className={`${CARD_ROW} ${player === me ? "bg-mine font-bold" : ""}`}
                 >
-                  <span className="w-3.5 flex-none text-[12px] font-normal text-dim-179">
-                    {i + 1}
-                  </span>
+                  <span className={`w-3.5 ${PLACE}`}>{i + 1}</span>
                   <PlayerName name={player} memberOf={memberOf} />
                 </div>
               ))}
@@ -79,7 +75,7 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
       )}
 
       {empty.length > 0 && (
-        <div className="text-[13px] text-muted">
+        <div className="text-body-medium text-on-surface-variant">
           {filled.length > 0 ? "Пустые" : "Все отряды пока пустые"}:{" "}
           {empty.map(({ name }) => name).join(", ")}
         </div>
@@ -89,8 +85,8 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,320px),1fr))] items-start gap-2">
           {absentReason.length > 0 && (
             <section className={CARD}>
-              <div className={`${CARD_HEAD} bg-head`}>
-                <span className={CARD_TITLE}>Отсутствуют по причине</span>
+              <div className={`${CARD_HEAD} ${HEAD}`}>
+                <h2 className={CARD_TITLE}>Отсутствуют по причине</h2>
                 <span className={CARD_COUNT}>{absentReason.length}</span>
               </div>
               {absentReason.map(({ name, reason }) => (
@@ -98,7 +94,7 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
                   <span className="max-w-[45%] flex-none truncate">{name}</span>
                   <span
                     title={reason}
-                    className={`min-w-0 truncate text-[13px] ${reason ? "text-ink-soft" : "text-dim-197"}`}
+                    className={`min-w-0 truncate ${reason ? "text-on-surface-variant" : "text-outline"}`}
                   >
                     {reason || "—"}
                   </span>
@@ -108,8 +104,8 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
           )}
           {absentNo.length > 0 && (
             <section className={CARD}>
-              <div className={`${CARD_HEAD} bg-head`}>
-                <span className={CARD_TITLE}>Отсутствуют без причины</span>
+              <div className={`${CARD_HEAD} ${HEAD}`}>
+                <h2 className={CARD_TITLE}>Отсутствуют без причины</h2>
                 <span className={CARD_COUNT}>{absentNo.length}</span>
               </div>
               <div className="grid grid-cols-2">
@@ -139,16 +135,12 @@ function MobileSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-lg border border-solid border-line bg-surface">
+    <section className="overflow-hidden rounded-md bg-surface-container-low">
       <div
-        className={`flex h-11 items-center justify-between border-b border-solid border-line-227 px-3.5 ${headClass}`}
+        className={`flex h-11 items-center justify-between px-4 ${headClass}`}
       >
-        <span className="text-[13px] font-semibold tracking-[0.12em] uppercase">
-          {title}
-        </span>
-        <span className="font-jetbrains-mono text-[12.5px] text-muted">
-          {count}
-        </span>
+        <h2 className={CARD_TITLE}>{title}</h2>
+        <span className={CARD_COUNT}>{count}</span>
       </div>
       {children}
     </section>
@@ -166,15 +158,13 @@ function MySquad({ lineup, me, memberOf }: Props) {
         : "Вы не в отряде";
 
   return (
-    <section className="overflow-hidden rounded-lg border border-solid border-line bg-surface">
-      <div className={`px-4 py-3.5 ${squad ? ME_HEAD : "bg-head"}`}>
-        <div className="text-[11px] font-semibold tracking-[0.14em] text-ink-soft uppercase">
-          Ваш отряд
-        </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2.5">
-          <span className="text-[22px] font-semibold">{title}</span>
+    <section className={CARD}>
+      <div className={`px-4 py-3 ${squad ? ME_HEAD : HEAD}`}>
+        <div className="text-label-medium">Ваш отряд</div>
+        <div className="flex items-baseline justify-between gap-2.5">
+          <h2 className="text-title-large">{title}</h2>
           {squad && (
-            <span className="font-jetbrains-mono text-[13px] text-ink-soft">
+            <span className="font-mono text-label-large">
               {squad.players.length} из {squad.size}
             </span>
           )}
@@ -185,9 +175,9 @@ function MySquad({ lineup, me, memberOf }: Props) {
         return (
           <div
             key={player}
-            className="flex min-h-11.5 items-center gap-3 border-t border-solid border-line-soft px-4"
+            className="flex min-h-12 items-center gap-3 border-t border-solid border-outline-variant/50 px-4"
           >
-            <span className="w-3 text-[13px] text-dim-179">{i + 1}</span>
+            <span className={`w-3 ${PLACE}`}>{i + 1}</span>
             <span
               className="h-4.5 w-1 rounded-xs"
               style={{
@@ -197,11 +187,11 @@ function MySquad({ lineup, me, memberOf }: Props) {
               }}
             />
             <span
-              className={`min-w-0 flex-1 text-[15.5px] ${player === me ? "font-bold" : "font-medium"}`}
+              className={`min-w-0 flex-1 text-body-large ${player === me ? "font-bold" : "font-medium"}`}
             >
               <PlayerName name={player} memberOf={memberOf} />
             </span>
-            <span className="text-[12px] font-semibold text-ink-soft">
+            <span className="text-label-medium text-on-surface-variant">
               {player === me ? "вы" : member ? "" : "гость"}
             </span>
           </div>
@@ -216,20 +206,18 @@ export function LineupMobile(props: Props) {
   const filled = lineup.squads.filter(({ players }) => players.length > 0);
   const empty = lineup.squads.filter(({ players }) => players.length === 0);
   const NAME_CELL =
-    "-mt-px flex min-h-10 min-w-0 items-center gap-2 border-t border-solid border-line-240 px-3.5 text-sm shadow-[inset_-1px_0_0_var(--line-240)]";
+    "-mt-px flex min-h-10 min-w-0 items-center gap-2 border-t border-solid border-outline-variant/50 px-4 text-body-medium";
 
   return (
     <>
       <MySquad {...props} />
-      <div className="mt-1.5 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-        Все отряды
-      </div>
+      <h2 className="mt-1.5 text-title-medium">Все отряды</h2>
       {filled.map((squad) => (
         <MobileSection
           key={squad.id}
           title={squad.name}
           count={squadCount(squad)}
-          headClass={hasPlayer(squad, me) ? ME_HEAD : "bg-head"}
+          headClass={hasPlayer(squad, me) ? ME_HEAD : HEAD}
         >
           <div className="grid grid-cols-2">
             {squad.players.map((player, i) => (
@@ -237,9 +225,7 @@ export function LineupMobile(props: Props) {
                 key={player}
                 className={`${NAME_CELL} ${player === me ? "font-bold" : ""}`}
               >
-                <span className="text-[12px] font-normal text-dim-179">
-                  {i + 1}
-                </span>
+                <span className={PLACE}>{i + 1}</span>
                 <PlayerName name={player} memberOf={memberOf} />
               </span>
             ))}
@@ -247,22 +233,24 @@ export function LineupMobile(props: Props) {
         </MobileSection>
       ))}
       {empty.length > 0 && (
-        <div className="text-[13px] text-muted">
+        <div className="text-body-medium text-on-surface-variant">
           Пустые: {empty.map(({ name }) => name).join(", ")}
         </div>
       )}
       <MobileSection
         title="По причине"
         count={lineup.absentReason.length}
-        headClass="bg-tone-green-97"
+        headClass="bg-success-container text-on-success-container"
       >
         {lineup.absentReason.map(({ name, reason }) => (
           <div
             key={name}
-            className="-mt-px flex justify-between gap-3 border-t border-solid border-line-240 px-3.5 py-2.75 text-[14.5px]"
+            className="-mt-px flex justify-between gap-3 border-t border-solid border-outline-variant/50 px-4 py-3 text-body-medium"
           >
             <span>{name}</span>
-            <span className={reason ? "text-ink-soft" : "text-dim-197"}>
+            <span
+              className={reason ? "text-on-surface-variant" : "text-outline"}
+            >
               {reason || "—"}
             </span>
           </div>
@@ -271,7 +259,7 @@ export function LineupMobile(props: Props) {
       <MobileSection
         title="Без причины"
         count={lineup.absentNo.length}
-        headClass="bg-tone-red-97"
+        headClass="bg-error-container text-on-error-container"
       >
         <div className="grid grid-cols-2">
           {lineup.absentNo.map((name) => (

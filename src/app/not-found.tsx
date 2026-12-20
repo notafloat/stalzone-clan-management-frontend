@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { STATUS_ACTION, StatusPage } from "@/components/StatusPage";
+import { StatusPage } from "@/components/StatusPage";
+import { button } from "@/components/ui/styles";
 
 export default function NotFound() {
   return (
     <StatusPage
-      eyebrow="Ошибка 404"
       title="Страница не найдена"
       message="Возможно, ссылка устарела или в адресе опечатка."
     >
-      <Link href="/clan" className={STATUS_ACTION}>
+      <Link href="/clan" className={button("filled", "large")}>
         На страницу клана
       </Link>
     </StatusPage>

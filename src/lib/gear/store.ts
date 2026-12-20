@@ -8,7 +8,7 @@ import { getKvPlayers } from "@/lib/kv/store";
 import { isOfficerRank } from "@/lib/members/members";
 import { getMemberTags } from "@/lib/members/store";
 import type { CharacterClanInfo } from "@/lib/stalzone/types";
-import type { GearRow } from "./clan-gear";
+import type { GearRow, GearState } from "./clan-gear";
 import { mergeContents, NO_CONTENTS } from "./contents";
 import type { GearChanges, GearEntry } from "./entries";
 import {
@@ -122,6 +122,15 @@ export async function getCharacterGear(db: Db, characterId: string) {
   return player ? getPlayerGear(db, player.uuid) : [];
 }
 
+export function gearState(gear: PlayerGear[], now: number): GearState {
+  const updatedAt = gear.reduce<Date | null>(
+    (latest, { confirmedAt }) =>
+      latest && latest > confirmedAt ? latest : confirmedAt,
+    null,
+  );
+  return { gear, updatedAt, daysSinceUpdate: daysBetween(updatedAt, now) };
+}
+
 /**
  * Everyone in the clan, in the order of the roster, with their gear.
  * Call after `await connection()`, because it reads the current time.
@@ -145,21 +154,11 @@ export async function getClanGear(db: Db): Promise<GearRow[]> {
   }
 
   const now = Date.now();
-  return roster.map((player) => {
-    const gear = byPlayer.get(player.uuid) ?? [];
-    const updatedAt = gear.reduce<Date | null>(
-      (latest, { confirmedAt }) =>
-        latest && latest > confirmedAt ? latest : confirmedAt,
-      null,
-    );
-    return {
-      ...player,
-      tags: tags.get(player.name) ?? [],
-      gear,
-      updatedAt,
-      daysSinceUpdate: daysBetween(updatedAt, now),
-    };
-  });
+  return roster.map((player) => ({
+    ...player,
+    tags: tags.get(player.name) ?? [],
+    ...gearState(byPlayer.get(player.uuid) ?? [], now),
+  }));
 }
 
 /**

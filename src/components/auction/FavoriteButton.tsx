@@ -2,6 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { saveFavorite } from "@/app/auction/actions";
+import { Icon } from "@/components/ui/Icon";
+import { STAR, STAR_FILLED } from "@/components/ui/icons";
+import { button } from "@/components/ui/styles";
 
 /** A star that keeps the item on the member's auction page, and its history collected. */
 export function FavoriteButton({
@@ -32,7 +35,7 @@ export function FavoriteButton({
   return (
     <span className="flex flex-none items-center gap-2">
       {hasFailed && (
-        <span role="alert" className="text-[12.5px] text-tone-red-55">
+        <span role="alert" className="text-body-small text-error">
           Не удалось сохранить
         </span>
       )}
@@ -41,19 +44,11 @@ export function FavoriteButton({
         onClick={toggle}
         disabled={isSaving}
         aria-pressed={isOn}
-        className={`flex h-9 cursor-pointer items-center gap-2 rounded-md border border-solid px-3 text-[13.5px] font-medium ${
-          isOn
-            ? "border-tone-amber-52 bg-surface text-ink"
-            : "border-line bg-surface text-ink-soft"
-        }`}
+        aria-label="В избранном"
+        className={button(isOn ? "tonal" : "outlined", "small")}
       >
-        <span
-          aria-hidden
-          className={`text-[16px] leading-none ${isOn ? "text-tone-amber-52" : "text-muted"}`}
-        >
-          {isOn ? "★" : "☆"}
-        </span>
-        <span className="max-[520px]:hidden">
+        <Icon path={isOn ? STAR_FILLED : STAR} size={18} />
+        <span className="max-medium:hidden">
           {isOn ? "В избранном" : "В избранное"}
         </span>
       </button>

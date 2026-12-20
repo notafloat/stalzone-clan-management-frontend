@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, max, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, max, ne } from "drizzle-orm";
 import { cache } from "react";
 import type { Db } from "@/lib/db/client";
 import {
@@ -161,6 +161,22 @@ export async function getActivityDays(db: Db, uuid: string) {
     .from(activityDays)
     .where(eq(activityDays.playerUuid, uuid));
   return new Set(rows.map(({ day }) => day));
+}
+
+/** The days with a login since that one, by nickname. */
+export async function getActivitySince(db: Db, day: string) {
+  const rows = await db
+    .select({ name: players.name, day: activityDays.day })
+    .from(activityDays)
+    .innerJoin(players, eq(players.uuid, activityDays.playerUuid))
+    .where(and(gte(activityDays.day, day), isNull(players.leftAt)));
+  const byName = new Map<string, Set<string>>();
+  for (const { name, day } of rows) {
+    const days = byName.get(name);
+    if (days) days.add(day);
+    else byName.set(name, new Set([day]));
+  }
+  return byName;
 }
 
 export async function saveClanInfo(db: Db, info: ClanInfo) {

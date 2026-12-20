@@ -9,6 +9,12 @@ import {
   useTransition,
 } from "react";
 import { saveLineup, type SaveLineupResult } from "@/app/squads/actions";
+import { Icon } from "@/components/ui/Icon";
+import { ADD, CHECK, UNDO } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { Snackbar } from "@/components/ui/Snackbar";
+import { button, chip, INLINE_FIELD, TEXT_FIELD } from "@/components/ui/styles";
 import { applyTemplate, newSquad, type Lineup } from "@/lib/squads/lineup";
 import type { SquadTemplate } from "@/lib/settings/settings";
 import { useIsMobile } from "@/lib/use-is-mobile";
@@ -19,8 +25,7 @@ import type { SquadMember } from "./squad-member";
 const HISTORY_LIMIT = 50;
 const TOAST_MS = 2800;
 
-const TOOL_BUTTON =
-  "h-8 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13px] font-medium hover:bg-hover disabled:cursor-default disabled:opacity-45";
+const TOOL_BUTTON = button("outlined", "small");
 
 const SAVE_ERRORS: Record<
   Exclude<SaveLineupResult["status"], "saved">,
@@ -135,26 +140,19 @@ export function SquadsView({
   }
 
   const isEditor = canEdit && view === "editor";
-  const segment = (isActive: boolean) =>
-    `h-7.5 cursor-pointer rounded-[5px] border-0 px-3.5 text-[13.5px] font-medium ${
-      isActive
-        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.14)]"
-        : "bg-transparent text-ink-soft"
-    }`;
 
   return (
     // The editor needs the room for its columns; the lineup matches the other pages' width.
     <div
-      className={`mx-auto flex w-full flex-col gap-4 ${isEditor ? "" : "max-w-314"}`}
+      className={`mx-auto flex w-full flex-col gap-4 medium:gap-5 ${isEditor ? "" : "max-w-314"}`}
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-solid border-line pb-4">
-        <div className="min-w-0">
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Отряды · сбор
-          </div>
-          {isEditor ? (
+      <PageHeader
+        title={
+          isEditor ? (
             <input
               value={lineup.event}
+              // As wide as the text, as a field doesn't grow by itself.
+              size={Math.max(lineup.event.length, 16)}
               maxLength={80}
               aria-label="Название сбора"
               onFocus={() => pushHistory(lineup)}
@@ -162,39 +160,26 @@ export function SquadsView({
                 setLineup({ ...lineup, event: event.target.value });
                 setIsDirty(true);
               }}
-              className="mt-1.5 w-full min-w-70 rounded-sm border border-solid border-transparent bg-transparent text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em] outline-none hover:border-edge-217 focus:border-ink focus:bg-surface"
+              className={`${INLINE_FIELD} -ml-2 max-w-full px-1.75`}
             />
           ) : (
-            <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-              {lineup.event}
-            </h1>
-          )}
-        </div>
-        {canEdit ? (
-          <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
-            <button
-              type="button"
-              aria-pressed={!isEditor}
-              onClick={() => setView("lineup")}
-              className={segment(!isEditor)}
-            >
-              Состав
-            </button>
-            <button
-              type="button"
-              aria-pressed={isEditor}
-              onClick={() => setView("editor")}
-              className={segment(isEditor)}
-            >
-              Редактор
-            </button>
-          </div>
-        ) : (
-          <span className="text-[13px] text-muted">
-            Составы редактируют офицеры и выше
-          </span>
+            lineup.event
+          )
+        }
+        supporting={canEdit ? undefined : "Составы редактируют офицеры и выше"}
+      >
+        {canEdit && (
+          <SegmentedButton
+            label="Вид"
+            options={[
+              { value: "lineup", label: "Состав" },
+              { value: "editor", label: "Редактор" },
+            ]}
+            value={isEditor ? "editor" : "lineup"}
+            onChange={setView}
+          />
         )}
-      </div>
+      </PageHeader>
 
       {isEditor ? (
         <>
@@ -204,9 +189,10 @@ export function SquadsView({
               onClick={() =>
                 commit({ ...lineup, squads: [...lineup.squads, newSquad()] })
               }
-              className={TOOL_BUTTON}
+              className={button("tonal", "small")}
             >
-              + Отряд
+              <Icon path={ADD} size={18} />
+              Отряд
             </button>
             <button
               type="button"
@@ -214,7 +200,8 @@ export function SquadsView({
               onClick={undo}
               className={TOOL_BUTTON}
             >
-              ↶ Отменить
+              <Icon path={UNDO} size={18} />
+              Отменить
             </button>
             <button
               type="button"
@@ -236,48 +223,43 @@ export function SquadsView({
             >
               Очистить всё
             </button>
-            <label className="flex h-8 items-center gap-1 rounded-md border border-solid border-edge-217 bg-surface pr-0.5 pl-2.5 text-[13px] text-muted">
-              Шаблон
-              <select
-                value=""
-                onChange={(event) => {
-                  const template = templates.find(
-                    ({ id }) => id === event.target.value,
-                  );
-                  if (!template) return;
-                  commit(applyTemplate(lineup, template));
-                  showToast(
-                    `Шаблон «${template.name}» применён — игроки из отрядов с теми же названиями сохранены`,
-                  );
-                }}
-                className="h-7.5 cursor-pointer border-0 bg-transparent text-[13px] font-medium text-ink outline-none"
-              >
-                <option value="">выбрать</option>
-                {templates.map(({ id, name }) => (
-                  <option key={id} value={id}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <select
+              value=""
+              aria-label="Шаблон"
+              onChange={(event) => {
+                const template = templates.find(
+                  ({ id }) => id === event.target.value,
+                );
+                if (!template) return;
+                commit(applyTemplate(lineup, template));
+                showToast(
+                  `Шаблон «${template.name}» применён — игроки из отрядов с теми же названиями сохранены`,
+                );
+              }}
+              className={`${TEXT_FIELD} h-8 max-w-full px-2`}
+            >
+              <option value="">Шаблон…</option>
+              {templates.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
             {members.some(({ gear }) => gear) && (
               <button
                 type="button"
                 aria-pressed={showGear}
                 title="Лучшая броня и оружие под каждым ником"
                 onClick={() => setShowGear(!showGear)}
-                className={
-                  showGear
-                    ? "h-8 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3 text-[13px] font-medium text-on-ink"
-                    : TOOL_BUTTON
-                }
+                className={chip(showGear)}
               >
+                {showGear && <Icon path={CHECK} size={18} className="-ml-1" />}
                 Снаряжение
               </button>
             )}
             <div className="flex-1" />
             {isDirty && (
-              <span className="text-[12.5px] text-tone-amber-52">
+              <span className="text-body-medium text-warning">
                 есть несохранённые изменения
               </span>
             )}
@@ -285,7 +267,7 @@ export function SquadsView({
               type="button"
               disabled={!isDirty || isSaving}
               onClick={save}
-              className="h-8 cursor-pointer rounded-md border border-solid border-ink bg-ink px-4 text-[13px] font-semibold text-on-ink hover:bg-ink-strong disabled:cursor-default disabled:opacity-50"
+              className={button("filled", "small")}
             >
               {isSaving ? "Сохранение…" : "Сохранить"}
             </button>
@@ -312,14 +294,7 @@ export function SquadsView({
         <LineupDesktop lineup={lineup} me={me} memberOf={memberOf} />
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className={`fixed left-1/2 z-70 max-w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-lg bg-ink px-4 py-2.75 text-[13.5px] leading-[1.4] text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] ${isMobile ? "bottom-21" : "bottom-6"}`}
-        >
-          {toast}
-        </div>
-      )}
+      {toast && <Snackbar>{toast}</Snackbar>}
     </div>
   );
 }

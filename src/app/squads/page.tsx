@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
 import { SquadsView } from "@/components/squads/SquadsView";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
@@ -14,18 +14,15 @@ const SQUADS_PATH = "/squads";
 
 export default function SquadsPage() {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-390 flex-col gap-4 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <Suspense
-          fallback={
-            <div className="h-96 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <Squads />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell width="max-w-390">
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Squads />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -37,7 +34,7 @@ async function Squads() {
   ]);
 
   const unavailable = (message: string) => (
-    <UnavailablePage eyebrow="Отряды · сбор" title="Отряды" message={message} />
+    <UnavailablePage title="Отряды" message={message} />
   );
 
   const db = getDb();

@@ -1,24 +1,33 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { GearView } from "@/components/gear/GearView";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
 import { MembersHeader } from "@/components/members/MembersHeader";
 import { MembersView } from "@/components/members/MembersView";
 import { UnavailablePage } from "@/components/UnavailablePage";
+import { dayKey } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
 import { getClanGear, getEditablePlayers } from "@/lib/gear/store";
+import { getAttendanceSince } from "@/lib/kv/store";
+import { logFailure } from "@/lib/log-failure";
+import { dayStatuses, lastDays } from "@/lib/members/activity";
+import { shiftDay } from "@/lib/members/clan-stats";
 import { isOfficerRank } from "@/lib/members/members";
 import {
   getCurrentMembership,
   getDataUpdatedAt,
   getRoster,
 } from "@/lib/members/roster";
-import { getMemberNotes } from "@/lib/members/store";
-import { getAbsenceRules } from "@/lib/settings/store";
+import type { RosterMember } from "@/lib/members/roster-sort";
+import { getActivitySince, getMemberNotes } from "@/lib/members/store";
+import { getAbsenceRules, getTrackingStart } from "@/lib/settings/store";
 
 const MEMBERS_PATH = "/members";
+/** How much of the past the roster shows. */
+const ACTIVITY_DAYS = 14;
+const ATTENDANCE_DAYS = 30;
 
-type MembersSearchParams = Promise<{ filter?: string; view?: string }>;
+type MembersSearchParams = Promise<{ view?: string }>;
 
 export default function MembersPage({
   searchParams,
@@ -26,18 +35,15 @@ export default function MembersPage({
   searchParams: MembersSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-4 px-[clamp(14px,3vw,32px)] pt-7 pb-26">
-        <Suspense
-          fallback={
-            <div className="h-96 animate-pulse rounded-xl border border-line bg-surface" />
-          }
-        >
-          <Members searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell width="max-w-390">
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Members searchParams={searchParams} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -47,51 +53,70 @@ async function Members({
   searchParams: MembersSearchParams;
 }) {
   await connection();
-  const { filter, view } = await searchParams;
-  return view === "gear" ? (
-    <Gear />
-  ) : (
-    <Roster attentionOnly={filter === "attention"} />
-  );
+  const { view } = await searchParams;
+  return view === "gear" ? <Gear /> : <Roster />;
 }
 
-async function Roster({ attentionOnly }: { attentionOnly: boolean }) {
-  const [{ clan }, members, updatedAt] = await Promise.all([
-    getCurrentMembership(MEMBERS_PATH),
-    getRoster(MEMBERS_PATH),
-    getDataUpdatedAt(),
-  ]);
+async function Roster() {
+  const [{ clan }, members, updatedAt, rules, trackingStart] =
+    await Promise.all([
+      getCurrentMembership(MEMBERS_PATH),
+      getRoster(MEMBERS_PATH),
+      getDataUpdatedAt(),
+      getAbsenceRules(),
+      getTrackingStart(),
+    ]);
 
-  const rules = await getAbsenceRules();
+  const now = new Date();
+  const today = dayKey(now);
+  const days = lastDays(today, ACTIVITY_DAYS);
   const db = getDb();
   const canEdit = Boolean(db) && isOfficerRank(clan.member.rank);
-  // Fetched only after the rank check, so that notes never reach anyone else's browser.
-  const notes =
-    db && canEdit
-      ? await getMemberNotes(db).catch((error) => {
-          console.error("Could not load member notes:", error);
-          return null;
-        })
-      : null;
+  const [notes, activeDays, attendance] = db
+    ? await Promise.all([
+        // Fetched only after the rank check, so that notes never reach anyone else's browser.
+        canEdit ? getMemberNotes(db).catch(logFailure("load the notes")) : null,
+        getActivitySince(db, days[0]).catch(logFailure("load the activity")),
+        getAttendanceSince(db, shiftDay(today, -ATTENDANCE_DAYS)).catch(
+          logFailure("load the attendance"),
+        ),
+      ])
+    : [];
 
   return (
     <>
       <MembersHeader
-        clan={clan.info}
         memberCount={members.length}
         updatedAt={updatedAt}
         view="list"
       />
       <MembersView
-        members={members.map((member) => {
+        members={members.map((member): RosterMember => {
           const saved = notes?.get(member.name);
+          const wars = attendance?.get(member.name);
           return {
             ...member,
             note: saved?.note ?? undefined,
             noteUpdatedBy: saved?.noteUpdatedBy ?? undefined,
+            activity: activeDays
+              ? dayStatuses(days, {
+                  activeDays: activeDays.get(member.name),
+                  joinedAt: member.joinTime,
+                  trackingStart,
+                })
+              : null,
+            wars: wars
+              ? {
+                  wars: wars.wars,
+                  attendance: wars.attendance,
+                  noReason: wars.noReason,
+                }
+              : null,
           };
         })}
-        initialAttentionOnly={attentionOnly}
+        days={days}
+        me={clan.member.name}
+        now={now.getTime()}
         canEdit={canEdit}
         rules={rules}
       />
@@ -108,15 +133,11 @@ async function Gear() {
         getClanGear(db),
         getEditablePlayers(db, membership),
         getDataUpdatedAt(),
-      ]).catch((error) => {
-        console.error("Could not load the clan's gear:", error);
-        return null;
-      })
+      ]).catch(logFailure("load the clan's gear"))
     : null;
   if (!loaded) {
     return (
       <UnavailablePage
-        eyebrow="Состав клана"
         title="Снаряжение"
         message={
           db
@@ -131,7 +152,6 @@ async function Gear() {
   return (
     <>
       <MembersHeader
-        clan={clan.info}
         memberCount={rows.length}
         updatedAt={updatedAt}
         view="gear"

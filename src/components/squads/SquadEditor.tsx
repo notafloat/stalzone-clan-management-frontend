@@ -4,6 +4,12 @@ import { useEffect, useMemo, useState, type DragEvent } from "react";
 import { GearName } from "@/components/gear/GearChips";
 import { PlayerTags } from "@/components/members/PlayerTags";
 import { TagDialog } from "@/components/members/TagDialog";
+import { Icon } from "@/components/ui/Icon";
+import { ADD } from "@/components/ui/icons";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { SearchField } from "@/components/ui/SearchField";
+import { Snackbar } from "@/components/ui/Snackbar";
+import { ICON_BUTTON, INLINE_FIELD, TEXT_FIELD } from "@/components/ui/styles";
 import { foldText } from "@/lib/fold";
 import type { PlayerGear } from "@/lib/gear/gear";
 import { CLAN_RANKS, RANK_BY_ID } from "@/lib/members/members";
@@ -24,14 +30,13 @@ import type { FindMember, SquadMember } from "./squad-member";
 
 const MAX_FOUND_ITEMS = 2;
 
-const INPUT =
-  "rounded-md border border-solid border-edge-217 bg-surface text-[13px] outline-none focus:border-ink";
+const CARD = "rounded-md bg-surface-container-low";
+const CARD_HEAD = "flex h-11 flex-none items-center gap-2 px-3";
 const EMPTY_SLOT =
-  "grid h-8.5 place-items-center rounded-[5px] border border-dashed border-edge-213 text-[12.5px] text-dim-163";
+  "grid h-9 place-items-center rounded-sm border border-dashed border-outline-variant text-body-small text-on-surface-variant";
 const BAR_BUTTON =
-  "h-7.5 cursor-pointer rounded-[5px] border-0 bg-on-ink/12 px-3 text-[13px] text-on-ink";
-const COUNT_PILL =
-  "font-jetbrains-mono rounded-[10px] px-1.75 py-0.5 text-[12px] font-semibold";
+  "state-layer h-8 cursor-pointer rounded-full border-0 bg-transparent px-3 text-label-large text-inverse-primary";
+const COUNT = "flex-none rounded-full px-2 py-0.5 font-mono text-label-medium";
 
 const HELP =
   "Перетаскивайте ники мышью. Без мыши: кликните ник, затем кликните отряд. Двойной клик по нику вернёт его в состав. Название отряда можно переименовать. Чтобы поменять игроков местами, перетащите ник прямо на игрока в полном отряде. Наведите на ник, чтобы посмотреть снаряжение: «?» стоит у предметов, которые никто не подтвердил. Пометки меняются после клика по нику.";
@@ -162,11 +167,12 @@ export function SquadEditor({
     };
   }
 
-  const zoneShadow = (isActive: boolean) =>
+  /** Shows where a player can go, and where they would go now. */
+  const zoneOutline = (isActive: boolean) =>
     isActive
-      ? "border-ink shadow-[0_0_0_3px_var(--tone-lime-93)]"
+      ? "outline-3 outline-primary"
       : selection && !isMobile
-        ? "shadow-[0_0_0_2px_var(--tone-lime-93)]"
+        ? "outline-2 outline-primary-container"
         : "";
 
   function renderChip(
@@ -227,10 +233,14 @@ export function SquadEditor({
           event.stopPropagation();
           if (from.kind !== "pool") move(name, from, POOL);
         }}
-        className={`flex min-h-8.5 min-w-0 cursor-pointer items-center overflow-hidden rounded-[5px] border text-[13.5px] select-none ${
-          member ? "border-solid border-line" : "border-dashed border-dim-163"
-        } ${name === me ? "bg-tone-lime-965 font-bold" : "bg-surface font-medium"} ${
-          isSelected ? "shadow-[0_0_0_2px_var(--ink)]" : ""
+        className={`flex min-h-9 min-w-0 cursor-pointer items-center overflow-hidden rounded-sm border state-layer text-body-medium select-none ${
+          member ? "border-transparent" : "border-dashed border-outline"
+        } ${name === me ? "font-bold" : "font-medium"} ${
+          isSelected
+            ? "bg-secondary-container text-on-secondary-container"
+            : name === me
+              ? "bg-mine"
+              : "bg-surface-container-high"
         }`}
       >
         <span
@@ -246,7 +256,7 @@ export function SquadEditor({
             <span
               key={item.id}
               data-gear-item={item.id}
-              className="flex items-center gap-1.25 text-[11.5px] leading-4.5 font-normal text-ink-soft"
+              className="flex items-center gap-1.25 text-body-small text-on-surface-variant"
             >
               <GearName item={item} />
             </span>
@@ -280,41 +290,44 @@ export function SquadEditor({
         <aside
           {...pool.handlers}
           data-zone="pool"
-          className={`top-18 flex flex-col rounded-md border border-solid border-line bg-surface ${
-            isMobile ? "static" : "sticky max-h-[calc(100vh-96px)]"
-          } ${zoneShadow(pool.isActive)}`}
+          className={`top-20 flex flex-col ${CARD} ${
+            isMobile ? "static" : "sticky max-h-[calc(100dvh-96px)]"
+          } ${zoneOutline(pool.isActive)}`}
         >
-          <div className="flex h-11 flex-none items-center justify-between border-b border-solid border-line-soft px-3">
-            <span className="text-sm font-semibold">Состав клана</span>
-            <span className={`${COUNT_PILL} min-w-6 bg-wash text-center`}>
+          <div className={`${CARD_HEAD} justify-between`}>
+            <h2 className="text-title-small">Состав клана</h2>
+            <span
+              className={`${COUNT} bg-surface-container-highest text-on-surface`}
+            >
               {poolNames.length}
             </span>
           </div>
-          <div className="px-2.5 pt-2.5 pb-1.5">
-            <input
+          {/* A click beside the fields moves the chosen player here. */}
+          <div
+            onClick={(event) => event.stopPropagation()}
+            className="flex px-2.5 pb-2.5"
+          >
+            <SearchField
+              label="Ник, пометка, предмет"
               value={poolQuery}
-              onChange={(event) => setPoolQuery(event.target.value)}
-              onClick={(event) => event.stopPropagation()}
-              placeholder="Ник, пометка, предмет"
-              aria-label="Поиск по нику, пометке или предмету"
-              className={`${INPUT} h-8 w-full px-2.5`}
+              onChange={setPoolQuery}
             />
           </div>
           <div
-            className={`grid min-h-15 flex-1 auto-rows-max content-start gap-1.5 overflow-auto px-2.5 pt-1 pb-2.5 ${isMobile ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)]"}`}
+            className={`grid min-h-15 flex-1 auto-rows-max content-start gap-1 overflow-auto px-2.5 pb-2.5 ${isMobile ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)]"}`}
           >
             {visiblePool.map(({ name, found }) =>
               renderChip(name, POOL, found),
             )}
             {visiblePool.length === 0 && (
-              <div className="col-span-full px-1 py-3.5 text-center text-[12.5px] text-dim-163">
+              <div className="col-span-full px-1 py-3.5 text-center text-body-small text-on-surface-variant">
                 {poolNames.length === 0
                   ? "Все распределены"
                   : "Никого не найдено"}
               </div>
             )}
           </div>
-          <div className="flex gap-1.5 border-t border-solid border-line-soft p-2.5">
+          <div className="flex items-center gap-1 border-t border-solid border-outline-variant/50 p-2.5">
             <input
               value={guestName}
               maxLength={40}
@@ -328,23 +341,24 @@ export function SquadEditor({
               onClick={(event) => event.stopPropagation()}
               placeholder="Игрок не из клана"
               aria-label="Игрок не из клана"
-              className={`${INPUT} h-8 min-w-0 flex-1 px-2.5`}
+              className={`${TEXT_FIELD} h-9 min-w-0 flex-1 px-2.5`}
             />
             <button
               type="button"
               title="Добавить гостя"
+              aria-label="Добавить гостя"
               onClick={(event) => {
                 event.stopPropagation();
                 addGuest();
               }}
-              className="size-8 flex-none cursor-pointer rounded-md border border-solid border-edge-217 bg-surface text-base hover:bg-hover"
+              className={`${ICON_BUTTON} size-9`}
             >
-              +
+              <Icon path={ADD} size={20} />
             </button>
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-3.5">
+        <div className="flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-3">
             {lineup.squads.map((squad) => {
               const location: LineupLocation = { kind: "squad", id: squad.id };
@@ -356,9 +370,9 @@ export function SquadEditor({
                   key={squad.id}
                   {...zone.handlers}
                   data-zone={`squad:${squad.id}`}
-                  className={`flex min-h-59 flex-col rounded-md border border-solid border-line bg-surface ${zoneShadow(zone.isActive)}`}
+                  className={`flex min-h-59 flex-col ${CARD} ${zoneOutline(zone.isActive)}`}
                 >
-                  <div className="flex h-11 items-center gap-1.5 border-b border-solid border-line-soft pr-1.5 pl-3">
+                  <div className="flex h-11 items-center gap-1 pr-1.5 pl-1.5">
                     <input
                       value={squad.name}
                       maxLength={40}
@@ -374,20 +388,19 @@ export function SquadEditor({
                         }));
                       }}
                       onClick={(event) => event.stopPropagation()}
-                      className="h-7.5 min-w-0 flex-1 border-0 bg-transparent p-0 text-sm font-semibold outline-none"
+                      className={`${INLINE_FIELD} h-8 min-w-0 flex-1 px-1.5 text-title-small`}
                     />
                     <span
-                      className={`${COUNT_PILL} flex-none ${
+                      className={`${COUNT} ${
                         isFull
-                          ? "bg-tone-green-94 text-tone-green-42"
-                          : "bg-wash text-ink-soft"
+                          ? "bg-success-container text-on-success-container"
+                          : "bg-surface-container-highest text-on-surface"
                       }`}
                     >
                       {count}/{squad.size}
                     </span>
-                    <button
-                      type="button"
-                      title="Удалить отряд"
+                    <RemoveButton
+                      label={`Удалить отряд ${squad.name}`}
                       onClick={(event) => {
                         event.stopPropagation();
                         onCommit({
@@ -400,12 +413,9 @@ export function SquadEditor({
                           `Отряд «${squad.name}» удалён · игроки вернулись в состав`,
                         );
                       }}
-                      className="size-7 flex-none cursor-pointer rounded-sm border-0 bg-transparent text-[17px] leading-none text-muted hover:bg-wash hover:text-ink"
-                    >
-                      ×
-                    </button>
+                    />
                   </div>
-                  <div className="flex flex-1 flex-col gap-1.5 p-2">
+                  <div className="flex flex-1 flex-col gap-1 px-2 pb-2">
                     {squad.players.map((name) => renderChip(name, location))}
                     {!isFull && (
                       <div className={EMPTY_SLOT}>
@@ -424,15 +434,17 @@ export function SquadEditor({
             <div
               {...reasonBox.handlers}
               data-zone="reason"
-              className={`overflow-hidden rounded-md border border-solid border-tone-green-88 bg-surface ${zoneShadow(reasonBox.isActive)}`}
+              className={`${CARD} ${zoneOutline(reasonBox.isActive)}`}
             >
-              <div className="flex h-10.5 items-center justify-center gap-2 border-b border-solid border-tone-green-9 bg-tone-green-97 text-[13.5px] font-semibold">
-                Отсутствуют по причине
-                <span className={`${COUNT_PILL} bg-surface font-normal`}>
+              <div className={CARD_HEAD}>
+                <h2 className="text-title-small">Отсутствуют по причине</h2>
+                <span
+                  className={`${COUNT} bg-success-container text-on-success-container`}
+                >
                   {lineup.absentReason.length}
                 </span>
               </div>
-              <div className="flex min-h-15 flex-col gap-1.5 p-2">
+              <div className="flex min-h-15 flex-col gap-1 px-2 pb-2">
                 {lineup.absentReason.map(({ name, reason }) => (
                   <div
                     key={name}
@@ -457,7 +469,7 @@ export function SquadEditor({
                         }));
                       }}
                       onClick={(event) => event.stopPropagation()}
-                      className="h-8.5 min-w-0 rounded-[5px] border border-solid border-line-227 bg-alt-250 px-2.5 text-[13px] outline-none focus:border-ink focus:bg-surface"
+                      className={`${TEXT_FIELD} h-9 min-w-0 px-2.5`}
                     />
                   </div>
                 ))}
@@ -470,15 +482,17 @@ export function SquadEditor({
             <div
               {...noBox.handlers}
               data-zone="no"
-              className={`overflow-hidden rounded-md border border-solid border-tone-red-88 bg-surface ${zoneShadow(noBox.isActive)}`}
+              className={`${CARD} ${zoneOutline(noBox.isActive)}`}
             >
-              <div className="flex h-10.5 items-center justify-center gap-2 border-b border-solid border-tone-red-9 bg-tone-red-97 text-[13.5px] font-semibold">
-                Отсутствуют без причины
-                <span className={`${COUNT_PILL} bg-surface font-normal`}>
+              <div className={CARD_HEAD}>
+                <h2 className="text-title-small">Отсутствуют без причины</h2>
+                <span
+                  className={`${COUNT} bg-error-container text-on-error-container`}
+                >
                   {lineup.absentNo.length}
                 </span>
               </div>
-              <div className="grid min-h-15 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-1.5 p-2">
+              <div className="grid min-h-15 grid-cols-[repeat(auto-fill,minmax(150px,1fr))] content-start gap-1 px-2 pb-2">
                 {lineup.absentNo.map((name) => renderChip(name, NO_REASON))}
                 {lineup.absentNo.length === 0 && (
                   <div className={`${EMPTY_SLOT} col-span-full`}>
@@ -489,10 +503,10 @@ export function SquadEditor({
             </div>
           </div>
 
-          <p className="max-w-245 text-[12.5px] leading-[1.55] text-muted">
+          <p className="max-w-245 text-body-small text-on-surface-variant">
             {HELP}
           </p>
-          <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[12.5px] text-ink-soft">
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-body-small text-on-surface-variant">
             {CLAN_RANKS.map(({ id, label, color }) => (
               <span key={id} className="inline-flex items-center gap-1.5">
                 <span
@@ -503,7 +517,7 @@ export function SquadEditor({
               </span>
             ))}
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full border border-dashed border-muted" />
+              <span className="size-2.5 rounded-full border border-dashed border-outline" />
               не в клане
             </span>
           </div>
@@ -511,11 +525,11 @@ export function SquadEditor({
       </div>
 
       {selection && !isMobile && (
-        <div className="fixed bottom-21 left-1/2 z-45 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-ink py-2 pr-2 pl-4 text-[13.5px] whitespace-nowrap text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] min-[760px]:bottom-6">
+        <Snackbar>
           <span>
             Выбран <b>{selection.name}</b> — кликните отряд или список
           </span>
-          <span className="flex gap-1.5">
+          <span className="-mr-2 flex flex-none gap-1">
             {selected && (
               <button
                 type="button"
@@ -533,7 +547,7 @@ export function SquadEditor({
               Отмена
             </button>
           </span>
-        </div>
+        </Snackbar>
       )}
 
       {selection && isMobile && (

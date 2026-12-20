@@ -65,27 +65,33 @@ export const STAGE_STYLES: Record<
 > = {
   in: {
     label: "Был",
-    solid: "oklch(0.66 0.14 150)",
-    soft: "var(--tone-green-95)",
-    text: "var(--tone-green-42)",
+    solid: "var(--md-sys-color-success)",
+    soft: "var(--md-sys-color-success-container)",
+    text: "var(--md-sys-color-on-success-container)",
   },
   left: {
     label: "Вышел",
-    solid: "oklch(0.74 0.15 55)",
-    soft: "var(--tone-amber-95)",
-    text: "var(--tone-orange-5)",
+    solid: "var(--md-sys-color-warning)",
+    soft: "var(--md-sys-color-warning-container)",
+    text: "var(--md-sys-color-on-warning-container)",
   },
   off: {
     label: "Не был",
-    solid: "var(--edge-213)",
-    soft: "var(--wash)",
-    text: "var(--ink-soft)",
+    solid: "var(--md-sys-color-outline-variant)",
+    soft: "var(--md-sys-color-surface-container-highest)",
+    text: "var(--md-sys-color-on-surface-variant)",
   },
 };
 
 export const ABSENCE_MARK_STYLES = {
-  reason: { soft: "var(--tone-yellow-96)", text: "var(--tone-amber-5)" },
-  no: { soft: "var(--tone-red-955)", text: "var(--tone-red-52)" },
+  reason: {
+    soft: "var(--md-sys-color-warning-container)",
+    text: "var(--md-sys-color-on-warning-container)",
+  },
+  no: {
+    soft: "var(--md-sys-color-error-container)",
+    text: "var(--md-sys-color-on-error-container)",
+  },
 };
 
 export const WEEKDAYS_SHORT = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];

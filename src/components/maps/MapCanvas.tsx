@@ -276,7 +276,7 @@ function Marker({
         fontSize={r * 1.25}
         fontWeight={700}
         fill="#17191e"
-        className="pointer-events-none font-golos"
+        className="pointer-events-none font-sans"
       >
         !
       </text>
@@ -553,7 +553,7 @@ export function MapCanvas({
           strokeWidth={4 * scale}
           strokeLinejoin="round"
           opacity={opacity}
-          className="font-golos select-none"
+          className="font-sans select-none"
           {...events}
           style={{ ...events.style, paintOrder: "stroke" }}
         >
@@ -636,7 +636,7 @@ export function MapCanvas({
           fontSize={(player.isSquad ? 13 : 11) * scale}
           fontWeight={700}
           fill="#fff"
-          className="pointer-events-none font-jetbrains-mono"
+          className="pointer-events-none font-mono"
         >
           {player.number}
         </text>
@@ -651,7 +651,7 @@ export function MapCanvas({
             stroke="rgba(10,12,16,.82)"
             strokeWidth={3 * scale}
             strokeLinejoin="round"
-            className="pointer-events-none font-golos"
+            className="pointer-events-none font-sans"
             style={{ paintOrder: "stroke" }}
           >
             {player.label ?? player.name}
@@ -668,7 +668,7 @@ export function MapCanvas({
         if (canDraw) event.preventDefault();
       }}
       onDrop={handleDrop}
-      className="relative overflow-hidden rounded-sm bg-[#17191e] shadow-[0_1px_3px_rgba(23,25,30,0.25)]"
+      className="relative overflow-hidden rounded-xs bg-[#17191e]"
       style={{ aspectRatio: `${map.w} / ${map.h}` }}
     >
       <Image
@@ -729,7 +729,7 @@ export function MapCanvas({
             }
           }}
           onBlur={finishText}
-          className="absolute z-4 h-8 w-47.5 -translate-x-1/2 -translate-y-1/2 rounded-md border-2 border-solid border-[oklch(0.88_0.19_125)] bg-[rgba(23,25,30,0.92)] px-2.5 text-sm font-semibold text-white outline-none"
+          className="absolute z-4 h-8 w-47.5 -translate-x-1/2 -translate-y-1/2 rounded-sm border-2 border-solid border-primary-fixed bg-black/85 px-2.5 text-body-medium text-white outline-none"
           style={{
             left: `${(textDraft.x / map.w) * 100}%`,
             top: `${(textDraft.y / map.h) * 100}%`,
@@ -737,7 +737,7 @@ export function MapCanvas({
         />
       )}
       {banner && (
-        <div className="pointer-events-none absolute bottom-3 left-1/2 z-3 max-w-[calc(100%-24px)] -translate-x-1/2 truncate rounded-md bg-[rgba(23,25,30,0.86)] px-3 py-1.75 text-[12.5px] text-white">
+        <div className="pointer-events-none absolute bottom-3 left-1/2 z-3 max-w-[calc(100%-24px)] -translate-x-1/2 truncate rounded-sm bg-black/85 px-3 py-2 text-body-small text-white">
           {banner}
         </div>
       )}

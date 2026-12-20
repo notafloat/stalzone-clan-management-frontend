@@ -16,20 +16,20 @@ export function RecentJoins({ members }: { members: MemberData[] }) {
         {rows.map(({ name, rank, joinTime }) => (
           <div
             key={name}
-            className="grid min-h-11 grid-cols-[92px_84px_minmax(0,1fr)] items-center gap-2.5 border-t border-solid border-line-soft px-4 py-2 text-sm"
+            className="grid min-h-11 grid-cols-[92px_84px_minmax(0,1fr)] items-center gap-2.5 border-t border-solid border-outline-variant/50 px-4 py-2 text-body-medium"
           >
-            <span className="font-jetbrains-mono text-[12px] text-muted">
+            <span className="font-mono text-body-small text-on-surface-variant">
               <LocalTime value={joinTime} format="dayMonthTime" />
             </span>
-            <span className="font-semibold text-tone-green-52">Вступил</span>
+            <span className="font-medium text-success">Вступил</span>
             <span className="min-w-0 truncate">
               <Link
                 href={playerPath(name)}
-                className="font-semibold text-ink no-underline hover:underline"
+                className="font-medium text-on-surface no-underline hover:underline"
               >
                 {name}
               </Link>{" "}
-              <span className="text-muted">
+              <span className="text-on-surface-variant">
                 сейчас {RANK_BY_ID[rank]?.label ?? rank}
               </span>
             </span>

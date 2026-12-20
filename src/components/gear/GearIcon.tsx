@@ -3,7 +3,7 @@ import { gearIconPath, rankColor, type GearItem } from "@/lib/gear/gear";
 
 /** Pale and lit from behind, because most pictures are nearly black and the colours very strong. */
 const rankGlow = (rank: string) =>
-  `radial-gradient(circle at 50% 45%, color-mix(in oklab, ${rankColor(rank)} 25%, var(--gear-light)), color-mix(in oklab, ${rankColor(rank)} 45%, var(--surface)))`;
+  `radial-gradient(circle at 50% 45%, color-mix(in oklab, ${rankColor(rank)} 25%, var(--gear-light)), color-mix(in oklab, ${rankColor(rank)} 45%, var(--md-sys-color-surface-container-low)))`;
 
 /**
  * On the colour of the item's rank, as in the game. Not optimised: the pictures are small
@@ -28,7 +28,7 @@ export function GearIcon({
         width: size,
         height: size,
       }}
-      className="flex-none rounded-[5px] object-contain p-0.5"
+      className="flex-none rounded-sm object-contain p-0.5"
     />
   );
 }

@@ -1,252 +1,350 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { saveMemberNote } from "@/app/members/actions";
 import { LocalTime } from "@/components/LocalTime";
 import { NoteField } from "@/components/NoteField";
+import { Icon } from "@/components/ui/Icon";
 import {
-  ABSENCE_STYLES,
-  absenceFlag,
-  playerPath,
-  RANK_BY_ID,
-} from "@/lib/members/members";
-import type { AbsenceRules } from "@/lib/settings/settings";
+  BACKPACK,
+  CONTENT_COPY,
+  EDIT_NOTE,
+  LABEL,
+  MORE_VERT,
+  PERSON,
+} from "@/components/ui/icons";
+import { Menu, MenuItem } from "@/components/ui/Menu";
+import { SortArrow } from "@/components/ui/SortArrow";
+import { ICON_BUTTON, TEXT_FIELD } from "@/components/ui/styles";
+import { playerPath, RANK_BY_ID } from "@/lib/members/members";
 import {
+  SORT_OPTIONS,
   toggleSort,
   type RosterRow,
   type SortKey,
   type SortState,
 } from "@/lib/members/roster-sort";
+import { DAY_FORMS, pluralRu } from "@/lib/plural";
+import type { AbsenceRules } from "@/lib/settings/settings";
 import { PlayerTags } from "./PlayerTags";
-import { TagButton } from "./TagButton";
-import { TagDialog } from "./TagDialog";
+import { RankAvatar, RankBadge } from "./RankBadge";
+import { ActivityStrip, Attendance, LastSeen } from "./roster-parts";
 
-const WIDE_ONLY = "hidden min-[1100px]:table-cell";
-const MONO_CELL =
-  "font-jetbrains-mono px-3.5 text-[12.5px] whitespace-nowrap text-ink-soft";
-const HEADER_TEXT =
-  "text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-ink-soft uppercase";
-
-type Column = {
-  key: SortKey;
-  label: string;
-  align?: "right";
-  className?: string;
+/**
+ * Each column shows once the table is wide enough for it. It's the table and not the window that
+ * counts, as a sheet may take some of the room. Below all of them it's a list of two-line items.
+ */
+const CELLS = {
+  name: "pr-2 pl-4",
+  rank: "hidden w-32 px-2 @min-[560px]:table-cell",
+  lastLogin: "hidden w-44 px-2 @min-[560px]:table-cell",
+  activity: "hidden w-34 px-2 @min-[690px]:table-cell",
+  attendance: "hidden w-30 px-2 @min-[770px]:table-cell",
+  daysInClan: "hidden w-26 px-2 @min-[880px]:table-cell",
+  note: "hidden w-[20%] px-2 @min-[1100px]:table-cell",
+  menu: "w-14 pr-2",
 };
 
-const COLUMNS: Column[] = [
-  { key: "pos", label: "#", className: "w-13" },
-  { key: "name", label: "Ник", className: "w-[22%]" },
-  { key: "rank", label: "Звание" },
-  { key: "joinTime", label: "В клане с", className: WIDE_ONLY },
-  { key: "daysInClan", label: "Дней в клане", align: "right" },
-  { key: "lastLogin", label: "Последний вход" },
-  { key: "daysSinceLastLogin", label: "Не заходил, дн.", align: "right" },
+const COLUMNS: { id: SortKey; label: string; title?: string }[] = [
+  { id: "name", label: "Игрок" },
+  { id: "rank", label: "Звание" },
+  { id: "lastLogin", label: "Последний вход" },
+  {
+    id: "activity",
+    label: "Активность",
+    title: "В какие из последних 14 дней игрок заходил",
+  },
+  {
+    id: "attendance",
+    label: "Явка на КВ",
+    title: "Доля этапов обязательных КВ за 30 дней, на которых игрок был",
+  },
+  { id: "daysInClan", label: "В клане" },
 ];
+
+const HEADER =
+  "sticky top-16 z-1 h-12 bg-surface-container text-left text-label-medium text-on-surface-variant";
+
+type Shared = {
+  me: string;
+  rules: AbsenceRules;
+  now: number;
+  /** Notes and tags, for officers and above. */
+  canEdit: boolean;
+  /** `isByKey` if it was the keyboard, and so the sheet should get the focus. */
+  onOpen: (name: string, isByKey: boolean) => void;
+  onEditTags: (name: string) => void;
+  onEditNote: (name: string) => void;
+  onCopyName: (name: string) => void;
+};
+
+/** Of a player's row, to scroll to it or to move the focus there. */
+export const rowId = (name: string) => `player-${name}`;
 
 export function MembersTable({
   rows,
-  emptyText,
+  openName,
   sort,
   onSortChange,
-  canEdit,
-  knownTags,
-  rules,
+  children,
+  ...shared
 }: {
   rows: RosterRow[];
-  emptyText: string;
+  /** Whose sheet is open. */
+  openName: string | null;
   sort: SortState;
   onSortChange: (sort: SortState) => void;
-  canEdit: boolean;
-  knownTags: string[];
-  rules: AbsenceRules;
-}) {
-  const [tagged, setTagged] = useState<RosterRow | null>(null);
-
+  /** In place of the rows if there are none. */
+  children: ReactNode;
+} & Shared) {
   return (
-    <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
-      <table className="w-full min-w-217.5 border-collapse text-left text-sm min-[1100px]:min-w-255">
-        <thead className="border-b border-solid border-line bg-head">
+    <section
+      aria-label="Игроки"
+      className="@container min-w-0 flex-1 overflow-clip rounded-md bg-surface-container-low"
+    >
+      <div className="flex h-14 items-center justify-between gap-3 bg-surface-container pr-2 pl-4 @min-[560px]:hidden">
+        <span className="text-label-large whitespace-nowrap text-on-surface-variant">
+          <span className="font-mono">{rows.length}</span>{" "}
+          {pluralRu(rows.length, ["игрок", "игрока", "игроков"])}
+        </span>
+        <SortSelect sort={sort} onChange={onSortChange} />
+      </div>
+      <table className="w-full table-fixed border-collapse text-left text-body-medium">
+        <thead className="hidden @min-[560px]:table-header-group">
           <tr>
             {COLUMNS.map((column) => (
               <ColumnHeader
-                key={column.key}
-                column={column}
-                sortDir={sort.key === column.key ? sort.dir : undefined}
-                onSort={() => onSortChange(toggleSort(sort, column.key))}
+                key={column.id}
+                {...column}
+                sort={sort}
+                onSort={() => onSortChange(toggleSort(sort, column.id))}
               />
             ))}
-            {canEdit && (
-              <th scope="col" className={`${HEADER_TEXT} w-[20%] px-4`}>
+            {shared.canEdit && (
+              <th scope="col" className={`${HEADER} ${CELLS.note}`}>
                 Заметка
               </th>
             )}
+            <th scope="col" className={`${HEADER} ${CELLS.menu}`}>
+              <span className="sr-only">Действия</span>
+            </th>
           </tr>
         </thead>
-
         <tbody>
-          {rows.length === 0 && (
-            <tr>
-              <td
-                colSpan={COLUMNS.length + 1}
-                className="p-10 text-center text-sm text-muted"
-              >
-                {emptyText}
-              </td>
-            </tr>
-          )}
-
           {rows.map((row) => (
             <MemberRow
               key={row.name}
               row={row}
-              canEdit={canEdit}
-              onEditTags={() => setTagged(row)}
-              rules={rules}
+              isOpen={row.name === openName}
+              {...shared}
             />
           ))}
         </tbody>
       </table>
-      {tagged && (
-        <TagDialog
-          name={tagged.name}
-          tags={tagged.tags}
-          known={knownTags}
-          onClose={() => setTagged(null)}
-        />
-      )}
-    </div>
+      {rows.length === 0 && children}
+    </section>
   );
 }
 
 function ColumnHeader({
-  column,
-  sortDir,
+  id,
+  label,
+  title,
+  sort,
   onSort,
 }: {
-  column: Column;
-  sortDir?: SortState["dir"];
+  id: SortKey;
+  label: string;
+  title?: string;
+  sort: SortState;
   onSort: () => void;
 }) {
-  const ariaSort = sortDir && (sortDir === "asc" ? "ascending" : "descending");
-
+  const isSorted = sort.key === id;
+  const isAscending = sort.dir === "asc";
   return (
     <th
       scope="col"
-      aria-sort={ariaSort}
-      className={`${column.align === "right" ? "text-right" : ""} ${column.className ?? ""}`}
+      aria-sort={
+        isSorted ? (isAscending ? "ascending" : "descending") : undefined
+      }
+      className={`${HEADER} ${CELLS[id]}`}
     >
       <button
         type="button"
+        title={title}
         onClick={onSort}
-        className={`${HEADER_TEXT} inline-flex h-10 cursor-pointer items-center gap-1 border-0 bg-transparent px-3.5`}
+        className="-mx-2 inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent state-layer px-2 whitespace-nowrap"
       >
-        {column.label}
-        {sortDir && (
-          <span aria-hidden className="text-ink">
-            {sortDir === "desc" ? "↓" : "↑"}
-          </span>
-        )}
+        {label}
+        {isSorted && <SortArrow isAscending={isAscending} />}
       </button>
     </th>
   );
 }
 
+/** For the list, which has no columns to sort by. */
+function SortSelect({
+  sort,
+  onChange,
+}: {
+  sort: SortState;
+  onChange: (sort: SortState) => void;
+}) {
+  const index = SORT_OPTIONS.findIndex(
+    (option) => option.sort.key === sort.key && option.sort.dir === sort.dir,
+  );
+  return (
+    <select
+      aria-label="Сортировка"
+      value={index}
+      onChange={(event) =>
+        onChange(SORT_OPTIONS[Number(event.target.value)].sort)
+      }
+      className={`${TEXT_FIELD} h-10 min-w-0 px-2`}
+    >
+      {/* The columns sort in some ways that aren't offered here. */}
+      {index === -1 && <option value={-1}>По столбцу</option>}
+      {SORT_OPTIONS.map(({ label }, i) => (
+        <option key={label} value={i}>
+          {label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const stopPropagation = (event: MouseEvent) => event.stopPropagation();
+
 function MemberRow({
   row,
-  canEdit,
-  onEditTags,
+  isOpen,
+  me,
   rules,
-}: {
-  row: RosterRow;
-  canEdit: boolean;
-  onEditTags: () => void;
-  rules: AbsenceRules;
-}) {
-  const router = useRouter();
-  const rank = RANK_BY_ID[row.rank];
-  const flag = absenceFlag(row, rules);
-  const href = playerPath(row.name);
-  const days = row.daysSinceLastLogin;
-
+  now,
+  canEdit,
+  onOpen,
+  onEditTags,
+  onEditNote,
+  onCopyName,
+}: { row: RosterRow; isOpen: boolean } & Shared) {
+  const { name, rank } = row;
+  const href = playerPath(name);
+  const lastSeen = <LastSeen member={row} rules={rules} now={now} />;
   return (
     <tr
-      onClick={() => router.push(href)}
-      className="group h-10.5 cursor-pointer border-t border-solid border-line-soft hover:bg-alt-250"
+      id={rowId(name)}
+      data-player={name}
+      onClick={(event) => onOpen(name, event.detail === 0)}
+      className={`cursor-pointer scroll-mt-28 scroll-mb-20 border-t border-solid border-outline-variant/50 state-layer ${
+        isOpen
+          ? "bg-secondary-container text-on-secondary-container"
+          : name === me
+            ? "bg-mine"
+            : ""
+      }`}
     >
-      <td className="px-3.5 font-jetbrains-mono text-[12px] text-dim-179">
-        {row.pos}
-      </td>
-
-      <td className="max-w-0 px-3.5 py-1">
-        <div className="flex items-center gap-1.5">
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <Link
-              href={href}
-              onClick={(event) => event.stopPropagation()}
-              className="max-w-full truncate font-semibold text-ink no-underline"
-            >
-              {row.name}
-            </Link>
-            <PlayerTags tags={row.tags} />
+      <th
+        scope="row"
+        className={`py-3 font-normal @min-[560px]:h-12 @min-[560px]:py-1 ${CELLS.name}`}
+      >
+        <div className="flex items-center gap-4">
+          <span className="@min-[560px]:hidden">
+            <RankAvatar rank={rank} />
           </span>
-          {canEdit && (
-            <TagButton name={row.name} isInTable onClick={onEditTags} />
-          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <Link
+                href={href}
+                prefetch={false}
+                aria-current={isOpen ? "true" : undefined}
+                onClick={(event) => {
+                  // The row opens the sheet. With a key held it's a link like any other.
+                  const { altKey, ctrlKey, metaKey, shiftKey } = event;
+                  if (altKey || ctrlKey || metaKey || shiftKey) {
+                    event.stopPropagation();
+                  } else {
+                    event.preventDefault();
+                  }
+                }}
+                className={`max-w-full truncate text-body-large no-underline @min-[560px]:text-body-medium ${name === me ? "font-bold" : "font-medium"}`}
+              >
+                {name}
+              </Link>
+              <PlayerTags tags={row.tags} />
+            </div>
+            <div className="flex items-center gap-1.5 text-on-surface-variant @min-[560px]:hidden">
+              {lastSeen}
+              <span className="truncate">
+                · {RANK_BY_ID[rank]?.label ?? rank}
+              </span>
+            </div>
+          </div>
+        </div>
+      </th>
+      <td className={CELLS.rank}>
+        <RankBadge rank={rank} />
+      </td>
+      <td className={CELLS.lastLogin}>
+        {lastSeen}
+        {/* Level with the text, past the sign of the status. */}
+        <div className={`${MONO_DATE} pl-5.5`}>
+          <LocalTime value={row.lastLogin} format="dateTime" />
         </div>
       </td>
-
-      <td className="px-3.5">
-        <span
-          className={`inline-flex h-5.5 items-center gap-1.5 rounded-[11px] pr-2.25 pl-1.75 text-[12.5px] font-medium whitespace-nowrap ${rank?.badge ?? "bg-wash text-ink-soft"}`}
-        >
-          <span
-            className="size-1.5 rounded-full"
-            style={{ backgroundColor: rank?.color ?? "var(--muted)" }}
-          />
-          {rank?.label ?? row.rank}
-        </span>
+      <td className={CELLS.activity}>
+        {row.activity && <ActivityStrip statuses={row.activity} />}
       </td>
-
-      <td className={`${MONO_CELL} ${WIDE_ONLY}`}>
-        <LocalTime value={row.joinTime} format="date" />
+      <td className={CELLS.attendance}>
+        <Attendance wars={row.wars} />
       </td>
-
-      <td className="px-3.5 text-right font-jetbrains-mono text-[12.5px]">
-        {row.daysInClan}
+      <td className={CELLS.daysInClan}>
+        <span className="font-mono">{row.daysInClan}</span>{" "}
+        {pluralRu(row.daysInClan, DAY_FORMS)}
+        <div className={MONO_DATE}>
+          <LocalTime value={row.joinTime} format="date" />
+        </div>
       </td>
-
-      <td className={MONO_CELL}>
-        <LocalTime value={row.lastLogin} format="dateTime" />
-      </td>
-
-      <td className="px-3.5 text-right">
-        <span
-          title={flag ? ABSENCE_STYLES[flag].label : undefined}
-          className={`inline-block min-w-7.5 rounded-sm px-1.75 py-0.5 text-center font-jetbrains-mono text-[12.5px] ${
-            flag
-              ? `font-semibold ${ABSENCE_STYLES[flag].className}`
-              : days
-                ? "text-ink-soft"
-                : "text-dim-179"
-          }`}
-        >
-          {days ?? "—"}
-        </span>
-      </td>
-
       {canEdit && (
-        <td className="px-2" onClick={(event) => event.stopPropagation()}>
+        <td className={CELLS.note} onClick={stopPropagation}>
           <NoteField
+            key={row.note}
             initialValue={row.note ?? ""}
-            label={`Заметка: ${row.name}`}
+            label={`Заметка: ${name}`}
             updatedBy={row.noteUpdatedBy}
-            onSave={(value) => saveMemberNote(row.name, value)}
+            onSave={(value) => saveMemberNote(name, value)}
           />
         </td>
       )}
+      <td className={CELLS.menu} onClick={stopPropagation}>
+        <Menu
+          label={`Действия: ${name}`}
+          button={<Icon path={MORE_VERT} />}
+          buttonClassName={`${ICON_BUTTON} size-10`}
+        >
+          <MenuItem icon={PERSON} href={href}>
+            Профиль
+          </MenuItem>
+          <MenuItem icon={BACKPACK} href={`${href}#gear`}>
+            Снаряжение
+          </MenuItem>
+          {canEdit && (
+            <>
+              <MenuItem icon={LABEL} onClick={() => onEditTags(name)}>
+                Пометки
+              </MenuItem>
+              <MenuItem icon={EDIT_NOTE} onClick={() => onEditNote(name)}>
+                Заметка
+              </MenuItem>
+            </>
+          )}
+          <MenuItem icon={CONTENT_COPY} onClick={() => onCopyName(name)}>
+            Скопировать ник
+          </MenuItem>
+        </Menu>
+      </td>
     </tr>
   );
 }
+
+const MONO_DATE = "font-mono text-body-small text-on-surface-variant";

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
 import { MapsView } from "@/components/maps/MapsView";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
@@ -19,16 +19,15 @@ export default function MapsPage({
   searchParams: MapsSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
+    <SiteShell width="max-w-none" isWorkspace>
       <Suspense
         fallback={
-          <div className="m-6 h-96 animate-pulse rounded-md border border-solid border-line bg-surface" />
+          <div className="h-96 animate-pulse rounded-md bg-surface-container-low" />
         }
       >
         <Maps searchParams={searchParams} />
       </Suspense>
-    </div>
+    </SiteShell>
   );
 }
 
@@ -36,13 +35,7 @@ async function Maps({ searchParams }: { searchParams: MapsSearchParams }) {
   await connection();
   const { clan } = await getCurrentMembership(MAPS_PATH);
   const unavailable = (message: string) => (
-    <main className="mx-auto flex max-w-330 flex-col gap-4 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-      <UnavailablePage
-        eyebrow="Карты"
-        title="Планы на картах"
-        message={message}
-      />
-    </main>
+    <UnavailablePage title="Планы на картах" message={message} />
   );
 
   const db = getDb();

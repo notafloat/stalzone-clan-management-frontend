@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SortArrow } from "@/components/ui/SortArrow";
 import {
   formatPrice,
   levelOf,
@@ -21,8 +22,8 @@ const COLUMNS: { key: SortKey; label: string }[] = [
 ];
 
 const HEADER_CELL =
-  "h-9 px-3 text-left text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-ink-soft uppercase";
-const CELL = "h-9 px-3 font-jetbrains-mono text-[13px] whitespace-nowrap";
+  "h-12 px-4 text-left text-label-medium whitespace-nowrap text-on-surface-variant";
+const CELL = "h-10 px-4 font-mono text-body-medium whitespace-nowrap";
 
 /** Lots without the value, such as those that can't be bought out, go last whichever way. */
 function sortValue(lot: AuctionLot, key: SortKey, now: number) {
@@ -83,8 +84,8 @@ export function AuctionLots({
   return (
     <div className="max-h-120 overflow-auto">
       <table className="w-full border-collapse">
-        <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-solid border-line">
+        <thead className="sticky top-0 bg-surface-container">
+          <tr>
             {isArtefact && <th className={HEADER_CELL}>Редкость</th>}
             {(isArtefact ? [LEVEL_COLUMN, ...COLUMNS] : COLUMNS).map(
               ({ key, label }) => (
@@ -102,12 +103,12 @@ export function AuctionLots({
                   <button
                     type="button"
                     onClick={() => sortBy(key)}
-                    className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] text-[inherit] uppercase"
+                    className="inline-flex h-8 cursor-pointer items-center gap-1 border-0 bg-transparent p-0"
                   >
                     {label}
-                    <span aria-hidden className="ml-1 text-muted">
-                      {sort.key === key ? (sort.isAscending ? "↑" : "↓") : ""}
-                    </span>
+                    {sort.key === key && (
+                      <SortArrow isAscending={sort.isAscending} />
+                    )}
                   </button>
                 </th>
               ),
@@ -118,10 +119,10 @@ export function AuctionLots({
           {sorted.map((lot, i) => (
             <tr
               key={i}
-              className="border-b border-solid border-line last:border-b-0"
+              className="border-b border-solid border-outline-variant/50 last:border-b-0"
             >
               {isArtefact && (
-                <td className="h-9 px-3 text-[13px] whitespace-nowrap">
+                <td className="h-10 px-4 text-body-medium whitespace-nowrap">
                   {lot.quality !== null && (
                     <span className="flex items-center gap-2">
                       <span
@@ -137,26 +138,28 @@ export function AuctionLots({
               )}
               {isArtefact && (
                 <td
-                  className={`${CELL} ${lot.level ? "text-ink" : "text-muted"}`}
+                  className={`${CELL} ${lot.level ? "text-on-surface" : "text-outline"}`}
                 >
                   +{levelOf(lot)}
                 </td>
               )}
-              <td className={`${CELL} font-semibold text-ink`}>
+              <td className={`${CELL} font-medium text-on-surface`}>
                 {lot.buyoutPrice === null
                   ? "—"
                   : formatPrice(lot.buyoutPrice / lot.amount)}
               </td>
-              <td className={`${CELL} text-ink-soft`}>
+              <td className={`${CELL} text-on-surface-variant`}>
                 {lot.buyoutPrice === null
                   ? "нет"
                   : formatPrice(lot.buyoutPrice)}
               </td>
-              <td className={`${CELL} text-ink-soft`}>
+              <td className={`${CELL} text-on-surface-variant`}>
                 {lot.bid === null ? "нет" : formatPrice(lot.bid)}
               </td>
-              <td className={`${CELL} text-ink-soft`}>{lot.amount}</td>
-              <td className={`${CELL} text-muted`}>
+              <td className={`${CELL} text-on-surface-variant`}>
+                {lot.amount}
+              </td>
+              <td className={`${CELL} text-on-surface-variant`}>
                 {timeLeft(lot.endTime, now)}
               </td>
             </tr>

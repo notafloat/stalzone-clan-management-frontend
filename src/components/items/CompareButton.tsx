@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
+import { ADD, CHECK, COMPARE_ARROWS } from "@/components/ui/icons";
+import { button, ICON_BUTTON } from "@/components/ui/styles";
 import type { AuctionItem } from "@/lib/auction/auction";
 import { compareHref, isComparable, MAX_COMPARED } from "@/lib/gear/compare";
 import { toggleCompared, useCompareList } from "@/lib/gear/use-compare-list";
-import { HEADER_LINK } from "./ItemHeader";
 
 function useCompared(item: AuctionItem) {
   const list = useCompareList();
@@ -34,16 +36,18 @@ export function CompareButton({ item }: { item: AuctionItem }) {
         disabled={isFull}
         aria-pressed={isAdded}
         title={hint}
-        className={`${HEADER_LINK} cursor-pointer disabled:cursor-default disabled:opacity-50`}
+        className={button(isAdded ? "tonal" : "outlined", "small")}
       >
-        {isAdded ? "✓ В сравнении" : "Добавить в сравнение"}
+        <Icon path={isAdded ? CHECK : ADD} size={18} />
+        {isAdded ? "В сравнении" : "Добавить в сравнение"}
       </button>
       {list.length > 1 && (
         <Link
           href={compareHref(list.map(({ id }) => id))}
           prefetch={false}
-          className={HEADER_LINK}
+          className={button("filled", "small")}
         >
+          <Icon path={COMPARE_ARROWS} size={18} />
           Сравнить {list.length}
         </Link>
       )}
@@ -63,9 +67,9 @@ export function CompareToggle({ item }: { item: AuctionItem }) {
       aria-pressed={isAdded}
       aria-label={`${label}: ${item.name}`}
       title={hint ?? label}
-      className={`flex w-10 flex-none cursor-pointer items-center justify-center border-0 border-l border-solid border-line bg-transparent text-[16px] hover:bg-hover disabled:cursor-default disabled:opacity-40 ${isAdded ? "font-bold text-ink" : "text-muted"}`}
+      className={`${ICON_BUTTON} mr-2 size-10 self-center aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container`}
     >
-      {isAdded ? "✓" : "+"}
+      <Icon path={isAdded ? CHECK : ADD} size={20} />
     </button>
   );
 }

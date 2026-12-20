@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { ARROW_BACK, CHEVRON_LEFT, CHEVRON_RIGHT } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
+import { button, ICON_BUTTON, TEXT_FIELD } from "@/components/ui/styles";
 import {
   ABSENCE_MARK_STYLES,
   cycleStage,
@@ -47,7 +52,7 @@ function BattleLine({ battle }: { battle?: PlayerBattle }) {
     <div
       data-battle
       title={title}
-      className="mt-0.5 font-jetbrains-mono text-[11.5px] font-normal text-muted"
+      className="mt-0.5 font-mono text-body-small text-on-surface-variant"
     >
       У/С/П {total.kills}/{total.deaths}/{total.assists} · счёт {total.score}
     </div>
@@ -65,10 +70,7 @@ const WEEKDAYS = [
 ];
 const STAGES = [0, 1, 2];
 const GRID = "grid-cols-[minmax(180px,1fr)_repeat(3,96px)_minmax(220px,1fr)]";
-const TOOL_BUTTON =
-  "h-8 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13px] font-medium hover:bg-hover disabled:cursor-default disabled:opacity-45";
-const FIELD =
-  "w-full rounded-md border border-solid border-edge-217 bg-surface outline-none focus:border-ink";
+const TOOL_BUTTON = button("outlined", "small");
 
 const STATUS_FILTERS = [
   { id: "all", label: "Все" },
@@ -106,8 +108,11 @@ function matchesStatus(mark: KvMark, status: StatusFilter) {
   }
 }
 
-const FILTER_FIELD =
-  "h-8 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink";
+const FILTER_FIELD = `${TEXT_FIELD} h-10 px-3`;
+
+/** A mark that a press changes; without the right to mark it is only a label. */
+const STATE_BUTTON =
+  "cursor-pointer state-layer text-label-large disabled:cursor-default";
 
 type RowProps = {
   player: KvPlayer;
@@ -120,9 +125,10 @@ type RowProps = {
   onChange: (mark: KvMark) => void;
 };
 
+/** The focused row is the one whose mark was chosen in the table of all wars. */
 function rowBackground(isFocused: boolean, isMe: boolean) {
-  if (isFocused) return "var(--tone-lime-965)";
-  return isMe ? "var(--tone-lime-975)" : "var(--surface)";
+  if (isFocused) return "bg-secondary-container/60";
+  return isMe ? "bg-mine" : "bg-surface-container-low";
 }
 
 function StageButton({
@@ -145,24 +151,18 @@ function StageButton({
       type="button"
       disabled={!canEdit}
       data-stage={stage}
+      aria-label={`Этап ${stage + 1}: ${style?.label ?? "без отметки"}`}
       onClick={() => onChange(cycleStage(mark, stage))}
-      className={`flex flex-col items-center justify-center gap-0.5 rounded-md border p-0 font-semibold ${
-        isLarge ? "h-12.5 text-[14.5px]" : "h-8 w-21 text-[13px]"
-      } ${canEdit ? "cursor-pointer" : "cursor-default"} ${
+      className={`${STATE_BUTTON} flex flex-col items-center justify-center border p-0 ${
+        isLarge ? "h-13 rounded-md" : "h-8 w-21 rounded-full"
+      } ${
         value
           ? "border-solid border-transparent"
-          : "border-dashed border-edge-213"
+          : "border-dashed border-outline bg-transparent text-on-surface-variant"
       }`}
-      style={{
-        backgroundColor: style?.soft ?? "var(--surface)",
-        color: style?.text ?? "var(--dim-163)",
-      }}
+      style={{ backgroundColor: style?.soft, color: style?.text }}
     >
-      {isLarge && (
-        <span className="text-[10.5px] tracking-[0.08em] uppercase opacity-75">
-          Этап {stage + 1}
-        </span>
-      )}
+      {isLarge && <span className="text-label-small">Этап {stage + 1}</span>}
       <span>{style?.label ?? "—"}</span>
     </button>
   );
@@ -187,9 +187,9 @@ function AbsentButton({
       disabled={!canEdit}
       title={canEdit ? "Нажмите, чтобы снять отметку" : undefined}
       onClick={() => onChange(toggleAbsent(mark))}
-      className={`w-full rounded-md border-0 font-semibold ${
-        isLarge ? "h-12 text-[14.5px]" : "h-8 text-[13px]"
-      } ${canEdit ? "cursor-pointer" : "cursor-default"}`}
+      className={`${STATE_BUTTON} w-full border-0 ${
+        isLarge ? "h-13 rounded-md" : "h-8 rounded-full"
+      }`}
       style={{ backgroundColor: style.soft, color: style.text }}
     >
       Не пришёл · {kind === "reason" ? "по причине" : "без причины"}
@@ -216,7 +216,7 @@ function RowExtras({
 
   if (!canEdit) {
     return text ? (
-      <span className="text-[13px] text-ink-soft">{text}</span>
+      <span className="text-body-medium text-on-surface-variant">{text}</span>
     ) : null;
   }
   if (isAbsent || hasLeft) {
@@ -235,7 +235,7 @@ function RowExtras({
               : withWhy(mark, event.target.value),
           )
         }
-        className={`${FIELD} ${isLarge ? "h-11 px-3 text-[15px]" : "h-8 px-2.5 text-[13px]"}`}
+        className={`${TEXT_FIELD} w-full ${isLarge ? "h-11 px-3 max-expanded:text-body-large" : "h-8 px-2.5"}`}
       />
     );
   }
@@ -243,7 +243,7 @@ function RowExtras({
     <button
       type="button"
       onClick={() => onChange(toggleAbsent(mark))}
-      className="h-7.5 cursor-pointer rounded-[5px] border-0 bg-transparent px-2 text-[13px] text-muted hover:bg-hover hover:text-ink"
+      className={button("text", "small")}
     >
       Не пришёл
     </button>
@@ -264,18 +264,17 @@ function DesktopRow({
     <div
       id={`kv-${player.uuid}`}
       data-player={player.name}
-      className={`grid min-h-11.5 items-center border-t border-solid border-line-240 ${GRID}`}
-      style={{ backgroundColor: rowBackground(isFocused, isMe) }}
+      className={`grid min-h-12 items-center border-t border-solid border-outline-variant/50 ${GRID} ${rowBackground(isFocused, isMe)}`}
     >
       <div className="min-w-0 truncate px-4">
         <Link
           href={playerPath(player.name)}
-          className={`text-sm text-ink no-underline ${isMe ? "font-bold" : "font-semibold"}`}
+          className={`text-body-medium text-on-surface no-underline hover:underline ${isMe ? "font-bold" : "font-medium"}`}
         >
           {player.name}
         </Link>
         {squad !== undefined && (
-          <span className="ml-2 text-[12px] text-muted">
+          <span className="ml-2 text-body-small text-on-surface-variant">
             {squad || "не в составе"}
           </span>
         )}
@@ -323,17 +322,16 @@ function MobileRow({
     <div
       id={`kv-${player.uuid}`}
       data-player={player.name}
-      className="flex flex-col gap-2 rounded-lg border border-solid border-line p-3"
-      style={{ backgroundColor: rowBackground(isFocused, isMe) }}
+      className={`flex flex-col gap-2 rounded-md p-3 ${rowBackground(isFocused, isMe)}`}
     >
       <span className="flex min-w-0 items-baseline gap-2">
         <span
-          className={`min-w-0 truncate text-[15px] ${isMe ? "font-bold" : "font-semibold"}`}
+          className={`min-w-0 truncate text-body-large ${isMe ? "font-bold" : "font-medium"}`}
         >
           {player.name}
         </span>
         {squad !== undefined && (
-          <span className="flex-none text-[12px] text-muted">
+          <span className="flex-none text-body-small text-on-surface-variant">
             {squad || "не в составе"}
           </span>
         )}
@@ -537,59 +535,56 @@ export function KvWarDetail({
     );
   }
 
-  const navButton =
-    "h-8 w-8.5 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface p-0 text-sm text-ink-soft hover:bg-hover disabled:cursor-default disabled:opacity-35";
-
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-solid border-line pb-4">
-        <div className="min-w-0">
+      <PageHeader
+        title={`КВ · ${WEEKDAYS[weekdayOf(date)]}, ${shortDate(date)}`}
+        supporting={subtitle}
+      >
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={onBack}
-            className="h-6 cursor-pointer border-0 bg-transparent p-0 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase hover:text-ink"
+            className={button("text", "small")}
           >
-            ← Активность на КВ
+            <Icon path={ARROW_BACK} size={18} />
+            Активность
           </button>
-          <h1 className="mt-1 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            КВ · {WEEKDAYS[weekdayOf(date)]}, {shortDate(date)}
-          </h1>
-          <div className="mt-1.5 text-[13.5px] text-ink-soft">{subtitle}</div>
-        </div>
-        <div className="flex items-center gap-1.5">
           <button
             type="button"
-            title="Предыдущая"
+            title="Предыдущая КВ"
+            aria-label="Предыдущая КВ"
             disabled={!previous}
             onClick={() => previous && onNavigate(previous)}
-            className={navButton}
+            className={`${ICON_BUTTON} size-10`}
           >
-            ←
+            <Icon path={CHEVRON_LEFT} />
           </button>
           <button
             type="button"
-            title="Следующая"
+            title="Следующая КВ"
+            aria-label="Следующая КВ"
             disabled={!next}
             onClick={() => next && onNavigate(next)}
-            className={navButton}
+            className={`${ICON_BUTTON} size-10`}
           >
-            →
+            <Icon path={CHEVRON_RIGHT} />
           </button>
           {canEdit && !isConfirmed && (
             <button
               type="button"
               disabled={isBusy}
               onClick={onConfirm}
-              className="h-8 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13px] font-semibold text-on-ink hover:bg-ink-strong disabled:opacity-50"
+              className={`${button("filled")} ml-1`}
             >
               Подтвердить явку
             </button>
           )}
         </div>
-      </div>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[13px] leading-[1.45] text-muted">{hint}</span>
+        <span className="text-body-medium text-on-surface-variant">{hint}</span>
         <div className="flex-1" />
         {canEdit && (
           <>
@@ -612,7 +607,7 @@ export function KvWarDetail({
               type="button"
               disabled={isBusy}
               onClick={onDelete}
-              className={`${TOOL_BUTTON} text-tone-red-55`}
+              className={button("danger", "small")}
             >
               Удалить КВ
             </button>
@@ -621,13 +616,11 @@ export function KvWarDetail({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="search"
+        <SearchField
+          label="Поиск по нику"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Поиск по нику"
-          aria-label="Поиск по нику"
-          className={`${FILTER_FIELD} w-50 max-w-full px-2.5`}
+          onChange={setSearch}
+          className="medium:max-w-60"
         />
         <select
           value={status}
@@ -654,14 +647,14 @@ export function KvWarDetail({
           ))}
         </select>
         {isFiltered && (
-          <span className="text-[12.5px] text-muted">
+          <span className="text-body-medium text-on-surface-variant">
             показано {visible.length} из {inWar.length}
           </span>
         )}
       </div>
 
       {visible.length === 0 && (
-        <div className="rounded-md border border-solid border-line bg-surface p-8 text-center text-sm text-muted">
+        <div className="rounded-md bg-surface-container-low p-8 text-center text-body-medium text-on-surface-variant">
           Никого не нашли
         </div>
       )}
@@ -672,8 +665,8 @@ export function KvWarDetail({
           return (
             <div key={key} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2.5 px-0.5 pt-1">
-                <span className="text-[15px] font-semibold">{label}</span>
-                <span className="text-[12px] text-muted">
+                <span className="text-title-medium">{label}</span>
+                <span className="text-body-small text-on-surface-variant">
                   пришли {groupCame} из {group.length}
                 </span>
               </div>
@@ -694,10 +687,10 @@ export function KvWarDetail({
           );
         })
       ) : (
-        <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
+        <div className="overflow-x-auto rounded-md bg-surface-container-low">
           <div className="min-w-190">
             <div
-              className={`grid h-10 items-center border-b border-solid border-line bg-head text-[11px] font-semibold tracking-[0.1em] text-ink-soft uppercase ${GRID}`}
+              className={`grid h-12 items-center bg-surface-container text-label-medium text-on-surface-variant ${GRID}`}
             >
               <span className="px-4">Игрок</span>
               {STAGES.map((stage) => (
@@ -708,7 +701,7 @@ export function KvWarDetail({
                   Этап {stage + 1}
                   <span
                     title="Были на этапе"
-                    className="font-jetbrains-mono text-[11.5px] tracking-normal text-muted"
+                    className="font-mono text-on-surface"
                   >
                     {wasAtStage[stage]}
                   </span>
@@ -720,9 +713,9 @@ export function KvWarDetail({
               const groupCame = cameIn(group);
               return (
                 <div key={key}>
-                  <div className="-mt-px flex h-9 items-center justify-between gap-3 border-t border-solid border-line-227 bg-alt-250 px-4">
-                    <span className="text-[13.5px] font-semibold">{label}</span>
-                    <span className="text-[12px] text-muted">
+                  <div className="flex h-10 items-center justify-between gap-3 border-t border-solid border-outline-variant/50 bg-surface-container px-4">
+                    <span className="text-title-small">{label}</span>
+                    <span className="text-body-small text-on-surface-variant">
                       пришли {groupCame} из {group.length}
                     </span>
                   </div>

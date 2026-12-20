@@ -6,6 +6,10 @@ import { Panel } from "@/components/clan/Panel";
 import { DamageChart } from "@/components/gear/DamageChart";
 import { GearIcon } from "@/components/gear/GearIcon";
 import { useItemStatsOf } from "@/components/gear/use-item-stats";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { CLOSE } from "@/components/ui/icons";
+import { ICON_BUTTON, TEXT_FIELD } from "@/components/ui/styles";
 import { isArtefact, QUALITIES, type AuctionItem } from "@/lib/auction/auction";
 import { classLabel } from "@/lib/auction/groups";
 import { qualityRange, rowAtQuality } from "@/lib/gear/artefact-quality";
@@ -166,21 +170,27 @@ export function ItemComparison({
           />
         )}
         {items.length > 1 && (
-          <Checkbox isChecked={onlyDifferent} onChange={setOnlyDifferent}>
+          <FilterChip
+            isSelected={onlyDifferent}
+            onClick={() => setOnlyDifferent(!onlyDifferent)}
+          >
             Только различия
-          </Checkbox>
+          </FilterChip>
         )}
         {hasDetails && (
-          <Checkbox isChecked={withDetails} onChange={setWithDetails}>
+          <FilterChip
+            isSelected={withDetails}
+            onClick={() => setWithDetails(!withDetails)}
+          >
             Все свойства
-          </Checkbox>
+          </FilterChip>
         )}
       </div>
-      <div className="relative overflow-x-auto rounded-md border border-solid border-line bg-surface">
-        <table className="w-full border-collapse text-[13px]">
+      <div className="relative overflow-x-auto rounded-md bg-surface-container-low">
+        <table className="w-full border-collapse text-body-medium">
           <thead>
-            <tr className="border-b border-solid border-line align-top">
-              <th className="sticky left-0 z-1 w-55 min-w-28 bg-surface p-3 text-left text-[12px] font-medium text-muted">
+            <tr className="align-top">
+              <th className="sticky left-0 z-1 w-55 min-w-28 bg-surface-container-low p-3 text-left text-label-medium text-on-surface-variant">
                 <span className="sr-only">Характеристика</span>
               </th>
               {items.map((item) => (
@@ -225,12 +235,15 @@ export function ItemComparison({
           <ComparedRows sections={shown} columns={loaded} />
         </table>
         {shown.length === 0 && (
-          <div role="status" className="p-6 text-center text-[13px] text-muted">
+          <div
+            role="status"
+            className="p-6 text-center text-body-medium text-on-surface-variant"
+          >
             {emptyText()}
           </div>
         )}
       </div>
-      <p className="m-0 max-w-[90ch] text-[12.5px] leading-[1.45] text-muted">
+      <p className="m-0 max-w-[90ch] text-body-small text-on-surface-variant">
         {items.length > 1 &&
           "Зелёным отмечено лучшее значение в строке, красным — худшее, жёлтым — промежуточные. Где значения равны или неясно, что лучше, цвета нет. "}
         {withGrades &&
@@ -238,7 +251,7 @@ export function ItemComparison({
       </p>
       {weapons.length > 0 && (
         <Panel title="Урон на дистанции" className="">
-          <div className="px-4 py-3.5">
+          <div className="px-4 pb-4">
             <DamageChart weapons={weapons} />
           </div>
         </Panel>
@@ -263,7 +276,7 @@ function ComparedRows({
               <th
                 scope="colgroup"
                 colSpan={columns.length + 1}
-                className="bg-head px-3 py-1.5 text-left text-[12px] font-semibold text-ink-strong"
+                className="bg-surface-container px-3 py-2 text-left text-label-medium text-on-surface-variant"
               >
                 <span className="sticky left-3">{title}</span>
               </th>
@@ -273,11 +286,11 @@ function ComparedRows({
             <tr
               key={label}
               data-stat={label}
-              className="border-b border-solid border-line-soft last:border-b-0"
+              className="border-b border-solid border-outline-variant/50 last:border-b-0"
             >
               <th
                 scope="row"
-                className="sticky left-0 z-1 max-w-55 bg-surface px-3 py-1.5 text-left font-normal text-ink-soft"
+                className="sticky left-0 z-1 max-w-55 bg-surface-container-low px-3 py-2 text-left font-normal text-on-surface-variant"
               >
                 {label}
               </th>
@@ -287,12 +300,12 @@ function ComparedRows({
                 return (
                   <td
                     key={column}
-                    className={`px-3 py-1.5 font-jetbrains-mono text-[12.5px] ${
+                    className={`px-3 py-2 ${/\d/.test(value ?? "") ? "font-mono text-body-small" : "text-body-medium"} ${
                       place
                         ? PLACES[place].className
                         : value === null
-                          ? "text-muted"
-                          : "text-ink"
+                          ? "text-outline"
+                          : "text-on-surface"
                     } ${isCurrent ? "" : "opacity-50"}`}
                   >
                     {hasFailed ? "?" : (value ?? "—")}
@@ -331,9 +344,10 @@ function ItemHead({
             scroll={false}
             prefetch={false}
             aria-label={`Убрать: ${item.name}`}
-            className="flex size-7 items-center justify-center rounded-md text-[16px] text-muted no-underline hover:bg-hover hover:text-ink"
+            title={`Убрать: ${item.name}`}
+            className={`${ICON_BUTTON} size-8`}
           >
-            ×
+            <Icon path={CLOSE} size={18} />
           </Link>
         )}
       </div>
@@ -341,11 +355,11 @@ function ItemHead({
         <Link
           href={`/items/${item.id}`}
           prefetch={false}
-          className="text-[14px] leading-tight font-semibold text-ink no-underline hover:underline"
+          className="text-label-large text-on-surface no-underline hover:underline"
         >
           {item.name}
         </Link>
-        <div className="mt-0.5 text-[12px] text-muted">
+        <div className="mt-0.5 text-body-small text-on-surface-variant">
           {[
             classLabel(item.category),
             item.rank !== "DEFAULT" && rankLabel(item.rank),
@@ -376,7 +390,7 @@ function OptionSelect({
       aria-label={label}
       value={value ?? ""}
       onChange={(event) => onChange(Number(event.target.value))}
-      className="h-8 w-fit max-w-full rounded-[5px] border border-solid border-edge-217 bg-surface px-1.5 text-[13px] text-ink"
+      className={`${TEXT_FIELD} h-8 w-fit max-w-full px-2`}
     >
       {value === null && (
         <option value="" disabled>
@@ -408,7 +422,7 @@ function SettingSelect({
 }) {
   const [first, ...rest] = ids.map((id) => valueFor(setting, id));
   return (
-    <div className="flex items-center gap-2 text-[12.5px] text-muted">
+    <div className="flex items-center gap-2 text-body-small text-on-surface-variant">
       <span aria-hidden>{label}</span>
       <OptionSelect
         label={label}
@@ -417,27 +431,5 @@ function SettingSelect({
         onChange={(all) => onChange({ all, own: {} })}
       />
     </div>
-  );
-}
-
-function Checkbox({
-  isChecked,
-  onChange,
-  children,
-}: {
-  isChecked: boolean;
-  onChange: (isChecked: boolean) => void;
-  children: string;
-}) {
-  return (
-    <label className="flex h-8 cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
-      <input
-        type="checkbox"
-        checked={isChecked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="size-4 accent-ink"
-      />
-      {children}
-    </label>
   );
 }

@@ -2,8 +2,10 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminView } from "@/components/admin/AdminView";
-import { SiteHeader } from "@/components/layout/SiteHeader";
-import { UnavailablePage } from "@/components/UnavailablePage";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { button } from "@/components/ui/styles";
+import { EmptyCard } from "@/components/UnavailablePage";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getDb } from "@/lib/db/client";
 import { getKvData } from "@/lib/kv/store";
 import { isOfficerRank } from "@/lib/members/members";
@@ -25,31 +27,19 @@ export default function AdminPage({
   searchParams: AdminSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-300 flex-col gap-4.5 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 border-b border-solid border-line pb-4">
-          <div>
-            <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-              Админ-панель
-            </div>
-            <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-              Настройки клана
-            </h1>
-          </div>
-          <div className="text-[13px] text-muted">
-            Доступ: Лидер, Полковник, Офицер
-          </div>
-        </div>
-        <Suspense
-          fallback={
-            <div className="h-96 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <Admin searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell width="max-w-300">
+      <PageHeader
+        title="Настройки клана"
+        supporting="Доступ: Лидер, Полковник, Офицер"
+      />
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Admin searchParams={searchParams} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -60,14 +50,14 @@ async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
   // Settings are only loaded after this check, so they never reach anyone else's browser.
   if (!isOfficerRank(clan.member.rank)) {
     return (
-      <section className="max-w-140 rounded-md border border-solid border-line bg-surface p-6">
-        <div className="text-lg font-semibold">Нет доступа</div>
-        <p className="mt-2 mb-4 text-[14.5px] leading-[1.55] text-ink-soft">
+      <section className="max-w-140 rounded-md bg-surface-container-low p-6">
+        <h2 className="text-title-medium">Нет доступа</h2>
+        <p className="mt-2 mb-4 text-body-medium text-on-surface-variant">
           Админ-панель доступна званиям Лидер, Полковник и Офицер. Звание
           берётся из игры.
         </p>
-        <Link href="/clan" className="text-sm text-ink-soft">
-          ← На страницу клана
+        <Link href="/clan" className={button("tonal")}>
+          На страницу клана
         </Link>
       </section>
     );
@@ -75,13 +65,7 @@ async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
 
   const db = getDb();
   if (!db) {
-    return (
-      <UnavailablePage
-        eyebrow="Админ-панель"
-        title="Настройки клана"
-        message="Настройки ещё не подключены к базе данных."
-      />
-    );
+    return <EmptyCard>Настройки ещё не подключены к базе данных.</EmptyCard>;
   }
 
   const [

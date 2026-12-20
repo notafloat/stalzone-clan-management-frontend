@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { TagDialog } from "@/components/members/TagDialog";
+import { Icon } from "@/components/ui/Icon";
+import { LABEL } from "@/components/ui/icons";
+import { chip } from "@/components/ui/styles";
 
 /** Only ever rendered for officers and above. */
 export function EditTagsButton(props: {
@@ -16,9 +19,10 @@ export function EditTagsButton(props: {
         type="button"
         data-edit-tags
         onClick={() => setIsOpen(true)}
-        className="h-6.5 cursor-pointer rounded-sm border border-dashed border-edge-213 bg-transparent px-2.25 text-[13px] text-muted hover:border-ink hover:text-ink"
+        className={chip(false)}
       >
-        {props.tags.length > 0 ? "Изменить" : "+ Пометка"}
+        <Icon path={LABEL} size={18} />
+        {props.tags.length > 0 ? "Изменить" : "Добавить пометку"}
       </button>
       {isOpen && <TagDialog {...props} onClose={() => setIsOpen(false)} />}
     </>

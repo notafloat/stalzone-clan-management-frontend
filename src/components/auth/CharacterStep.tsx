@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
 import { loginPath, requireSession, safeReturnTo } from "@/lib/auth/session";
-import { isAllowedClan, RANK_BY_ID, REGION } from "@/lib/members/members";
+import { Icon } from "@/components/ui/Icon";
+import { ARROW_BACK } from "@/components/ui/icons";
+import { button } from "@/components/ui/styles";
+import { isAllowedClan, RANK_BY_ID } from "@/lib/members/members";
 import { getCharacters, type Character } from "@/lib/stalzone/characters";
 import { StalzoneError } from "@/lib/stalzone/client";
 import { CharacterPicker, type CharacterOption } from "./CharacterPicker";
@@ -39,18 +42,14 @@ export async function CharacterStep({
   return (
     <div className="flex w-full max-w-110 flex-col gap-4.5">
       <form action="/api/auth/logout" method="post" className="self-start">
-        <button className="h-7.5 cursor-pointer border-0 bg-transparent p-0 text-[13.5px] text-ink-soft">
-          ← Другой аккаунт
+        <button className={`${button("text", "small")} -ml-3.5`}>
+          <Icon path={ARROW_BACK} size={18} />
+          Другой аккаунт
         </button>
       </form>
       <div>
-        <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-          Аккаунт EXBO · {REGION}
-        </div>
-        <h1 className="mt-2 text-[clamp(26px,3.4vw,34px)] leading-[1.15] font-semibold tracking-[-0.015em]">
-          Выберите персонажа
-        </h1>
-        <p className="mt-2.5 text-[15px] leading-[1.55] text-ink-soft">
+        <h1 className="text-headline-medium">Выберите персонажа</h1>
+        <p className="mt-3 text-body-large text-on-surface-variant">
           Войти можно персонажем из клана [MOZG].
         </p>
       </div>
@@ -59,7 +58,7 @@ export async function CharacterStep({
         initialId={session.characterId}
         returnTo={returnTo}
       />
-      <p className="text-[12.5px] leading-[1.55] text-muted">
+      <p className="text-body-small text-on-surface-variant">
         Вход действует 30 дней. Клан проверяется при каждом открытии страницы —
         если игрок покинет клан, доступ закроется сам.
       </p>

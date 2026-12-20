@@ -66,7 +66,7 @@ function XAxis({
             x={center(i)}
             y={y + 17}
             textAnchor="middle"
-            className="fill-muted font-jetbrains-mono text-[10.5px]"
+            className="fill-on-surface-variant font-mono text-label-small"
           >
             {day.label}
           </text>
@@ -142,7 +142,7 @@ export function PriceChart({
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-ink-soft">
+      <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-body-small text-on-surface-variant">
         {SERIES.map(({ key, label, color }) => (
           <span key={key} className="flex items-center gap-2">
             <span
@@ -174,7 +174,7 @@ export function PriceChart({
                 x2={center(hovered!)}
                 y1={MARGIN.top}
                 y2={base}
-                className="stroke-edge-207"
+                className="stroke-outline-variant"
                 strokeWidth={1}
               />
             )}
@@ -205,7 +205,7 @@ export function PriceChart({
                     cy={y(v!)}
                     r={4}
                     fill={color}
-                    className="stroke-surface"
+                    className="stroke-surface-container-low"
                     strokeWidth={2}
                   />
                 ) : null;
@@ -226,17 +226,21 @@ export function PriceChart({
           </svg>
         )}
         {!hasValues && width > 0 && (
-          <div className="absolute inset-0 flex items-center justify-center text-[13px] text-muted">
+          <div className="absolute inset-0 flex items-center justify-center text-body-medium text-on-surface-variant">
             За эти дни продаж нет
           </div>
         )}
         {day && (
           <Tooltip x={center(hovered!)} width={width}>
-            <div className="mb-1 font-semibold text-ink">{day.label}</div>
+            <div className="mb-1 font-mono text-label-large text-on-surface">
+              {day.label}
+            </div>
             {day.sales === null ? (
-              <div className="text-muted">История ещё не собрана</div>
+              <div className="text-on-surface-variant">
+                История ещё не собрана
+              </div>
             ) : day.median === null ? (
-              <div className="text-muted">Продаж не было</div>
+              <div className="text-on-surface-variant">Продаж не было</div>
             ) : (
               <>
                 {SERIES.map(({ key, label, color }) => (
@@ -315,7 +319,7 @@ export function SalesChart({
             x2={width - MARGIN.right}
             y1={base}
             y2={base}
-            className="stroke-edge-207"
+            className="stroke-outline-variant"
             shapeRendering="crispEdges"
           />
           <XAxis days={days} band={band} center={center} y={base} />
@@ -336,9 +340,13 @@ export function SalesChart({
       )}
       {day && (
         <Tooltip x={center(hovered!)} width={width}>
-          <div className="mb-1 font-semibold text-ink">{day.label}</div>
+          <div className="mb-1 font-mono text-label-large text-on-surface">
+            {day.label}
+          </div>
           {day.sales === null ? (
-            <div className="text-muted">История ещё не собрана</div>
+            <div className="text-on-surface-variant">
+              История ещё не собрана
+            </div>
           ) : (
             <>
               <TooltipRow label="Продаж" value={`${day.sales}`} />

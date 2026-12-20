@@ -3,6 +3,8 @@
 import { GearIcon } from "@/components/gear/GearIcon";
 import { LevelSelect } from "@/components/gear/LevelSelect";
 import { NumberInput } from "@/components/gear/NumberInput";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import type { AuctionItem } from "@/lib/auction/auction";
 import {
   bonusLevel,
@@ -30,14 +32,7 @@ import {
   type PropertyId,
 } from "@/lib/gear/properties";
 import { ArtefactName } from "./ArtefactName";
-import {
-  CHIP,
-  Field,
-  format,
-  REMOVE,
-  signed,
-  type OwnGear,
-} from "./combat-parts";
+import { CHIP, Field, format, signed, type OwnGear } from "./combat-parts";
 import {
   activeBonuses,
   containerFromOwn,
@@ -101,23 +96,19 @@ export function ContainerFields({
           <div className="flex items-center gap-3">
             <GearIcon item={item} size={44} />
             <div className="min-w-0 flex-1">
-              <div className="text-[14px] leading-tight font-semibold text-ink">
+              <div className="text-label-large text-on-surface">
                 {item.name}
               </div>
-              <div className="mt-0.5 text-[12px] text-muted">
+              <div className="mt-0.5 text-body-small text-on-surface-variant">
                 {stats
                   ? `Эффективность ${format(effectivenessOf(stats))}% · артефактов ${value.artefacts.length} из ${capacity}`
                   : "Загружаю…"}
               </div>
             </div>
-            <button
-              type="button"
-              aria-label={`Убрать: ${item.name}`}
+            <RemoveButton
+              label={`Убрать: ${item.name}`}
               onClick={() => onChange(NO_CONTAINER)}
-              className={REMOVE}
-            >
-              ×
-            </button>
+            />
           </div>
           {value.artefacts.length > 0 && (
             <ul className="flex flex-col gap-1">
@@ -139,7 +130,7 @@ export function ContainerFields({
             </ul>
           )}
           {known ? (
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+            <div className="flex flex-wrap items-center gap-2 text-body-small text-on-surface-variant">
               Характеристики взяты из вашего снаряжения
               <button
                 type="button"
@@ -165,7 +156,7 @@ export function ContainerFields({
             )
           )}
           {value.artefacts.length > 0 && (
-            <span className="text-[12.5px] leading-[1.45] text-muted">
+            <span className="text-body-small text-on-surface-variant">
               Укажите качество каждого артефакта: от него зависят все свойства.
               Дополнительные за +5, +10 и +15 выбираются в списках; если
               получены уже все, выбирать нечего.
@@ -179,9 +170,11 @@ export function ContainerFields({
           emptyText="Такого контейнера нет"
           onPick={(picked) => onChange({ ...NO_CONTAINER, item: picked })}
         >
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             {own.length > 0 && (
-              <span className="text-[12.5px] text-muted">Ваше:</span>
+              <span className="text-body-small text-on-surface-variant">
+                Ваше:
+              </span>
             )}
             {own.map((one) => (
               <button
@@ -198,17 +191,17 @@ export function ContainerFields({
       )}
       {item && listed.length > 0 && (
         <div data-container-total className="mt-1">
-          <div className="mb-1 text-[12.5px] text-muted">
+          <div className="mb-1 text-body-small text-on-surface-variant">
             Итоговые характеристики контейнера
           </div>
-          <dl className="m-0 grid gap-x-5 gap-y-1 min-[480px]:grid-cols-2">
+          <dl className="m-0 grid gap-x-5 gap-y-1 medium:grid-cols-2">
             {listed.map(({ id, label, value, unit, better }) => (
               <div key={id} className="flex items-baseline gap-1.5">
-                <dt className="min-w-0 flex-1 text-[13px] leading-tight text-ink-soft">
+                <dt className="min-w-0 flex-1 text-body-medium text-on-surface-variant">
                   {label}
                 </dt>
                 <dd
-                  className={`m-0 font-jetbrains-mono text-[13px] ${totalClassName(value, better)}`}
+                  className={`m-0 font-mono text-body-medium ${totalClassName(value, better)}`}
                 >
                   {signed(value)}
                   {unit}
@@ -249,7 +242,7 @@ function ArtefactRow({
   return (
     <li
       data-artefact={item.id}
-      className="flex flex-col gap-1.5 border-b border-solid border-line-soft py-2 last:border-b-0"
+      className="flex flex-col gap-1.5 border-b border-solid border-outline-variant/50 py-2 last:border-b-0"
     >
       <div className="flex items-center gap-2">
         <span
@@ -257,8 +250,11 @@ function ArtefactRow({
           className="size-2.5 flex-none rounded-full"
           style={{ backgroundColor: gradeColor(grade.id) }}
         />
-        <span className="min-w-0 flex-1 leading-tight">
-          <ArtefactName artefact={artefact} className="text-[13px] text-ink" />
+        <span className="min-w-0 flex-1">
+          <ArtefactName
+            artefact={artefact}
+            className="text-body-medium text-on-surface"
+          />
         </span>
         <NumberInput
           label={`Качество: ${item.name}`}
@@ -267,34 +263,27 @@ function ArtefactRow({
           onChange={(next) =>
             next !== null && onChange({ percent: Math.max(MIN_PERCENT, next) })
           }
-          className="w-18 text-ink"
+          className="w-18 text-on-surface"
         />
         <LevelSelect
           name={item.name}
           level={level}
           onChange={(next) => onChange({ level: next })}
         />
-        <button
-          type="button"
-          aria-label={`Убрать: ${item.name}`}
-          onClick={onRemove}
-          className={REMOVE}
-        >
-          ×
-        </button>
+        <RemoveButton label={`Убрать: ${item.name}`} onClick={onRemove} />
       </div>
       {active.length === bonuses.length
         ? active.length > 0 && (
-            <div className="pl-4.5 text-[12.5px] leading-[1.45] text-muted">
+            <div className="pl-4.5 text-body-small text-on-surface-variant">
               Дополнительно: {active.map(describe).join(" · ")}
             </div>
           )
         : active.map((id, index) => (
             <label
               key={index}
-              className="flex items-center gap-2 pl-4.5 text-[12.5px] text-muted"
+              className="flex items-center gap-2 pl-4.5 text-body-small text-on-surface-variant"
             >
-              <span className="w-8 flex-none font-jetbrains-mono">
+              <span className="w-8 flex-none font-mono">
                 +{bonusLevel(item.id, index)}
               </span>
               <select
@@ -303,7 +292,7 @@ function ArtefactRow({
                 onChange={(event) =>
                   pick(index, event.target.value as PropertyId)
                 }
-                className="h-8 min-w-0 flex-1 rounded-md border border-solid border-edge-217 bg-surface px-1.5 text-[13px] text-ink outline-none focus:border-ink"
+                className={`${TEXT_FIELD} h-8 min-w-0 flex-1 px-2`}
               >
                 {possibleBonuses(item.id).map((possible) => (
                   <option key={possible} value={possible}>

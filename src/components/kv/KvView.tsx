@@ -10,11 +10,21 @@ import {
   saveKvMarks,
   saveKvStats,
 } from "@/app/kv/actions";
+import { Icon } from "@/components/ui/Icon";
+import { ADD, CHEVRON_RIGHT } from "@/components/ui/icons";
+import { ModalSheet, SheetHeader } from "@/components/ui/ModalSheet";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SaveState } from "@/components/ui/SaveState";
+import { SearchField } from "@/components/ui/SearchField";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { SortArrow } from "@/components/ui/SortArrow";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import {
   ABSENCE_MARK_STYLES,
   shortDate,
   STAGE_STYLES,
   summarize,
+  WEEKDAYS_SHORT,
   weekdayDate,
   weekdayOf,
   type KvMark,
@@ -22,6 +32,7 @@ import {
   type KvWar,
 } from "@/lib/kv/kv";
 import type { BattleStats } from "@/lib/kv/match-names";
+import { LOW_ATTENDANCE } from "@/lib/kv/report";
 import type { KvPlayer } from "@/lib/kv/store";
 import { playerPath } from "@/lib/members/members";
 import { pluralRu } from "@/lib/plural";
@@ -32,11 +43,11 @@ import { KvWarDetail } from "./KvWarDetail";
 
 const LAST_WARS = 4;
 const BAD_NO_REASON_COUNT = 2;
-const LOW_ATTENDANCE = 50;
 const MID_ATTENDANCE = 75;
-const ME_BACKGROUND = "var(--tone-lime-975)";
-const TOOL_BUTTON =
-  "h-8 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13px] font-medium hover:bg-hover disabled:cursor-default disabled:opacity-45";
+/** A link in the line under the page's title. */
+const HEADER_LINK =
+  "text-label-large text-primary no-underline hover:underline";
+const TOOL_BUTTON = button("outlined", "small");
 
 export type MarkUpdates = Record<string, KvMark>;
 type AllMarks = Record<string, MarkUpdates>;
@@ -58,7 +69,7 @@ function MarkCell({
     return (
       <div className="flex h-5.5 w-10">
         <span
-          className="grid flex-1 place-items-center rounded-[5px] font-jetbrains-mono text-[11.5px] font-semibold"
+          className="grid flex-1 place-items-center rounded-sm font-mono text-label-medium"
           style={{ backgroundColor: style.soft, color: style.text }}
         >
           {kind === "reason" ? "П" : "✕"}
@@ -69,7 +80,7 @@ function MarkCell({
   if (marked === 0) {
     return (
       <div className="flex h-5.5 w-10">
-        <span className="flex-1 rounded-[5px] border border-dashed border-dim-197 bg-surface" />
+        <span className="flex-1 rounded-sm border border-dashed border-outline bg-surface-container-low" />
       </div>
     );
   }
@@ -79,13 +90,13 @@ function MarkCell({
         stage ? (
           <span
             key={i}
-            className="flex-1 rounded-[3px]"
+            className="flex-1 rounded-xs"
             style={{ backgroundColor: STAGE_STYLES[stage].solid }}
           />
         ) : (
           <span
             key={i}
-            className="flex-1 rounded-[3px] border border-dashed border-dim-197 bg-surface"
+            className="flex-1 rounded-xs border border-dashed border-outline bg-surface-container-low"
           />
         ),
       )}
@@ -335,20 +346,10 @@ export function KvView({
             : 1,
     }));
   const arrow = (key: SortKey) =>
-    sort.key === key ? (sort.dir > 0 ? "↑" : "↓") : "";
+    sort.key === key && <SortArrow isAscending={sort.dir > 0} />;
 
-  const saveState = status !== "idle" && (
-    <div
-      role="status"
-      className={`fixed left-1/2 z-70 -translate-x-1/2 rounded-lg px-4 py-2.75 text-[13.5px] text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] ${isMobile ? "bottom-21" : "bottom-6"} ${status === "failed" ? "bg-tone-red-52" : "bg-ink"}`}
-    >
-      {status === "failed"
-        ? "Не удалось сохранить. Обновите страницу"
-        : "Сохранение…"}
-    </div>
-  );
   const notice = message && (
-    <div className="rounded-md border border-solid border-line bg-surface px-3.5 py-2.5 text-[13.5px]">
+    <div className="rounded-md bg-surface-container-high px-4 py-3 text-body-medium">
       {message}
     </div>
   );
@@ -388,7 +389,7 @@ export function KvView({
           onDelete={() => removeWar(openWar)}
           onMessage={setMessage}
         />
-        {saveState}
+        <SaveState status={status} />
       </>
     );
   }
@@ -421,9 +422,7 @@ export function KvView({
   const mandatoryLabel =
     rules.mandatory.length === 7
       ? "все дни"
-      : rules.mandatory
-          .map((day) => ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][day])
-          .join(", ");
+      : rules.mandatory.map((day) => WEEKDAYS_SHORT[day]).join(", ");
   const summaryParts = [
     lastFour
       ? "Последние 4 КВ"
@@ -442,71 +441,45 @@ export function KvView({
   const sheetRow = sheetUuid
     ? stats.find(({ player }) => player.uuid === sheetUuid)
     : undefined;
-  const segment = (isActive: boolean) =>
-    `h-7 cursor-pointer whitespace-nowrap rounded-[5px] border-0 px-3 text-[13px] font-medium ${
-      isActive
-        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.14)]"
-        : "bg-transparent text-ink-soft"
-    }`;
   const pctColor = (pct: number | null) =>
     pct === null
-      ? "var(--dim-179)"
+      ? "var(--md-sys-color-outline)"
       : pct < LOW_ATTENDANCE
-        ? ABSENCE_MARK_STYLES.no.text
+        ? "var(--md-sys-color-error)"
         : pct < MID_ATTENDANCE
-          ? ABSENCE_MARK_STYLES.reason.text
-          : "var(--ink)";
+          ? "var(--md-sys-color-warning)"
+          : "var(--md-sys-color-on-surface)";
   const headerButton =
-    "flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-ink-soft uppercase";
+    "flex h-12 cursor-pointer items-center gap-1 border-0 bg-transparent text-label-medium whitespace-nowrap text-on-surface-variant";
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-solid border-line pb-4">
-        <div className="min-w-0">
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Клановые войны
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Активность на КВ
-          </h1>
-          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[13.5px] text-ink-soft">
+      <PageHeader
+        title="Активность на КВ"
+        supporting={
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span>{summaryParts.join(" · ")}</span>
-            <Link
-              href="/kv/report"
-              data-kv-report
-              className="text-[13px] text-muted underline"
-            >
-              отчёт за неделю
+            <Link href="/kv/report" className={HEADER_LINK}>
+              Отчёт за неделю
             </Link>
             {canEdit && (
-              <Link
-                href="/admin?tab=kv"
-                className="text-[13px] text-muted underline"
-              >
-                настроить дни
+              <Link href="/admin?tab=kv" className={HEADER_LINK}>
+                Настроить дни
               </Link>
             )}
           </div>
-        </div>
+        }
+      >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
-            <button
-              type="button"
-              aria-pressed={!lastFour}
-              onClick={() => setLastFour(false)}
-              className={segment(!lastFour)}
-            >
-              Все КВ
-            </button>
-            <button
-              type="button"
-              aria-pressed={lastFour}
-              onClick={() => setLastFour(true)}
-              className={segment(lastFour)}
-            >
-              Последние 4
-            </button>
-          </div>
+          <SegmentedButton
+            label="Сколько КВ показать"
+            options={[
+              { value: false, label: "Все КВ" },
+              { value: true, label: "Последние 4" },
+            ]}
+            value={lastFour}
+            onChange={setLastFour}
+          />
           {isMobile && (
             <select
               value={sort.key}
@@ -515,7 +488,7 @@ export function KvView({
                 const key = event.target.value as SortKey;
                 setSort({ key, dir: key === "no" ? -1 : 1 });
               }}
-              className="h-9 rounded-md border border-solid border-edge-213 bg-surface px-2 text-[13.5px]"
+              className={`${TEXT_FIELD} h-10 px-3`}
             >
               <option value="idx">По порядку</option>
               <option value="pct">Худшая явка</option>
@@ -523,15 +496,14 @@ export function KvView({
               <option value="name">По нику</option>
             </select>
           )}
-          <input
+          <SearchField
+            label="Поиск по нику"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Поиск по нику"
-            aria-label="Поиск по нику"
-            className="h-8.5 w-55 max-w-full rounded-md border border-solid border-edge-213 bg-surface px-2.5 text-[13.5px] outline-none placeholder:text-dim-179 focus:border-ink"
+            onChange={setQuery}
+            className="medium:max-w-60"
           />
         </div>
-      </div>
+      </PageHeader>
 
       {notice}
 
@@ -542,7 +514,7 @@ export function KvView({
             value={newDate}
             aria-label="Дата новой КВ"
             onChange={(event) => setNewDate(event.target.value)}
-            className="h-8 rounded-md border border-solid border-edge-217 bg-surface px-2 font-jetbrains-mono text-[13px]"
+            className={`${TEXT_FIELD} h-8 px-2.5 font-mono`}
           />
           <button
             type="button"
@@ -550,18 +522,19 @@ export function KvView({
             onClick={addWar}
             className={TOOL_BUTTON}
           >
-            + Новая КВ
+            <Icon path={ADD} size={18} />
+            Новая КВ
           </button>
-          <span className="text-[12.5px] text-muted">
+          <span className="text-body-small text-on-surface-variant">
             Отряды и отсутствующие копируются из текущего сбора
           </span>
         </div>
       )}
 
       {pendingWar && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-solid border-tone-yellow-87 bg-tone-yellow-975 py-2 pr-2 pl-3.5">
-          <span className="text-[13.5px] text-ink-strong">
-            <span className="font-semibold">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-warning-container py-2.5 pr-2.5 pl-4 text-on-warning-container">
+          <span className="text-body-medium">
+            <span className="font-medium">
               КВ {weekdayDate(pendingWar.date)} ждёт отметки
             </span>{" "}
             ·{" "}
@@ -573,7 +546,7 @@ export function KvView({
           <button
             type="button"
             onClick={() => open(pendingWar.date)}
-            className="h-8 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13px] font-semibold text-on-ink hover:bg-ink-strong"
+            className={button("filled", "small")}
           >
             {canEdit ? "Отметить явку" : "Открыть"}
           </button>
@@ -581,12 +554,12 @@ export function KvView({
       )}
 
       {wars.length === 0 ? (
-        <div className="rounded-md border border-solid border-line bg-surface p-10 text-center text-sm text-muted">
+        <div className="rounded-md bg-surface-container-low p-10 text-center text-body-medium text-on-surface-variant">
           КВ пока нет.
           {canEdit && " Добавьте первую кнопкой выше."}
         </div>
       ) : isMobile ? (
-        <div className="overflow-hidden rounded-md border border-solid border-line bg-surface">
+        <div className="overflow-hidden rounded-md bg-surface-container-low">
           {rows.map((row) => {
             const isMe = row.player.name === me;
             return (
@@ -595,19 +568,17 @@ export function KvView({
                 type="button"
                 data-player={row.player.name}
                 onClick={() => setSheetUuid(row.player.uuid)}
-                className="-mt-px flex w-full cursor-pointer flex-col gap-2 border-0 border-t border-solid border-line-soft px-3.5 py-3 text-left"
-                style={{
-                  backgroundColor: isMe ? ME_BACKGROUND : "var(--surface)",
-                }}
+                className="-mt-px flex w-full cursor-pointer flex-col gap-2 border-0 border-t border-solid border-outline-variant/50 state-layer px-3.5 py-3 text-left"
+                style={{ backgroundColor: isMe ? "var(--mine)" : undefined }}
               >
                 <span className="flex w-full items-center gap-2">
                   <span
-                    className={`min-w-0 flex-1 truncate text-[15px] ${isMe ? "font-bold" : "font-semibold"}`}
+                    className={`min-w-0 flex-1 truncate text-body-large ${isMe ? "font-bold" : "font-medium"}`}
                   >
                     {row.player.name}
                   </span>
                   <span
-                    className="flex-none font-jetbrains-mono text-sm font-semibold"
+                    className="flex-none font-mono text-label-large"
                     style={{ color: pctColor(row.pct) }}
                   >
                     {row.pct === null ? "—" : `${row.pct}%`}
@@ -627,24 +598,25 @@ export function KvView({
             );
           })}
           {rows.length === 0 && (
-            <div className="p-8 text-center text-sm text-muted">
+            <div className="p-8 text-center text-body-medium text-on-surface-variant">
               Никого не нашли
             </div>
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
+        <div className="overflow-x-auto rounded-md bg-surface-container-low">
           <div style={{ minWidth: 364 + cellWidth * count }}>
             <div
-              className="grid border-b border-solid border-line bg-head"
+              className="grid border-b border-solid border-outline-variant bg-surface-container"
               style={{ gridTemplateColumns: columns }}
             >
               <button
                 type="button"
                 onClick={() => toggleSort("name")}
-                className={`${headerButton} sticky left-0 z-2 bg-head px-4 shadow-[1px_0_0_var(--line-227)]`}
+                className={`${headerButton} sticky left-0 z-2 bg-surface-container px-4 shadow-[1px_0_0_var(--md-sys-color-outline-variant)]`}
               >
-                Ник<span className="text-ink">{arrow("name")}</span>
+                Ник
+                {arrow("name")}
               </button>
               {visibleWars.map(({ date }) => {
                 const mandatory = isMandatory(date);
@@ -655,31 +627,12 @@ export function KvView({
                     data-war={date}
                     title={`КВ ${weekdayDate(date)}${mandatory ? "" : " · по желанию"}`}
                     onClick={() => open(date)}
-                    className="flex h-12 cursor-pointer flex-col items-center justify-center gap-0.5 border-0 border-l border-solid border-line-227 p-0 hover:bg-fill-230"
-                    style={{
-                      backgroundColor: mandatory
-                        ? "var(--head)"
-                        : "var(--alt-248)",
-                    }}
+                    className={`flex h-12 cursor-pointer flex-col items-center justify-center border-0 border-l border-solid border-outline-variant/50 state-layer p-0 -outline-offset-3 ${mandatory ? "text-on-surface" : "text-outline"}`}
                   >
-                    <span
-                      className="text-[10.5px] font-semibold tracking-[0.1em] uppercase"
-                      style={{
-                        color: mandatory ? "var(--muted)" : "var(--dim-179)",
-                      }}
-                    >
-                      {
-                        ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"][
-                          weekdayOf(date)
-                        ]
-                      }
+                    <span className="text-label-small opacity-80">
+                      {WEEKDAYS_SHORT[weekdayOf(date)]}
                     </span>
-                    <span
-                      className="font-jetbrains-mono text-[12px] font-semibold"
-                      style={{
-                        color: mandatory ? "var(--ink)" : "var(--dim-163)",
-                      }}
-                    >
+                    <span className="font-mono text-label-medium">
                       {shortDate(date)}
                     </span>
                   </button>
@@ -689,9 +642,10 @@ export function KvView({
                 type="button"
                 title="Доля этапов обязательных КВ, на которых игрок был"
                 onClick={() => toggleSort("pct")}
-                className={`${headerButton} justify-end border-l border-solid border-line-227 px-3.5`}
+                className={`${headerButton} justify-end border-l border-solid border-outline-variant px-3.5`}
               >
-                Явка<span className="text-ink">{arrow("pct")}</span>
+                Явка
+                {arrow("pct")}
               </button>
               <button
                 type="button"
@@ -700,7 +654,7 @@ export function KvView({
                 className={`${headerButton} justify-end px-4`}
               >
                 Без прич.
-                <span className="text-ink">{arrow("no")}</span>
+                {arrow("no")}
               </button>
             </div>
 
@@ -711,16 +665,13 @@ export function KvView({
                 <div
                   key={row.player.uuid}
                   data-player={row.player.name}
-                  className="grid min-h-10 items-stretch border-t border-solid border-line-soft text-sm"
-                  style={{
-                    gridTemplateColumns: columns,
-                    backgroundColor: isMe ? ME_BACKGROUND : "var(--surface)",
-                  }}
+                  className={`grid min-h-10 items-stretch border-t border-solid border-outline-variant/50 text-body-medium ${isMe ? "bg-mine" : "bg-surface-container-low"}`}
+                  style={{ gridTemplateColumns: columns }}
                 >
-                  <div className="sticky left-0 z-1 flex min-w-0 items-center bg-inherit px-4 shadow-[1px_0_0_var(--line-soft)]">
+                  <div className="sticky left-0 z-1 flex min-w-0 items-center bg-inherit px-4 shadow-[1px_0_0_var(--md-sys-color-outline-variant)]">
                     <Link
                       href={playerPath(row.player.name)}
-                      className={`min-w-0 truncate text-ink no-underline ${isMe ? "font-bold" : "font-semibold"}`}
+                      className={`min-w-0 truncate text-on-surface no-underline ${isMe ? "font-bold" : "font-medium"}`}
                     >
                       {row.player.name}
                     </Link>
@@ -731,11 +682,11 @@ export function KvView({
                     return (
                       <div
                         key={date}
-                        className="grid place-items-center border-l border-solid border-line-240"
+                        className="grid place-items-center border-l border-solid border-outline-variant/50"
                         style={{
                           backgroundColor: mandatory
                             ? "transparent"
-                            : "var(--alt-248)",
+                            : "var(--md-sys-color-surface-container)",
                         }}
                       >
                         <button
@@ -751,14 +702,14 @@ export function KvView({
                     );
                   })}
                   <div
-                    className="flex items-center justify-end border-l border-solid border-line-240 px-3.5 font-jetbrains-mono text-[13px] font-semibold"
+                    className="flex items-center justify-end border-l border-solid border-outline-variant/50 px-3.5 font-mono text-label-large"
                     style={{ color: pctColor(row.pct) }}
                   >
                     {row.pct === null ? "—" : `${row.pct}%`}
                   </div>
                   <div className="flex items-center justify-end px-4">
                     <span
-                      className={`min-w-7 rounded-sm px-1.75 py-0.5 text-center font-jetbrains-mono text-[12.5px] ${isBad ? "font-semibold" : ""}`}
+                      className={`min-w-7 rounded-xs px-1.75 py-0.5 text-center font-mono text-body-small ${isBad ? "font-medium" : ""}`}
                       style={{
                         backgroundColor: isBad
                           ? ABSENCE_MARK_STYLES.no.soft
@@ -766,8 +717,8 @@ export function KvView({
                         color: isBad
                           ? ABSENCE_MARK_STYLES.no.text
                           : row.noReason
-                            ? "var(--ink-soft)"
-                            : "var(--dim-179)",
+                            ? "var(--md-sys-color-on-surface-variant)"
+                            : "var(--md-sys-color-outline)",
                       }}
                     >
                       {row.noReason}
@@ -777,16 +728,16 @@ export function KvView({
               );
             })}
             {rows.length === 0 && (
-              <div className="border-t border-solid border-line-soft p-10 text-center text-sm text-muted">
+              <div className="border-t border-solid border-outline-variant/50 p-10 text-center text-body-medium text-on-surface-variant">
                 Никого не нашли
               </div>
             )}
 
             <div
-              className="grid min-h-9 items-stretch border-t border-solid border-line-227 bg-alt-250 text-[12.5px]"
+              className="grid min-h-9 items-stretch border-t border-solid border-outline-variant bg-surface-container text-body-small"
               style={{ gridTemplateColumns: columns }}
             >
-              <div className="sticky left-0 z-1 flex items-center bg-alt-250 px-4 text-ink-soft shadow-[1px_0_0_var(--line-soft)]">
+              <div className="sticky left-0 z-1 flex items-center bg-surface-container px-4 text-on-surface-variant shadow-[1px_0_0_var(--md-sys-color-outline-variant)]">
                 Пришли
               </div>
               {visibleWars.map(({ date }) => {
@@ -797,24 +748,26 @@ export function KvView({
                 return (
                   <div
                     key={date}
-                    className="grid place-items-center border-l border-solid border-line-soft font-jetbrains-mono text-[12.5px] font-semibold"
+                    className="grid place-items-center border-l border-solid border-outline-variant/50 font-mono text-label-medium"
                     style={{
-                      color: came ? "var(--ink)" : "var(--dim-197)",
+                      color: came
+                        ? "var(--md-sys-color-on-surface)"
+                        : "var(--md-sys-color-outline)",
                     }}
                   >
                     {came || "—"}
                   </div>
                 );
               })}
-              <div className="border-l border-solid border-line-soft" />
+              <div className="border-l border-solid border-outline-variant/50" />
               <div />
             </div>
           </div>
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-muted">
-        <span className="text-ink-soft">Ячейка — 3 этапа:</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-body-small text-on-surface-variant">
+        <span>Ячейка — 3 этапа:</span>
         {(["in", "left", "off"] as const).map((stage) => (
           <span key={stage} className="inline-flex items-center gap-1.5">
             <span
@@ -826,7 +779,7 @@ export function KvView({
         ))}
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="grid h-3.5 w-4 place-items-center rounded-[3px] font-jetbrains-mono text-[9.5px] font-semibold"
+            className="grid h-4 w-5 place-items-center rounded-xs font-mono text-label-small"
             style={{
               backgroundColor: ABSENCE_MARK_STYLES.reason.soft,
               color: ABSENCE_MARK_STYLES.reason.text,
@@ -838,7 +791,7 @@ export function KvView({
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
-            className="grid h-3.5 w-4 place-items-center rounded-[3px] font-jetbrains-mono text-[9.5px] font-semibold"
+            className="grid h-4 w-5 place-items-center rounded-xs font-mono text-label-small"
             style={{
               backgroundColor: ABSENCE_MARK_STYLES.no.soft,
               color: ABSENCE_MARK_STYLES.no.text,
@@ -849,7 +802,7 @@ export function KvView({
           без причины
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-4 rounded-[3px] bg-alt-248 shadow-[inset_0_0_0_1px_var(--line-227)]" />
+          <span className="h-4 w-5 rounded-xs border border-solid border-outline-variant bg-surface-container" />
           КВ по желанию
         </span>
         <span className="flex-1" />
@@ -863,86 +816,72 @@ export function KvView({
       </div>
 
       {sheetRow && isMobile && (
-        <>
-          <div
-            onClick={() => setSheetUuid(undefined)}
-            className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-          />
-          <div
-            role="dialog"
-            aria-label={sheetRow.player.name}
-            className="fixed inset-x-0 bottom-0 z-51 max-h-[84vh] overflow-auto rounded-t-[14px] bg-surface px-3.5 pt-2 pb-[calc(14px+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(23,25,30,0.15)]"
-          >
-            <div className="mx-auto mt-1 mb-3 h-1 w-9 rounded-xs bg-edge-213" />
-            <div className="flex items-baseline justify-between gap-2.5">
-              <span className="min-w-0 truncate text-[19px] font-semibold">
-                {sheetRow.player.name}
-              </span>
-              <span className="flex-none font-jetbrains-mono text-sm font-semibold text-ink-soft">
-                {sheetRow.pct === null ? "—" : `${sheetRow.pct}%`}
-              </span>
+        <ModalSheet
+          label={sheetRow.player.name}
+          onClose={() => setSheetUuid(undefined)}
+        >
+          <SheetHeader onClose={() => setSheetUuid(undefined)}>
+            <div className="truncate text-title-large">
+              {sheetRow.player.name}
             </div>
-            <div className="mt-0.5 text-[12.5px] text-muted">
-              без причины {sheetRow.noReason}{" "}
+            <div className="text-body-medium text-on-surface-variant">
+              явка{" "}
+              <span className="font-mono">
+                {sheetRow.pct === null ? "—" : `${sheetRow.pct}%`}
+              </span>{" "}
+              · без причины {sheetRow.noReason}{" "}
               {pluralRu(sheetRow.noReason, ["раз", "раза", "раз"])}
             </div>
-            <div className="mt-2.5">
-              {[...visibleWars].reverse().map(({ date, confirmed }) => {
-                const mark = marks[date]?.[sheetRow.player.uuid];
-                const mandatory = isMandatory(date);
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    disabled={!mark}
-                    onClick={() => open(date, sheetRow.player.uuid)}
-                    className="flex min-h-13.5 w-full items-center gap-3 border-0 border-t border-solid border-line-soft bg-transparent py-1.5 text-left"
-                  >
-                    <span className="flex-none">
-                      <MarkCell mark={mark} isMandatory={mandatory} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-jetbrains-mono text-[12px] text-muted">
-                        {weekdayDate(date)}
-                        {mandatory ? "" : " · по желанию"}
-                        {confirmed ? "" : " · не подтверждена"}
-                      </span>
-                      <span className="mt-0.5 block text-sm leading-[1.35]">
-                        {describe(mark, mandatory)}
-                      </span>
-                    </span>
-                    <span className="w-3.5 flex-none text-base text-dim-163">
-                      {mark ? "›" : ""}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="mt-1.5 text-[12.5px] text-muted">
+          </SheetHeader>
+          {[...visibleWars].reverse().map(({ date, confirmed }) => {
+            const mark = marks[date]?.[sheetRow.player.uuid];
+            const mandatory = isMandatory(date);
+            return (
+              <button
+                key={date}
+                type="button"
+                disabled={!mark}
+                onClick={() => open(date, sheetRow.player.uuid)}
+                className="flex min-h-14 w-full cursor-pointer items-center gap-3 border-0 border-t border-solid border-outline-variant/50 bg-transparent state-layer px-4 py-1.5 text-left -outline-offset-3 disabled:cursor-default"
+              >
+                <MarkCell mark={mark} isMandatory={mandatory} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-mono text-body-small text-on-surface-variant">
+                    {weekdayDate(date)}
+                    {mandatory ? "" : " · по желанию"}
+                    {confirmed ? "" : " · не подтверждена"}
+                  </span>
+                  <span className="block text-body-medium">
+                    {describe(mark, mandatory)}
+                  </span>
+                </span>
+                {mark && (
+                  <Icon
+                    path={CHEVRON_RIGHT}
+                    size={20}
+                    className="text-on-surface-variant"
+                  />
+                )}
+              </button>
+            );
+          })}
+          <div className="border-t border-solid border-outline-variant/50 px-4 pt-3 pb-4">
+            <div className="mb-3 text-body-small text-on-surface-variant">
               {canEdit
                 ? "Нажмите на КВ, чтобы отметить этапы."
                 : "Нажмите на КВ, чтобы посмотреть этапы."}
             </div>
-            <div className="mt-2.5 flex gap-2">
-              <Link
-                href={playerPath(sheetRow.player.name)}
-                className="grid h-12 flex-1 place-items-center rounded-lg border border-solid border-edge-217 text-[15px] font-medium text-ink no-underline"
-              >
-                Профиль
-              </Link>
-              <button
-                type="button"
-                onClick={() => setSheetUuid(undefined)}
-                className="h-12 flex-1 rounded-lg border border-solid border-ink bg-ink text-[15px] font-semibold text-on-ink"
-              >
-                Закрыть
-              </button>
-            </div>
+            <Link
+              href={playerPath(sheetRow.player.name)}
+              className={`${button("tonal")} w-full`}
+            >
+              Профиль игрока
+            </Link>
           </div>
-        </>
+        </ModalSheet>
       )}
 
-      {saveState}
+      <SaveState status={status} />
     </>
   );
 }

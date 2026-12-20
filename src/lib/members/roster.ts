@@ -11,6 +11,7 @@ import {
 import { daysBetween } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
 import { DEV_RANK } from "@/lib/env";
+import { logFailure } from "@/lib/log-failure";
 import { getCharacters } from "@/lib/stalzone/characters";
 import {
   fetchStalzone,
@@ -44,11 +45,6 @@ const MEMBERS_PATH = "/members";
 const PROFILE_BATCH_SIZE = 8;
 const ROSTER_REFRESH_MS = 5 * 60 * 1000;
 const UNKNOWN_RANK_ORDER = 99;
-
-const logFailure = (action: string) => (error: unknown) => {
-  console.error(`Could not ${action}:`, error);
-  return null;
-};
 
 /** Saved after a live check, so that later page loads can skip the API. */
 export async function rememberMembership(

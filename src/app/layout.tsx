@@ -1,33 +1,20 @@
-import type { Metadata, Viewport } from "next";
-import {
-  Geist,
-  Geist_Mono,
-  Golos_Text,
-  JetBrains_Mono,
-} from "next/font/google";
+import type { Metadata } from "next";
+import { Google_Sans, JetBrains_Mono } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const golosText = Golos_Text({
-  variable: "--font-golos",
+const googleSans = Google_Sans({
+  variable: "--font-google-sans",
   subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
+  // Next has no metrics for Google Sans, so it can't build an adjusted
+  // fallback and warns on every build.
+  adjustFontFallback: false,
+  fallback: ["system-ui", "sans-serif"],
 });
 
 const jetBrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin", "cyrillic"],
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -41,25 +28,18 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#121418" },
-  ],
-};
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="ru"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} ${golosText.variable} ${jetBrainsMono.variable} h-full antialiased`}
+      className={`${googleSans.variable} ${jetBrainsMono.variable} h-full antialiased`}
     >
       <head>
-        {/* Runs before the first paint, so a dark page never flashes white. */}
+        {/* Runs before the first paint, so the page never flashes in the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col has-data-bottom-nav:max-[759px]:pb-16">
+      <body className="flex min-h-full flex-col bg-surface font-sans text-on-surface">
         {children}
       </body>
     </html>

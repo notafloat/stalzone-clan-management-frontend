@@ -5,12 +5,12 @@ export const MAX_TAG_LENGTH = 16;
 
 /** Offered for everyone. Officers can also write their own. */
 const PRESET_TAGS = [
-  { label: "Бой", className: "bg-tone-red-955 text-tone-red-52" },
+  { label: "Бой", className: "bg-error-container text-on-error-container" },
+  { label: "Ралик", className: "bg-info-container text-on-info-container" },
   {
-    label: "Ралик",
-    className: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+    label: "Био",
+    className: "bg-success-container text-on-success-container",
   },
-  { label: "Био", className: "bg-tone-green-94 text-tone-green-42" },
 ];
 
 export const sameTag = (a: string, b: string) =>
@@ -19,7 +19,7 @@ export const sameTag = (a: string, b: string) =>
 /** Full class strings, so Tailwind can detect them. */
 export const tagClassName = (tag: string) =>
   PRESET_TAGS.find(({ label }) => label === tag)?.className ??
-  "bg-wash text-ink-soft";
+  "bg-surface-container-highest text-on-surface-variant";
 
 export const hasTag = (tags: string[], tag: string) =>
   tags.some((other) => sameTag(other, tag));

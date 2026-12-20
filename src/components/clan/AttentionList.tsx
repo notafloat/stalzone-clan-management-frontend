@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
+import { RankBadge } from "@/components/members/RankBadge";
 import {
   ABSENCE_STYLES,
   absenceFlag,
   needsAttention,
   playerPath,
-  RANK_BY_ID,
   type MemberData,
 } from "@/lib/members/members";
 import { DAY_FORMS, pluralRu } from "@/lib/plural";
@@ -22,42 +22,43 @@ function AttentionRow({
   rules: AbsenceRules;
 }) {
   const { name, daysSinceLastLogin: days, lastLogin } = member;
-  const rank = RANK_BY_ID[member.rank];
 
   return (
     <Link
       href={playerPath(name)}
-      className="grid min-h-11.5 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-solid border-line-soft px-4 py-2 text-ink no-underline hover:bg-alt-250"
+      className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-solid border-outline-variant/50 state-layer px-4 py-2 text-on-surface no-underline -outline-offset-3"
     >
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">{name}</span>
-        <span className="mt-0.5 block font-jetbrains-mono text-[11.5px] text-muted">
+        <span className="block truncate text-label-large">{name}</span>
+        <span className="mt-0.5 block text-body-small text-on-surface-variant">
           {lastLogin ? (
             <>
-              последний вход <LocalTime value={lastLogin} format="dateTime" />
+              последний вход{" "}
+              <span className="font-mono">
+                <LocalTime value={lastLogin} format="dateTime" />
+              </span>
             </>
           ) : (
             "вход неизвестен"
           )}
         </span>
       </span>
+      <RankBadge rank={member.rank} />
       <span
-        className={`inline-flex h-5.5 items-center gap-1.5 rounded-[11px] pr-2.25 pl-1.75 text-[12px] font-medium ${rank?.badge ?? "bg-wash text-ink-soft"}`}
-      >
-        <span
-          className="size-1.5 rounded-full"
-          style={{ backgroundColor: rank?.color ?? "var(--muted)" }}
-        />
-        {rank?.label ?? member.rank}
-      </span>
-      <span
-        className={`rounded-sm px-2 py-0.5 font-jetbrains-mono text-[12px] font-semibold whitespace-nowrap ${
+        className={`rounded-full px-2 py-1 text-label-medium whitespace-nowrap ${
           days === null
-            ? "bg-wash text-muted"
+            ? "bg-surface-container-highest text-on-surface-variant"
             : ABSENCE_STYLES[absenceFlag(member, rules) ?? "crit"].className
         }`}
       >
-        {days === null ? "нет данных" : `${days} ${pluralRu(days, DAY_FORMS)}`}
+        {days === null ? (
+          "нет данных"
+        ) : (
+          <>
+            <span className="font-mono">{days}</span>{" "}
+            {pluralRu(days, DAY_FORMS)}
+          </>
+        )}
       </span>
     </Link>
   );
@@ -81,16 +82,16 @@ export function AttentionList({
       aside={
         <Link
           href="/members?filter=attention"
-          className="text-[12.5px] text-ink-soft"
+          className="text-label-large text-primary no-underline hover:underline"
         >
-          в составе →
+          В составе
         </Link>
       }
       className="flex-[1_1_420px]"
     >
       <div className="-mt-px">
         {rows.length === 0 && (
-          <div className="border-t border-solid border-line-soft px-4 py-3 text-sm text-muted">
+          <div className="border-t border-solid border-outline-variant/50 px-4 py-3 text-body-medium text-on-surface-variant">
             Все заходили недавно
           </div>
         )}

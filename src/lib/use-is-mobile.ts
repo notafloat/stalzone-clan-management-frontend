@@ -1,17 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useMediaQuery } from "./use-media-query";
 
-const MOBILE_QUERY = "(max-width: 759px)";
-
-function subscribe(onChange: () => void) {
-  const query = window.matchMedia(MOBILE_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-/** False on the server, so hydration matches, then the real value. */
-export const useIsMobile = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(MOBILE_QUERY).matches,
-    () => false,
-  );
+/** Narrower than the `expanded` window class of `globals.css`. */
+export const useIsMobile = () => useMediaQuery("(width < 840px)", false);

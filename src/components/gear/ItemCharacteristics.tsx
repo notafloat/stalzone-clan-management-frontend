@@ -11,9 +11,9 @@ import { useItemStats } from "./use-item-stats";
 
 /** Full class strings, so Tailwind can detect them. */
 const TONE_CLASSES: Record<StatTone, string> = {
-  good: "text-tone-green-52",
-  bad: "text-tone-red-55",
-  upgrade: "text-tone-amber-52",
+  good: "text-success",
+  bad: "text-error",
+  upgrade: "text-warning",
 };
 
 /** From the game's item database, so the same for everyone who has the item at that level. */
@@ -36,7 +36,7 @@ export function ItemCharacteristics({
   const { stats, hasFailed } = useItemStats(path);
   if (!stats) {
     return (
-      <div role="status" className="text-[13px] text-muted">
+      <div role="status" className="text-body-medium text-on-surface-variant">
         {hasFailed
           ? "Характеристики из базы игры сейчас недоступны"
           : "Загружаю характеристики…"}
@@ -46,7 +46,7 @@ export function ItemCharacteristics({
   return (
     <>
       {stats.sections.length === 0 && (
-        <div className="text-[13px] text-muted">
+        <div className="text-body-medium text-on-surface-variant">
           У этого предмета нет характеристик
         </div>
       )}
@@ -59,7 +59,7 @@ export function ItemCharacteristics({
       ))}
       {stats.details.length > 0 && (
         <details>
-          <summary className="w-fit cursor-pointer text-[13px] text-muted hover:text-ink">
+          <summary className="w-fit cursor-pointer text-label-large text-primary">
             Показать все свойства
           </summary>
           <div className="flex flex-col gap-3 pt-3">
@@ -70,7 +70,7 @@ export function ItemCharacteristics({
         </details>
       )}
       {showDescription && stats.description && (
-        <p className="m-0 max-w-[75ch] text-[14px] leading-[1.55] whitespace-pre-line text-ink-soft">
+        <p className="m-0 max-w-[75ch] text-body-medium whitespace-pre-line text-on-surface-variant">
           {stats.description}
         </p>
       )}
@@ -105,7 +105,7 @@ function StatLine({ row: { label, value, tone } }: { row: StatRow }) {
       className={tone ? TONE_CLASSES[tone] : ""}
     />
   ) : (
-    <div className="col-span-full py-0.75 text-ink-soft">{label}</div>
+    <div className="col-span-full py-0.75 text-on-surface-variant">{label}</div>
   );
 }
 
@@ -118,7 +118,7 @@ export function Section({
 }) {
   return (
     <section data-gear-section={title}>
-      {title && <h3 className="m-0 mb-1 text-[13px] font-semibold">{title}</h3>}
+      {title && <h3 className="m-0 mb-1 text-label-large">{title}</h3>}
       {children}
     </section>
   );
@@ -126,7 +126,7 @@ export function Section({
 
 export function Rows({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-1 gap-x-8 text-[13px] min-[560px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-8 text-body-medium medium:grid-cols-2">
       {children}
     </div>
   );
@@ -144,11 +144,11 @@ export function ValueRow({
   return (
     <div
       data-stat={label}
-      className="flex items-baseline gap-3 border-b border-solid border-line-soft py-0.75"
+      className="flex items-baseline gap-3 border-b border-solid border-outline-variant/50 py-0.75"
     >
-      <span className="min-w-0 flex-1 text-ink-soft">{label}</span>
+      <span className="min-w-0 flex-1 text-on-surface-variant">{label}</span>
       <span
-        className={`flex-none font-jetbrains-mono text-[12.5px] ${className}`}
+        className={`flex-none ${/\d/.test(value) ? "font-mono text-body-small" : ""} ${className}`}
       >
         {value}
       </span>

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { saveScreenshotGear } from "@/app/members/gear-actions";
-import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
 import { ScreenshotPicker } from "@/components/ScreenshotPicker";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import { mergeContents, NO_CONTENTS } from "@/lib/gear/contents";
 import { toEntry, type ScreenshotGear } from "@/lib/gear/entries";
 import {
@@ -159,7 +161,7 @@ export function GearScreenshots({
       keepOpen={shots.length > 0}
       onClose={onClose}
     >
-      <div className="text-[13px] leading-[1.45] text-muted">
+      <div className="text-body-medium text-on-surface-variant">
         Подойдёт карточка предмета, экран снаряжения или инвентарь. С карточки
         контейнера читаются и артефакты, и итоговые характеристики. Если список
         не помещается, прокрутите его и добавьте ещё один снимок. Чем меньше
@@ -192,21 +194,19 @@ export function GearScreenshots({
       )}
 
       {hasFailed && (
-        <div role="alert" className="text-[13px] text-tone-red-55">
+        <div role="alert" className="text-body-medium text-error">
           Не удалось сохранить. Обновите страницу и попробуйте ещё раз
         </div>
       )}
       <div className="flex items-center justify-end gap-2 pt-1">
         {typeof gear === "string" && gear && (
-          <span className="mr-auto text-[12.5px] text-tone-amber-52">
-            {gear}
-          </span>
+          <span className="mr-auto text-body-small text-warning">{gear}</span>
         )}
         <button
           type="button"
           disabled={isSaving}
           onClick={onClose}
-          className={DIALOG_BUTTON}
+          className={button("text")}
         >
           Отмена
         </button>
@@ -215,7 +215,7 @@ export function GearScreenshots({
           data-gear-save
           disabled={isSaving || !isReady}
           onClick={save}
-          className={DIALOG_MAIN_BUTTON}
+          className={button("filled")}
         >
           {isSaving
             ? "Сохраняю…"
@@ -253,9 +253,9 @@ function ShotCard({
   return (
     <section
       data-gear-shot={file.name}
-      className="flex-none overflow-hidden rounded-md border border-solid border-line"
+      className="flex-none overflow-hidden rounded-md bg-surface-container"
     >
-      <div className="flex items-center gap-3 border-b border-solid border-line-soft bg-head px-3 py-2">
+      <div className="flex items-center gap-3 px-3 py-2">
         <Preview file={file} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {players.length > 1 ? (
@@ -264,7 +264,7 @@ function ShotCard({
               disabled={disabled || status === "reading"}
               aria-label={`Чьё снаряжение: ${file.name}`}
               onChange={(event) => onChange({ playerUuid: event.target.value })}
-              className="h-8 w-full max-w-60 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13.5px] font-medium text-ink outline-none focus:border-ink"
+              className={`${TEXT_FIELD} h-8 w-full max-w-60 px-2`}
             >
               {!player && <option value="">Чьё снаряжение?</option>}
               {players.map(({ uuid, name }) => (
@@ -274,38 +274,36 @@ function ShotCard({
               ))}
             </select>
           ) : (
-            <span className="truncate text-sm font-medium">{player?.name}</span>
+            <span className="truncate text-label-large">{player?.name}</span>
           )}
           {owner && owner !== player?.name && (
-            <span className="truncate text-[12px] text-tone-amber-52">
+            <span className="truncate text-body-small text-warning">
               Ник на скриншоте: {owner}
             </span>
           )}
         </div>
-        <button
-          type="button"
+        <RemoveButton
+          label={`Убрать скриншот ${file.name}`}
           disabled={disabled}
-          aria-label={`Убрать скриншот ${file.name}`}
-          title="Убрать"
           onClick={onRemove}
-          className="size-8 flex-none cursor-pointer rounded-md border-0 bg-transparent text-[15px] text-muted hover:text-ink disabled:opacity-50"
-        >
-          ✕
-        </button>
+        />
       </div>
 
       {status === "reading" && (
-        <div role="status" className="px-3 py-3 text-[13px] text-muted">
+        <div
+          role="status"
+          className="px-3 py-3 text-body-medium text-on-surface-variant"
+        >
           Распознаю… При первом запуске загружается распознаватель, около 20 МБ.
         </div>
       )}
       {status === "failed" && (
-        <div role="alert" className="px-3 py-3 text-[13px] text-tone-red-55">
+        <div role="alert" className="px-3 py-3 text-body-medium text-error">
           Не удалось распознать. Проверьте интернет и добавьте скриншот ещё раз
         </div>
       )}
       {status === "read" && rows.length === 0 && (
-        <div className="px-3 py-3 text-[13px] text-muted">
+        <div className="px-3 py-3 text-body-medium text-on-surface-variant">
           Названий предметов не нашлось. Нужен снимок без сильного сжатия, где
           видно название и уровень.
         </div>
@@ -323,13 +321,14 @@ function ShotCard({
   );
 }
 
-const NOTICE = "text-tone-amber-52";
-const NEWS = "text-tone-green-52";
+const NOTICE = "text-warning";
+const NEWS = "text-success";
+const SAME = "text-on-surface-variant";
 
 /** How a title compares with what the site already has. */
 function describe(row: Row, known?: PlayerGear[]) {
   const { item, level } = row;
-  if (!item) return { text: level ? `+${level}` : "", className: "text-muted" };
+  if (!item) return { text: level ? `+${level}` : "", className: SAME };
   if (!row.isSure) return { text: "проверьте", className: NOTICE };
   if (!known) return { text: "", className: "" };
   const saved = known.find(({ id }) => id === item.id);
@@ -357,7 +356,7 @@ function describe(row: Row, known?: PlayerGear[]) {
     }
   }
   return isConfirmed(saved)
-    ? { text: "уже есть", className: "text-muted" }
+    ? { text: "уже есть", className: SAME }
     : { text: "будет подтверждено", className: NEWS };
 }
 
@@ -380,7 +379,7 @@ function TitleRow({
   return (
     <div
       data-gear-title={name}
-      className="flex flex-col gap-1.5 border-b border-solid border-line-soft px-3 py-2 last:border-b-0"
+      className="flex flex-col gap-1.5 border-t border-solid border-outline-variant/50 px-3 py-2"
     >
       <div className="flex items-center gap-2.5">
         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
@@ -389,22 +388,21 @@ function TitleRow({
             checked={isOn}
             disabled={disabled || !item}
             onChange={() => onChange({ isOn: !isOn })}
-            className="m-0 flex-none accent-ink"
           />
           <span className="min-w-0 flex-1">
             <span
-              className={`line-clamp-3 text-sm leading-tight ${item ? "font-medium" : "text-muted"}`}
+              className={`line-clamp-3 text-body-medium ${item ? "font-medium" : "text-on-surface-variant"}`}
             >
               {name}
             </span>
             {skin && (
-              <span className="block truncate text-[12px] text-muted">
+              <span className="block truncate text-body-small text-on-surface-variant">
                 скин {skin}
               </span>
             )}
           </span>
         </label>
-        <span className={`flex-none text-[12px] ${status.className}`}>
+        <span className={`flex-none text-body-small ${status.className}`}>
           {status.text}
         </span>
         {item && canUpgrade(item.kind) && (
@@ -428,7 +426,7 @@ function TitleRow({
       )}
       {item && totalCount > 0 && holdsArtefacts(item.kind) && (
         <details open className="pl-6">
-          <summary className="w-fit cursor-pointer text-[12.5px] text-muted hover:text-ink">
+          <summary className="w-fit cursor-pointer text-body-small text-on-surface-variant hover:text-on-surface">
             Итоговые характеристики: {totalCount}
           </summary>
           <div className="pt-1.5">
@@ -476,7 +474,7 @@ function Preview({ file }: { file: File }) {
       target="_blank"
       title="Открыть скриншот"
       aria-label={`Открыть скриншот ${file.name}`}
-      className="h-12 w-20 flex-none rounded-[5px] border border-solid border-line bg-cover bg-center"
+      className="h-12 w-20 flex-none rounded-sm border border-solid border-outline-variant bg-cover bg-center"
     />
   );
 }

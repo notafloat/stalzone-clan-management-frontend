@@ -27,7 +27,7 @@ export const MAX_ARTEFACTS = 10;
 
 /** The game writes names in these colours, by an item's rank or an artefact's grade. */
 const GAME_COLORS = {
-  white: "var(--dim-190)",
+  white: "var(--md-sys-color-outline)",
   green: "oklch(0.72 0.16 145)",
   blue: "oklch(0.62 0.15 275)",
   magenta: "oklch(0.62 0.2 330)",

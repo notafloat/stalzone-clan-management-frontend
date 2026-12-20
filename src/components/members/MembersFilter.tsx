@@ -1,191 +1,103 @@
-"use client";
-
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { WARNING } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/SearchField";
+import { CHIP_ROW } from "@/components/ui/styles";
 import {
   CLAN_RANKS,
   needsAttention,
   type MemberData,
 } from "@/lib/members/members";
-import {
-  sortBy,
-  type SortKey,
-  type SortState,
-} from "@/lib/members/roster-sort";
 import type { AbsenceRules } from "@/lib/settings/settings";
 import type { ClanRank } from "@/lib/stalzone/types";
+import { RankIcon } from "./RankBadge";
 
-export type RankFilter = ClanRank | "all";
-
-const BUTTON_BASE =
-  "flex-none h-8 inline-flex items-center gap-1.75 px-2.75 py-0 rounded-md border-solid border text-[13px] font-medium cursor-pointer";
-const BUTTON_IDLE = "border-edge-217 bg-surface text-ink";
-const COUNT_BASE = "font-jetbrains-mono text-[12px]";
-const COUNT_IDLE = "text-muted";
-const FIELD =
-  "rounded-md border border-solid border-edge-213 bg-surface text-[13.5px]";
-
-const SELECTED_STYLES = {
-  rank: {
-    button: "border-ink bg-ink text-on-ink",
-    count: "text-on-ink/62",
-  },
-  attention: {
-    button: "border-[oklch(0.82_0.1_80)] bg-tone-yellow-96 text-tone-amber-52",
-    count: "text-tone-amber-52",
-  },
+export type RosterFilter = {
+  /** Null is all of them. */
+  rank: ClanRank | null;
+  attentionOnly: boolean;
+  /** A part of a nickname or a tag. */
+  query: string;
 };
 
-const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-  { key: "pos", label: "По порядку" },
-  { key: "rank", label: "По званию" },
-  { key: "name", label: "По нику" },
-  { key: "joinTime", label: "По дате вступления" },
-  { key: "lastLogin", label: "По последнему входу" },
-  { key: "daysSinceLastLogin", label: "Дольше не заходили" },
-];
+export const NO_FILTER: RosterFilter = {
+  rank: null,
+  attentionOnly: false,
+  query: "",
+};
 
 function countMembers(members: MemberData[], rules: AbsenceRules) {
-  const rankCounts: Partial<Record<ClanRank, number>> = {};
-  let attentionCount = 0;
+  const byRank: Partial<Record<ClanRank, number>> = {};
+  let attention = 0;
   for (const member of members) {
-    rankCounts[member.rank] = (rankCounts[member.rank] ?? 0) + 1;
-    if (needsAttention(member, rules)) attentionCount++;
+    byRank[member.rank] = (byRank[member.rank] ?? 0) + 1;
+    if (needsAttention(member, rules)) attention++;
   }
-  return { rankCounts, attentionCount };
+  return { byRank, attention };
 }
 
 export function MembersFilter({
   members,
   rules,
-  rank,
-  onRankChange,
-  attentionOnly,
-  onAttentionOnlyChange,
-  query,
-  onQueryChange,
-  sort,
-  onSortChange,
-  isMobile,
+  filter,
+  onChange,
 }: {
   /** The full list rather than the filtered one, so the counts stay stable. */
   members: MemberData[];
   rules: AbsenceRules;
-  rank: RankFilter;
-  onRankChange: (rank: RankFilter) => void;
-  attentionOnly: boolean;
-  onAttentionOnlyChange: (value: boolean) => void;
-  query: string;
-  onQueryChange: (value: string) => void;
-  sort: SortState;
-  onSortChange: (sort: SortState) => void;
-  isMobile: boolean;
+  filter: RosterFilter;
+  onChange: (filter: RosterFilter) => void;
 }) {
-  const { rankCounts, attentionCount } = useMemo(
+  const { byRank, attention } = useMemo(
     () => countMembers(members, rules),
     [members, rules],
   );
+  const { rank, attentionOnly, query } = filter;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-      <div className="flex max-w-full scrollbar-none gap-1.5 overflow-x-auto p-px">
-        <FilterButton
-          selected={rank === "all"}
-          count={members.length}
-          onClick={() => onRankChange("all")}
-        >
-          <span>Все</span>
-        </FilterButton>
-
-        {CLAN_RANKS.map(({ id, label, color }) => {
-          const count = rankCounts[id] ?? 0;
-          return (
-            <FilterButton
-              key={id}
-              selected={rank === id}
-              count={count}
-              isMuted={count === 0}
-              onClick={() => onRankChange(id)}
-            >
-              <span
-                style={{ backgroundColor: color }}
-                className="h-2 w-2 rounded-xs"
-              />
-              <span>{label}</span>
-            </FilterButton>
-          );
-        })}
-      </div>
-
-      <FilterButton
-        variant="attention"
-        selected={attentionOnly}
-        count={attentionCount}
-        onClick={() => onAttentionOnlyChange(!attentionOnly)}
-      >
-        <span>Требуют внимания</span>
-      </FilterButton>
-
-      <div className="flex-1" />
-
-      {isMobile && (
-        <select
-          value={sort.key}
-          aria-label="Сортировка"
-          onChange={(event) =>
-            onSortChange(sortBy(event.target.value as SortKey))
-          }
-          className={`${FIELD} h-9 px-2`}
-        >
-          {/* Sorting by a column only the table has still needs a matching option. */}
-          {!SORT_OPTIONS.some(({ key }) => key === sort.key) && (
-            <option value={sort.key}>По порядку</option>
-          )}
-          {SORT_OPTIONS.map(({ key, label }) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
-      )}
-
-      <input
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <SearchField
+        label="Ник или пометка"
         value={query}
-        onChange={(event) => onQueryChange(event.target.value)}
-        placeholder="Ник или пометка"
-        aria-label="Поиск по нику или пометке"
-        className={`${FIELD} h-8.5 max-w-70 flex-[1_1_180px] px-2.5 outline-none placeholder:text-dim-179 focus:border-ink`}
+        onChange={(next) => onChange({ ...filter, query: next })}
+        className="medium:max-w-80"
       />
+      <div role="group" aria-label="Фильтры" className={CHIP_ROW}>
+        <FilterChip
+          count={members.length}
+          isSelected={rank === null}
+          onClick={() => onChange({ ...filter, rank: null })}
+        >
+          Все
+        </FilterChip>
+        {CLAN_RANKS.map(({ id, label }) => (
+          <FilterChip
+            key={id}
+            icon={<RankIcon rank={id} />}
+            count={byRank[id] ?? 0}
+            isSelected={rank === id}
+            // A second click takes the filter away.
+            onClick={() =>
+              onChange({ ...filter, rank: rank === id ? null : id })
+            }
+          >
+            {label}
+          </FilterChip>
+        ))}
+        <span
+          aria-hidden
+          className="mx-1 h-6 w-px flex-none bg-outline-variant medium:hidden"
+        />
+        <FilterChip
+          icon={<Icon path={WARNING} size={18} className="text-warning" />}
+          count={attention}
+          isSelected={attentionOnly}
+          onClick={() => onChange({ ...filter, attentionOnly: !attentionOnly })}
+        >
+          Требуют внимания
+        </FilterChip>
+      </div>
     </div>
-  );
-}
-
-function FilterButton({
-  variant = "rank",
-  selected,
-  count,
-  isMuted = false,
-  onClick,
-  children,
-}: {
-  variant?: keyof typeof SELECTED_STYLES;
-  selected: boolean;
-  count: number;
-  isMuted?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  const styles = SELECTED_STYLES[variant];
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`${BUTTON_BASE} ${selected ? styles.button : BUTTON_IDLE} ${isMuted ? "opacity-55" : ""}`}
-    >
-      {children}
-      <span className={`${COUNT_BASE} ${selected ? styles.count : COUNT_IDLE}`}>
-        {count}
-      </span>
-    </button>
   );
 }

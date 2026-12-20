@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { saveGear } from "@/app/members/gear-actions";
-import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
 import { LocalTime } from "@/components/LocalTime";
+import { button } from "@/components/ui/styles";
 import { toEntry, type GearChanges } from "@/lib/gear/entries";
 import {
   categoryLabel,
@@ -47,18 +48,20 @@ export function GearDetails({
     <Dialog title={item.name} keepOpen={false} onClose={onClose}>
       <div className="flex items-center gap-3">
         <GearIcon item={item} />
-        <div className="min-w-0 flex-1 text-[13.5px] leading-[1.45]">
+        <div className="min-w-0 flex-1 text-body-medium">
           <div className="flex flex-wrap items-center gap-x-2">
             <span
               className="size-1.75 flex-none rounded-full"
               style={{ backgroundColor: rankColor(item.rank) }}
             />
             {rankLabel(item.rank)}
-            <span className="text-muted">{categoryLabel(item)}</span>
+            <span className="text-on-surface-variant">
+              {categoryLabel(item)}
+            </span>
           </div>
-          <div className="truncate text-muted">{player.name}</div>
+          <div className="truncate text-on-surface-variant">{player.name}</div>
         </div>
-        <span className="flex-none font-jetbrains-mono text-lg font-semibold">
+        <span className="flex-none font-mono text-title-medium">
           {formatLevel(item.kind, item.level)}
         </span>
       </div>
@@ -83,7 +86,7 @@ export function GearDetails({
       )}
       <ItemCharacteristics path={gearStatsPath(item)} />
       <div className="flex justify-end pt-1">
-        <button type="button" onClick={onClose} className={DIALOG_BUTTON}>
+        <button type="button" onClick={onClose} className={button("text")}>
           Закрыть
         </button>
       </div>
@@ -117,7 +120,7 @@ function Confirmation({
 
   if (isConfirmed(item)) {
     return (
-      <div className="text-[12.5px] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         Подтверждено {date} · {SOURCE_LABELS[item.source]}
         {item.confirmedBy && `, ${item.confirmedBy}`}
       </div>
@@ -127,12 +130,10 @@ function Confirmation({
   return (
     <div
       data-gear-unconfirmed
-      className="flex flex-col gap-2 rounded-md border border-solid border-line bg-head px-3 py-2.5 text-[13px] leading-[1.45]"
+      className="flex flex-col gap-2 rounded-md bg-surface-container-highest px-4 py-3 text-body-medium"
     >
       <span>
-        <span className="font-semibold text-tone-amber-52">
-          Не подтверждено.
-        </span>{" "}
+        <span className="font-medium text-warning">Не подтверждено.</span>{" "}
         Предмет видели в операции {date}, с тех пор его могли продать или
         переделать.
       </span>
@@ -142,7 +143,7 @@ function Confirmation({
             type="button"
             disabled={isSaving}
             onClick={() => save({ set: [entry], removed: [] })}
-            className={DIALOG_MAIN_BUTTON}
+            className={button("filled", "small")}
           >
             Предмет ещё есть
           </button>
@@ -150,12 +151,12 @@ function Confirmation({
             type="button"
             disabled={isSaving}
             onClick={() => save({ set: [], removed: [item.id] })}
-            className={DIALOG_BUTTON}
+            className={button("text", "small")}
           >
             Уже нет, убрать
           </button>
           {hasFailed && (
-            <span role="alert" className="text-tone-red-55">
+            <span role="alert" className="text-error">
               Не удалось сохранить
             </span>
           )}
@@ -169,7 +170,7 @@ function TotalsList({ totals, canEdit }: { totals: Totals; canEdit: boolean }) {
   const rows = listTotals(totals);
   if (rows.length === 0) {
     return (
-      <div className="text-[13px] leading-[1.45] text-muted">
+      <div className="text-body-medium text-on-surface-variant">
         Пока неизвестны: API игры не сообщает точное качество и дополнительные
         свойства артефактов.
         {canEdit &&

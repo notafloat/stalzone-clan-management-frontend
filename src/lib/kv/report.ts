@@ -29,6 +29,9 @@ export type ReportRow = {
   score: number;
 };
 
+/** In percent. Less than that stands out. */
+export const LOW_ATTENDANCE = 50;
+
 const STAGE_COUNT = 3;
 
 const MONTHS = [

@@ -66,6 +66,18 @@ An artefact gets one additional property at +5, +10 and +15. Each has its own se
 
 Officers and above can put up to three short tags next to a member's nickname: a preset («Бой», «Ралик», «Био», in `src/lib/members/tags.ts`) or their own text. The whole clan sees them, unlike notes.
 
+## Design
+
+The site follows Material Design 3, dark first. The colour roles, type and shape scales are tokens in `src/app/globals.css`, and the shared controls are in `src/components/ui/`.
+
+- **Colour:** name the role and not the colour (`bg-surface-container-low`, `text-on-surface-variant`). Panels are told apart by their surface and not by shadows, and text on a `*-container` is the matching `on-*-container`. What is selected has `secondary-container`.
+- **Type:** the M3 names (`text-title-medium`, `text-body-small`). Numbers, dates and counts are in `font-mono`.
+- **Windows:** `medium:` from 600 px, `expanded:` from 840 px and `large:` from 1200 px. Navigation is a bar at the bottom below 600 px, with a section's pages as tabs under the top app bar, and a rail above it, with every page in it and lines between the sections. Both are in `src/components/layout/destinations.ts`.
+- **Interaction:** `state-layer` gives hover, focus and pressed states, so no `hover:bg-*`.
+- **Icons:** Material Symbols, as paths in `ui/icons.ts`.
+
+The columns of the roster show by the width of the table, as a player's sheet takes a part of a large window. In a smaller one the sheet is modal: at the side, or from the bottom of a phone. The open player is in the address (`?player=`), and so are the filters and the sorting, so the way back from a profile finds the roster as it was.
+
 ## Deploying
 
 1. Set the variables from `.env.example` on the server, with new secrets and a real database password. The server won't start if a required one is missing.

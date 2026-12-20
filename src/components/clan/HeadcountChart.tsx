@@ -23,14 +23,15 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
       title="Численность по дням"
       aside={
         <PanelAsideText>
-          {days[0]?.label} — {days[lastIndex]?.label}
+          {`${days[0]?.label} — ${days[lastIndex]?.label}`}
         </PanelAsideText>
       }
       className="flex-[999_1_560px]"
     >
-      <div className="px-4 pt-4.5 pb-3.5">
-        <div className="overflow-x-auto">
-          <div className="min-w-120">
+      <div className="px-4 pb-4">
+        {/* On a phone it scrolls, from the last days on: that is where a right-to-left box starts. */}
+        <div className="overflow-x-auto [direction:rtl]">
+          <div className="min-w-120 [direction:ltr]">
             <div className={`flex h-50 items-end ${COLUMN_GAP}`}>
               {days.map((day, index) => {
                 const isToday = index === lastIndex;
@@ -41,12 +42,12 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
                     className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.25"
                   >
                     <span
-                      className={`font-jetbrains-mono text-[10.5px] ${isToday ? "text-ink" : "text-muted"}`}
+                      className={`font-mono text-label-small ${isToday ? "text-on-surface" : "text-on-surface-variant"}`}
                     >
                       {day.count}
                     </span>
                     <div
-                      className={`w-full rounded-t-xs ${isToday ? "bg-tone-lime-86" : "bg-edge-207"}`}
+                      className={`w-full rounded-t-xs ${isToday ? "bg-primary" : "bg-outline-variant"}`}
                       style={{ height: `${(day.count / peak) * 100}%` }}
                     />
                   </div>
@@ -54,24 +55,26 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
               })}
             </div>
             <div
-              className={`flex border-t border-solid border-edge-207 pt-1.5 ${COLUMN_GAP}`}
+              className={`flex border-t border-solid border-outline-variant pt-1.5 ${COLUMN_GAP}`}
             >
               {days.map((day) => (
                 <div
                   key={day.label}
-                  className="flex min-w-0 flex-1 flex-col items-center gap-0.5 font-jetbrains-mono text-[10.5px] leading-[1.25]"
+                  className="flex min-w-0 flex-1 flex-col items-center gap-0.5 font-mono text-label-small"
                 >
                   <span
                     className={
-                      day.isWeekend ? "font-bold text-ink" : "text-dim-154"
+                      day.isWeekend
+                        ? "font-bold text-on-surface"
+                        : "text-on-surface-variant"
                     }
                   >
                     {day.dayOfMonth}
                   </span>
-                  <span className="text-tone-green-52">
+                  <span className="text-success">
                     {day.joined > 0 && `+${day.joined}`}
                   </span>
-                  <span className="text-tone-red-55">
+                  <span className="text-error">
                     {day.left > 0 && `−${day.left}`}
                   </span>
                 </div>
@@ -79,15 +82,13 @@ export function HeadcountChart({ days }: { days: HeadcountDay[] }) {
             </div>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-4 text-[12.5px] text-muted">
+        <div className="mt-3 flex flex-wrap gap-4 text-body-small text-on-surface-variant">
           <span>
-            <span className="font-jetbrains-mono text-tone-green-52">+n</span>{" "}
-            вступили
+            <span className="font-mono text-success">+n</span> вступили
           </span>
           <span>жирным — выходные</span>
           <span>
-            <span className="font-jetbrains-mono text-tone-red-55">−n</span>{" "}
-            ушли
+            <span className="font-mono text-error">−n</span> ушли
           </span>
         </div>
       </div>

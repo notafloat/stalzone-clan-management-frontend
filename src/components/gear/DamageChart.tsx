@@ -11,7 +11,7 @@ import {
 import { damageAt, type DamageCurve } from "@/lib/gear/damage";
 
 const HEIGHT = 230;
-const MARGIN = { top: 22, right: 16, bottom: 26, left: 40 };
+const MARGIN = { top: 22, right: 20, bottom: 26, left: 40 };
 /** In a fixed order, checked for colour blindness in all pairs, as the lines cross. */
 const COLORS = [
   "var(--series-1)",
@@ -78,7 +78,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
               x={MARGIN.left - 8}
               y={10}
               textAnchor="end"
-              className="fill-muted text-[10.5px]"
+              className="fill-on-surface-variant text-label-small"
             >
               урон
             </text>
@@ -88,7 +88,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
                 x={x(tick)}
                 y={base + 17}
                 textAnchor="middle"
-                className="fill-muted font-jetbrains-mono text-[10.5px]"
+                className="fill-on-surface-variant font-mono text-label-small"
               >
                 {format(tick)}
                 {tick === xMax && " м"}
@@ -100,7 +100,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
                 x2={x(hovered)}
                 y1={MARGIN.top}
                 y2={base}
-                className="stroke-edge-207"
+                className="stroke-outline-variant"
                 strokeWidth={1}
               />
             )}
@@ -130,7 +130,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
                       cy={y(damage)}
                       r={4.5}
                       fill={color}
-                      className="stroke-surface"
+                      className="stroke-surface-container-low"
                       strokeWidth={2}
                     />
                   )}
@@ -141,7 +141,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
                       cy={y(minDamage)}
                       r={4}
                       stroke={color}
-                      className="fill-surface"
+                      className="fill-surface-container-low"
                       strokeWidth={2}
                     />
                   )}
@@ -174,7 +174,9 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
         )}
         {hovered !== null && (
           <Tooltip x={x(hovered)} width={width}>
-            <div className="mb-1 font-semibold text-ink">{hovered} м</div>
+            <div className="mb-1 font-mono text-label-large text-on-surface">
+              {hovered} м
+            </div>
             {weapons
               .map((weapon) => ({
                 weapon,
@@ -193,7 +195,7 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
           </Tooltip>
         )}
       </div>
-      <ul className="flex flex-col gap-1.5 text-[13px]">
+      <ul className="flex flex-col gap-1.5 text-body-medium">
         {weapons.map((weapon) => (
           <li key={weapon.id} className="flex items-baseline gap-2">
             <span
@@ -201,16 +203,18 @@ export function DamageChart({ weapons }: { weapons: Weapon[] }) {
               className="h-0.5 w-4 flex-none -translate-y-1 rounded-full"
               style={{ backgroundColor: colorOf(weapon) }}
             />
-            <span className="text-ink-soft">
+            <span className="text-on-surface-variant">
               {weapon.name && (
-                <span className="font-semibold text-ink">{weapon.name}: </span>
+                <span className="font-medium text-on-surface">
+                  {weapon.name}:{" "}
+                </span>
               )}
               <Summary curve={weapon.curve} />
             </span>
           </li>
         ))}
       </ul>
-      <p className="m-0 text-[12.5px] leading-[1.45] text-muted">
+      <p className="m-0 text-body-small text-on-surface-variant">
         Закрашенная точка — конец эффективной дистанции, до неё урон полный.
         Полая — дальше урон уже не падает. Черта на конце линии — максимальная
         дистанция. Что между точками урон падает равномерно — предположение.

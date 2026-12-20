@@ -3,10 +3,22 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { StatCard, StatGrid } from "@/components/StatCard";
+import { Icon } from "@/components/ui/Icon";
+import {
+  ARROW_BACK,
+  CHEVRON_LEFT,
+  CHEVRON_RIGHT,
+  DOWNLOAD,
+} from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { SortArrow } from "@/components/ui/SortArrow";
+import { button, ICON_BUTTON, TEXT_FIELD } from "@/components/ui/styles";
 import type { KvMark, KvStats, KvWar } from "@/lib/kv/kv";
 import {
   buildReport,
   killDeathRatio,
+  LOW_ATTENDANCE,
   monthOf,
   periodLabel,
   reportCsv,
@@ -34,10 +46,10 @@ type SortKey =
   | "kd"
   | "score";
 
-const KINDS: { id: Kind; label: string }[] = [
-  { id: "week", label: "Неделя" },
-  { id: "month", label: "Месяц" },
-  { id: "all", label: "Всё время" },
+const KINDS: { value: Kind; label: string }[] = [
+  { value: "week", label: "Неделя" },
+  { value: "month", label: "Месяц" },
+  { value: "all", label: "Всё время" },
 ];
 const COLUMNS: { key: SortKey; label: string; title: string }[] = [
   { key: "wars", label: "КВ", title: "Сколько КВ игрок был в составе" },
@@ -55,7 +67,6 @@ const COLUMNS: { key: SortKey; label: string; title: string }[] = [
   { key: "kd", label: "K/D", title: "Убийства к смертям" },
   { key: "score", label: "Счёт", title: "Сумма счёта по скриншотам" },
 ];
-const LOW_ATTENDANCE = 50;
 const numbers = new Intl.NumberFormat("ru-RU");
 const ratio = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 2,
@@ -144,18 +155,10 @@ export function KvReport({
   }
 
   const { summary } = report;
-  const segment = (isOn: boolean) =>
-    `h-8 cursor-pointer whitespace-nowrap rounded-[5px] border-0 px-3 text-[13px] font-medium ${
-      isOn
-        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.14)]"
-        : "bg-transparent text-ink-soft"
-    }`;
-  const navButton =
-    "h-8 w-8.5 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface p-0 text-sm text-ink-soft hover:bg-hover";
   const headerButton =
-    "flex h-11 w-full cursor-pointer items-center justify-end gap-1 border-0 bg-transparent px-3 text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-ink-soft uppercase";
+    "flex h-11 w-full cursor-pointer items-center justify-end gap-1 border-0 bg-transparent px-3 text-label-medium whitespace-nowrap text-on-surface-variant";
   const arrow = (key: SortKey) =>
-    sort.key === key ? (sort.dir > 0 ? "↑" : "↓") : "";
+    sort.key === key && <SortArrow isAscending={sort.dir > 0} />;
   const toggleSort = (key: SortKey) =>
     setSort((current) => ({
       key,
@@ -173,86 +176,76 @@ export function KvReport({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-solid border-line pb-4">
-        <div className="min-w-0">
+      <PageHeader title="Отчёт по КВ" supporting={periodLabel(period)}>
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/kv"
-            className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase no-underline hover:text-ink"
+            className={`${button("text", "small")} max-medium:-ml-3.5`}
           >
-            ← Активность на КВ
+            <Icon path={ARROW_BACK} size={18} />
+            Активность
           </Link>
-          <h1 className="mt-1 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Отчёт по КВ
-          </h1>
-          <div
-            data-report-period
-            className="mt-1.5 text-[13.5px] text-ink-soft"
+          <button
+            type="button"
+            disabled={rows.length === 0}
+            onClick={download}
+            className={button("outlined", "small")}
           >
-            {periodLabel(period)}
-          </div>
+            <Icon path={DOWNLOAD} size={18} />
+            Скачать CSV
+          </button>
         </div>
-        <button
-          type="button"
-          disabled={rows.length === 0}
-          onClick={download}
-          className="h-8 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13px] font-medium hover:bg-hover disabled:cursor-default disabled:opacity-45"
-        >
-          Скачать CSV
-        </button>
-      </div>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
-          {KINDS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={kind === id}
-              onClick={() => setKind(id)}
-              className={segment(kind === id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedButton
+          label="Период"
+          options={KINDS}
+          value={kind}
+          onChange={setKind}
+        />
         {kind === "week" && (
           <>
-            <button
-              type="button"
-              title="Предыдущая неделя"
-              onClick={() => setWeek(shiftDate(week, -7))}
-              className={navButton}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              title="Следующая неделя"
-              onClick={() => setWeek(shiftDate(week, 7))}
-              className={navButton}
-            >
-              →
-            </button>
-            <select
-              value={weeksWithWars.includes(week) ? week : ""}
-              aria-label="Неделя"
-              onChange={(event) => {
-                if (event.target.value) setWeek(event.target.value);
-              }}
-              className="h-8 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13px] text-ink"
-            >
-              <option value="">Недели с КВ…</option>
-              {weeksWithWars.map((start) => (
-                <option key={start} value={start}>
-                  {periodLabel({ kind: "week", start })}
-                </option>
-              ))}
-            </select>
+            <div className="flex min-w-0 items-center gap-1">
+              <button
+                type="button"
+                title="Предыдущая неделя"
+                aria-label="Предыдущая неделя"
+                onClick={() => setWeek(shiftDate(week, -7))}
+                className={`${ICON_BUTTON} size-8`}
+              >
+                <Icon path={CHEVRON_LEFT} size={20} />
+              </button>
+              <select
+                value={weeksWithWars.includes(week) ? week : ""}
+                aria-label="Неделя"
+                onChange={(event) => {
+                  if (event.target.value) setWeek(event.target.value);
+                }}
+                className={`${TEXT_FIELD} h-8 px-2`}
+              >
+                <option value="">Недели с КВ…</option>
+                {weeksWithWars.map((start) => (
+                  <option key={start} value={start}>
+                    {periodLabel({ kind: "week", start })}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                title="Следующая неделя"
+                aria-label="Следующая неделя"
+                onClick={() => setWeek(shiftDate(week, 7))}
+                className={`${ICON_BUTTON} size-8`}
+              >
+                <Icon path={CHEVRON_RIGHT} size={20} />
+              </button>
+            </div>
             {week !== weekStart(today) && (
               <button
                 type="button"
                 onClick={() => setWeek(weekStart(today))}
-                className="h-8 cursor-pointer rounded-md border-0 bg-transparent px-2 text-[13px] text-muted hover:text-ink"
+                className={button("text", "small")}
               >
                 Эта неделя
               </button>
@@ -264,18 +257,20 @@ export function KvReport({
             <button
               type="button"
               title="Предыдущий месяц"
+              aria-label="Предыдущий месяц"
               onClick={() => setMonth(shiftMonth(month, -1))}
-              className={navButton}
+              className={`${ICON_BUTTON} size-8`}
             >
-              ←
+              <Icon path={CHEVRON_LEFT} size={20} />
             </button>
             <button
               type="button"
               title="Следующий месяц"
+              aria-label="Следующий месяц"
               onClick={() => setMonth(shiftMonth(month, 1))}
-              className={navButton}
+              className={`${ICON_BUTTON} size-8`}
             >
-              →
+              <Icon path={CHEVRON_RIGHT} size={20} />
             </button>
           </>
         )}
@@ -326,7 +321,7 @@ export function KvReport({
       </StatGrid>
 
       {rows.length === 0 ? (
-        <div className="rounded-md border border-solid border-line bg-surface p-10 text-center text-sm text-muted">
+        <div className="rounded-md bg-surface-container-low p-10 text-center text-body-medium text-on-surface-variant">
           За этот период КВ не было.
           {kind === "week" && weeksWithWars.length > 0 && (
             <>
@@ -334,7 +329,7 @@ export function KvReport({
               <button
                 type="button"
                 onClick={() => setWeek(weeksWithWars[0])}
-                className="cursor-pointer border-0 bg-transparent p-0 text-sm text-ink underline"
+                className="cursor-pointer border-0 bg-transparent p-0 text-label-large text-primary"
               >
                 Открыть последнюю неделю с КВ
               </button>
@@ -342,18 +337,19 @@ export function KvReport({
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
+        <div className="overflow-x-auto rounded-md bg-surface-container-low">
           <div className="min-w-250">
             <div
-              className="grid border-b border-solid border-line bg-head"
+              className="grid border-b border-solid border-outline-variant bg-surface-container"
               style={{ gridTemplateColumns: columns }}
             >
               <button
                 type="button"
                 onClick={() => toggleSort("name")}
-                className={`${headerButton} sticky left-0 z-2 justify-start bg-head px-4`}
+                className={`${headerButton} sticky left-0 z-2 justify-start bg-surface-container px-4`}
               >
-                Игрок<span className="text-ink">{arrow("name")}</span>
+                Игрок
+                {arrow("name")}
               </button>
               {COLUMNS.map(({ key, label, title }) => (
                 <button
@@ -365,7 +361,7 @@ export function KvReport({
                   className={headerButton}
                 >
                   {label}
-                  <span className="text-ink">{arrow(key)}</span>
+                  {arrow(key)}
                 </button>
               ))}
             </div>
@@ -373,39 +369,39 @@ export function KvReport({
               const kd = killDeathRatio(row);
               const isMe = row.name === me;
               const cell =
-                "font-jetbrains-mono flex items-center justify-end px-3 text-[13px]";
+                "font-mono flex items-center justify-end px-3 text-body-medium";
               return (
                 <div
                   key={row.uuid}
                   data-report-row={row.name}
-                  className={`grid min-h-10 border-t border-solid border-line-240 ${isMe ? "bg-tone-lime-975" : "bg-surface"}`}
+                  className={`grid min-h-10 border-t border-solid border-outline-variant/50 ${isMe ? "bg-mine" : "bg-surface-container-low"}`}
                   style={{ gridTemplateColumns: columns }}
                 >
                   <div className="sticky left-0 z-1 flex min-w-0 items-center bg-inherit px-4">
                     <Link
                       href={playerPath(row.name)}
-                      className={`min-w-0 truncate text-sm text-ink no-underline ${isMe ? "font-bold" : "font-semibold"}`}
+                      className={`min-w-0 truncate text-body-medium text-on-surface no-underline ${isMe ? "font-bold" : "font-medium"}`}
                     >
                       {row.name}
                     </Link>
                   </div>
                   <div className={cell}>{row.wars}</div>
                   <div
-                    className={`${cell} font-semibold ${row.attendance !== null && row.attendance < LOW_ATTENDANCE ? "text-tone-red-52" : ""}`}
+                    className={`${cell} font-medium ${row.attendance !== null && row.attendance < LOW_ATTENDANCE ? "text-error" : ""}`}
                   >
                     {row.attendance === null ? "—" : `${row.attendance}%`}
                   </div>
                   <div
-                    className={`${cell} ${row.noReason ? "font-semibold text-tone-red-52" : "text-dim-179"}`}
+                    className={`${cell} ${row.noReason ? "font-medium text-error" : "text-outline"}`}
                   >
                     {row.noReason}
                   </div>
                   <div
-                    className={`${cell} ${row.withReason ? "" : "text-dim-179"}`}
+                    className={`${cell} ${row.withReason ? "" : "text-outline"}`}
                   >
                     {row.withReason}
                   </div>
-                  <div className={`${cell} ${row.left ? "" : "text-dim-179"}`}>
+                  <div className={`${cell} ${row.left ? "" : "text-outline"}`}>
                     {row.left}
                   </div>
                   {row.stagesWithStats ? (
@@ -416,13 +412,13 @@ export function KvReport({
                       <div className={cell}>
                         {kd === null ? "—" : ratio.format(kd)}
                       </div>
-                      <div className={`${cell} font-semibold`}>
+                      <div className={`${cell} font-medium`}>
                         {numbers.format(row.score)}
                       </div>
                     </>
                   ) : (
                     <div
-                      className={`${cell} col-span-5 justify-center text-dim-179`}
+                      className={`${cell} col-span-5 justify-center text-outline`}
                     >
                       нет статистики
                     </div>
@@ -433,7 +429,7 @@ export function KvReport({
           </div>
         </div>
       )}
-      <div className="text-[12.5px] leading-[1.5] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         Явка и пропуски считаются только по обязательным КВ. Убийства, смерти,
         помощь и счёт берутся из скриншотов этапов
         {hasStats ? "" : " — за этот период их пока нет"}.

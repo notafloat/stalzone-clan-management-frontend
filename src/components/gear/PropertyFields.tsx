@@ -1,3 +1,5 @@
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import {
   formatTotal,
   totalClassName,
@@ -24,12 +26,12 @@ export function PropertyFields({
 }) {
   const missing = PROPERTIES.filter(({ id }) => totals[id] === undefined);
   return (
-    <div className="grid grid-cols-1 gap-x-5 gap-y-1 min-[560px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-x-5 gap-y-1 medium:grid-cols-2">
       {listTotals(totals).map(({ id, label, value, unit, better }) => (
         <div key={id} data-total={id} className="flex items-center gap-1.5">
           <span
             title={label}
-            className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-tight text-ink-soft"
+            className="line-clamp-2 min-w-0 flex-1 text-body-medium text-on-surface-variant"
           >
             {label}
           </span>
@@ -43,16 +45,11 @@ export function PropertyFields({
             }
             className={`w-21 ${totalClassName(value, better)}`}
           />
-          <button
-            type="button"
+          <RemoveButton
+            label={`Убрать характеристику: ${label}`}
             disabled={disabled}
-            aria-label={`Убрать характеристику: ${label}`}
-            title="Убрать"
             onClick={() => onChange(withoutTotal(totals, id))}
-            className="size-6 flex-none cursor-pointer rounded-md border-0 bg-transparent text-[12px] text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-          >
-            ✕
-          </button>
+          />
         </div>
       ))}
       {missing.length > 0 && (
@@ -63,9 +60,9 @@ export function PropertyFields({
           onChange={({ target: { value: id } }) =>
             isPropertyId(id) && onChange({ ...totals, [id]: 0 })
           }
-          className="h-8 w-full rounded-md border border-dashed border-edge-213 bg-surface px-2 text-[13px] text-muted outline-none focus:border-ink disabled:opacity-50"
+          className={`${TEXT_FIELD} h-8 w-full px-2`}
         >
-          <option value="">Добавить характеристику</option>
+          <option value="">Добавить характеристику…</option>
           {missing.map(({ id, label }) => (
             <option key={id} value={id}>
               {label}

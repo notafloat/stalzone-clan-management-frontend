@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
 import { ScreenshotPicker } from "@/components/ScreenshotPicker";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import type { KvMark } from "@/lib/kv/kv";
 import {
   findNames,
@@ -181,12 +183,6 @@ export function KvScreenshotImport({
   }
 
   const isReading = progress !== null;
-  const segment = (isOn: boolean) =>
-    `h-8 flex-1 cursor-pointer rounded-[5px] border-0 text-[13px] font-medium ${
-      isOn
-        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.14)]"
-        : "bg-transparent text-ink-soft"
-    }`;
   const foundCount = results?.filter(({ read }) => read).length ?? 0;
   const statsCount = Object.keys(statsToSave()).length;
   const statsGrid =
@@ -208,25 +204,21 @@ export function KvScreenshotImport({
           keepOpen={isReading || results !== null}
           onClose={close}
         >
-          <div className="text-[13px] leading-[1.45] text-muted">
+          <div className="text-body-medium text-on-surface-variant">
             Сводка с поля боя со списком вашего клана. Если игроки не
             поместились на один скриншот, добавьте несколько.
           </div>
 
-          <div className="flex gap-0.5 rounded-[7px] bg-track p-0.75">
-            {STAGES.map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={stage === value}
-                disabled={isReading}
-                onClick={() => setStage(value)}
-                className={segment(stage === value)}
-              >
-                Этап {value + 1}
-              </button>
-            ))}
-          </div>
+          <SegmentedButton
+            label="Этап"
+            options={STAGES.map((value) => ({
+              value,
+              label: `Этап ${value + 1}`,
+            }))}
+            value={stage}
+            disabled={isReading}
+            onChange={setStage}
+          />
 
           <ScreenshotPicker
             hint={
@@ -244,7 +236,7 @@ export function KvScreenshotImport({
                 type="button"
                 disabled={isReading}
                 onClick={read}
-                className={DIALOG_MAIN_BUTTON}
+                className={button("filled")}
               >
                 {isReading
                   ? `Распознаю… ${progress.done} из ${progress.total}`
@@ -254,32 +246,32 @@ export function KvScreenshotImport({
                 type="button"
                 disabled={isReading}
                 onClick={() => setFiles([])}
-                className="h-9 cursor-pointer rounded-md border-0 bg-transparent px-2 text-[13px] text-muted hover:text-ink"
+                className={button("text")}
               >
                 Убрать файлы
               </button>
             </div>
           )}
           {isReading && (
-            <div className="text-[12.5px] text-muted">
+            <div className="text-body-small text-on-surface-variant">
               Распознавание идёт в браузере и может занять до минуты.
             </div>
           )}
           {error && (
-            <div role="alert" className="text-[13px] text-tone-red-55">
+            <div role="alert" className="text-body-medium text-error">
               {error}
             </div>
           )}
 
           {results && (
             <>
-              <div className="text-[13.5px]">
+              <div className="text-body-medium">
                 Найдено на скриншоте:{" "}
-                <span className="font-semibold">{foundCount}</span> из{" "}
+                <span className="font-medium">{foundCount}</span> из{" "}
                 {players.length}. Отмеченным поставится «Был» на этапе{" "}
                 {stage + 1}. Проверьте цифры: в них бывают ошибки распознавания.
               </div>
-              <div className="flex max-h-80 flex-col overflow-auto rounded-md border border-solid border-line-soft">
+              <div className="flex max-h-80 flex-col overflow-auto rounded-sm border border-solid border-outline-variant/50">
                 {results.map(({ uuid, name, read }) => {
                   const isSelected = selected.has(uuid);
                   const draft = drafts[uuid] ?? emptyDraft();
@@ -287,9 +279,9 @@ export function KvScreenshotImport({
                     <div
                       key={uuid}
                       data-kv-found={name}
-                      className="flex flex-col gap-1.5 border-b border-solid border-line-soft px-3 py-2 last:border-b-0"
+                      className="flex flex-col gap-1.5 border-b border-solid border-outline-variant/50 px-3 py-2 last:border-b-0"
                     >
-                      <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                      <label className="flex cursor-pointer items-center gap-2.5 text-body-medium">
                         <input
                           type="checkbox"
                           checked={isSelected}
@@ -299,13 +291,12 @@ export function KvScreenshotImport({
                             else next.add(uuid);
                             setSelected(next);
                           }}
-                          className="m-0 accent-ink"
                         />
                         <span className="min-w-0 flex-1 truncate font-medium">
                           {name}
                         </span>
                         <span
-                          className={`flex-none text-[12px] ${read ? "text-tone-green-52" : "text-dim-163"}`}
+                          className={`flex-none text-body-small ${read ? "text-success" : "text-outline"}`}
                         >
                           {read ? `прочитано «${read}»` : "не найден"}
                         </span>
@@ -333,7 +324,7 @@ export function KvScreenshotImport({
                                   },
                                 }));
                               }}
-                              className="h-7.5 min-w-0 rounded-[5px] border border-solid border-edge-217 bg-surface px-1.5 font-jetbrains-mono text-[12.5px] text-ink outline-none focus:border-ink"
+                              className={`${TEXT_FIELD} h-8 min-w-0 px-1.5 font-mono`}
                             />
                           ))}
                         </div>
@@ -342,22 +333,20 @@ export function KvScreenshotImport({
                   );
                 })}
               </div>
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+              <label className="flex cursor-pointer items-center gap-2 text-body-medium text-on-surface-variant">
                 <input
                   type="checkbox"
                   checked={keepStats}
                   onChange={() => setKeepStats(!keepStats)}
-                  className="m-0 accent-ink"
                 />
                 Сохранить статистику боя (У / С / П / казна / счёт)
                 {keepStats && ` — для ${statsCount}`}
               </label>
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+              <label className="flex cursor-pointer items-center gap-2 text-body-medium text-on-surface-variant">
                 <input
                   type="checkbox"
                   checked={othersOff}
                   onChange={() => setOthersOff(!othersOff)}
-                  className="m-0 accent-ink"
                 />
                 Остальным без отметки на этом этапе поставить «Не был»
               </label>
@@ -369,7 +358,7 @@ export function KvScreenshotImport({
               type="button"
               disabled={isReading}
               onClick={close}
-              className={DIALOG_BUTTON}
+              className={button("text")}
             >
               Отмена
             </button>
@@ -377,7 +366,7 @@ export function KvScreenshotImport({
               <button
                 type="button"
                 onClick={apply}
-                className={DIALOG_MAIN_BUTTON}
+                className={button("filled")}
               >
                 Отметить ({selected.size})
               </button>

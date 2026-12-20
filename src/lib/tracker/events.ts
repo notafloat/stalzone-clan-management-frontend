@@ -4,14 +4,17 @@ import type { ClanRank } from "@/lib/stalzone/types";
 
 export const EVENT_STYLES: Record<EventType, { label: string; color: string }> =
   {
-    joined: { label: "Вступил", color: "var(--tone-green-52)" },
-    left: { label: "Покинул", color: "var(--tone-red-55)" },
-    promoted: { label: "Повышен", color: "var(--tone-blue-56)" },
-    demoted: { label: "Понижен", color: "var(--tone-amber-58)" },
-    renamed: { label: "Переименован", color: "var(--ink-soft)" },
+    joined: { label: "Вступил", color: "var(--md-sys-color-success)" },
+    left: { label: "Покинул", color: "var(--md-sys-color-error)" },
+    promoted: { label: "Повышен", color: "var(--md-sys-color-tertiary)" },
+    demoted: { label: "Понижен", color: "var(--md-sys-color-warning)" },
+    renamed: {
+      label: "Переименован",
+      color: "var(--md-sys-color-on-surface-variant)",
+    },
   };
 
-const EMPTY_VALUE_COLOR = "var(--dim-197)";
+const EMPTY_VALUE_COLOR = "var(--md-sys-color-outline)";
 
 /** A rank, except for renames, where the value is a name. */
 export function displayValue(type: EventType, value: string | null) {

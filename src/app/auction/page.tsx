@@ -5,7 +5,10 @@ import { AuctionSearch } from "@/components/auction/AuctionSearch";
 import { ItemCards } from "@/components/items/ItemCards";
 import { ItemFilters } from "@/components/items/ItemFilters";
 import { ItemGroups } from "@/components/items/ItemGroups";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { button } from "@/components/ui/styles";
+import { EmptyCard } from "@/components/UnavailablePage";
 import { auctionCategoryLabel, type AuctionItem } from "@/lib/auction/auction";
 import {
   AUCTION_SORTS,
@@ -32,26 +35,16 @@ export default function AuctionPage({
   searchParams: BrowseSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-5 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <div className="border-b border-solid border-line pb-4">
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Аукцион
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Цены и продажи
-          </h1>
-        </div>
-        <Suspense
-          fallback={
-            <div className="h-60 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <Auction searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell>
+      <PageHeader title="Цены и продажи" />
+      <Suspense
+        fallback={
+          <div className="h-60 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Auction searchParams={searchParams} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -108,9 +101,9 @@ async function Auction({ searchParams }: { searchParams: BrowseSearchParams }) {
       />
       {catalog.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
+          <h2 className="text-title-medium">
             {browse.class ?? group?.label ?? "Все предметы"}{" "}
-            <span className="font-jetbrains-mono text-muted">
+            <span className="font-mono text-on-surface-variant">
               {items.length}
             </span>
           </h2>
@@ -127,16 +120,14 @@ async function Auction({ searchParams }: { searchParams: BrowseSearchParams }) {
             ranks={ranks}
             hasPrices
           />
-          <p className="text-[12.5px] text-muted">
+          <p className="text-body-small text-on-surface-variant">
             Цена — медиана за штуку по продажам за месяц, обновляется раз в
             неделю. У артефактов в ней все редкости вместе.
             {unpriced > 0 &&
               ` Пока без цены: ${unpriced}, она появится, когда сайт измерит эти предметы.`}
           </p>
           {items.length === 0 ? (
-            <div className="rounded-md border border-solid border-line bg-surface p-8 text-center text-sm text-muted">
-              Под эти фильтры ничего не подходит.
-            </div>
+            <EmptyCard>Под эти фильтры ничего не подходит.</EmptyCard>
           ) : (
             <ItemCards
               items={shown.map((item) => ({
@@ -154,7 +145,7 @@ async function Auction({ searchParams }: { searchParams: BrowseSearchParams }) {
               replace
               scroll={false}
               prefetch={false}
-              className="flex h-9 items-center self-center rounded-md border border-solid border-line bg-surface px-4 text-[13.5px] font-medium text-ink no-underline hover:border-edge-207"
+              className={`${button("outlined")} self-center`}
             >
               Показать ещё
             </Link>
@@ -177,10 +168,8 @@ function ItemList({
 }) {
   if (items.length === 0) return null;
   return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
-        {title}
-      </h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-title-medium">{title}</h2>
       <ItemCards items={items} basePath="/auction" twoRows={twoRows} />
     </section>
   );

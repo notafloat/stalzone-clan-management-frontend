@@ -33,6 +33,7 @@ export function ClanStats({
       <StatCard
         label="Основан"
         value={<LocalTime value={clan.registrationTime} format="date" />}
+        valueClassName="font-mono"
         hint={
           age === null ? undefined : `${age} ${pluralRu(age, DAY_FORMS)} назад`
         }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { button } from "@/components/ui/styles";
 
 export type CharacterOption = {
   id: string;
@@ -42,10 +43,7 @@ export function CharacterPicker({
           />
         ))}
       </div>
-      <button
-        disabled={!selected}
-        className="h-12.5 cursor-pointer rounded-lg border-0 bg-ink text-[15.5px] font-semibold text-on-ink disabled:cursor-not-allowed disabled:opacity-55"
-      >
+      <button disabled={!selected} className={button("filled", "large")}>
         {selected
           ? `Продолжить как ${selected.name}`
           : "Нет персонажей в клане [MOZG]"}
@@ -69,27 +67,29 @@ function CharacterButton({
       aria-pressed={selected}
       disabled={!isAllowed}
       onClick={onSelect}
-      className={`grid cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-solid px-3.5 py-3 text-left disabled:cursor-not-allowed disabled:opacity-55 ${
-        selected ? "border-ink bg-alt-250" : "border-line bg-surface"
+      className={`grid cursor-pointer grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-solid state-layer px-3.5 py-3 text-left disabled:cursor-not-allowed disabled:opacity-60 ${
+        selected
+          ? "border-primary bg-surface-container-high"
+          : "border-outline-variant bg-surface-container-low"
       }`}
     >
       <span
         className={`grid size-4.5 place-items-center rounded-full border-2 border-solid ${
-          selected ? "border-ink" : "border-dim-197"
+          selected ? "border-primary" : "border-outline"
         }`}
       >
         <span
-          className={`size-2 rounded-full ${selected ? "bg-ink" : "bg-transparent"}`}
+          className={`size-2 rounded-full ${selected ? "bg-primary" : "bg-transparent"}`}
         />
       </span>
       <span className="min-w-0">
-        <span className="block truncate text-[15px] font-semibold">{name}</span>
-        <span className="mt-0.5 block text-[12.5px] text-muted">
+        <span className="block truncate text-title-medium">{name}</span>
+        <span className="mt-0.5 block text-body-small text-on-surface-variant">
           {description}
         </span>
       </span>
       {!isAllowed && (
-        <span className="rounded-[10px] bg-wash px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-muted">
+        <span className="rounded-full bg-surface-container-highest px-2 py-0.5 text-label-medium whitespace-nowrap text-on-surface-variant">
           нет доступа
         </span>
       )}

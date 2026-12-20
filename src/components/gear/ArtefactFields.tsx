@@ -1,5 +1,6 @@
 "use client";
 
+import { RemoveButton } from "@/components/ui/RemoveButton";
 import {
   ARTEFACT_GRADES,
   gradeColor,
@@ -45,7 +46,7 @@ export function ArtefactFields({
           />
           <span
             title={artefact.name}
-            className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-tight"
+            className="line-clamp-2 min-w-0 flex-1 text-body-medium"
           >
             {artefact.name}
           </span>
@@ -55,16 +56,11 @@ export function ArtefactFields({
             disabled={disabled}
             onChange={(level) => change(index, { level })}
           />
-          <button
-            type="button"
+          <RemoveButton
+            label={`Убрать артефакт: ${artefact.name}`}
             disabled={disabled}
-            aria-label={`Убрать артефакт: ${artefact.name}`}
-            title="Убрать"
             onClick={() => onChange(artefacts.filter((_, i) => i !== index))}
-            className="size-7 flex-none cursor-pointer rounded-md border-0 bg-transparent text-[13px] text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-          >
-            ✕
-          </button>
+          />
         </div>
       ))}
       {artefacts.length < MAX_ARTEFACTS && (
@@ -104,11 +100,15 @@ function GradeSelect({
       aria-label={`Цвет: ${name}`}
       title="Цвет названия в игре"
       onChange={(event) => onChange(event.target.value as ArtefactGrade)}
-      className="size-5 flex-none cursor-pointer appearance-none rounded-sm border border-solid border-edge-217 text-transparent outline-none focus:border-ink disabled:opacity-50"
+      className="size-6 flex-none cursor-pointer appearance-none rounded-xs border-0 text-transparent"
       style={{ backgroundColor: gradeColor(grade) }}
     >
       {ARTEFACT_GRADES.map(({ id, label }) => (
-        <option key={id} value={id} className="bg-surface text-ink">
+        <option
+          key={id}
+          value={id}
+          className="bg-surface-container text-on-surface"
+        >
           {label}
         </option>
       ))}

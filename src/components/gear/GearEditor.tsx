@@ -2,7 +2,9 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { saveGear } from "@/app/members/gear-actions";
-import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { button } from "@/components/ui/styles";
 import { toEntry, type DraftGear, type GearChanges } from "@/lib/gear/entries";
 import {
   canUpgrade,
@@ -48,7 +50,7 @@ function changesBetween(before: PlayerGear[], draft: DraftItem[]): GearChanges {
 }
 
 const LINK_BUTTON =
-  "cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-ink underline disabled:opacity-50";
+  "cursor-pointer border-0 bg-transparent p-0 text-label-medium text-primary disabled:opacity-38";
 
 /** Whether the artefacts were changed, but not yet what they add up to. */
 function hasOldTotals(item: DraftItem, before: PlayerGear[]) {
@@ -64,7 +66,7 @@ function hasOldTotals(item: DraftItem, before: PlayerGear[]) {
 function Contents({ label, children }: { label: string; children: ReactNode }) {
   return (
     <details className="mt-1">
-      <summary className="w-fit cursor-pointer text-[12.5px] text-muted hover:text-ink">
+      <summary className="w-fit cursor-pointer text-body-small text-on-surface-variant hover:text-on-surface">
         {label}
       </summary>
       <div className="py-1.5">{children}</div>
@@ -138,9 +140,9 @@ export function GearEditor({
       />
 
       {unsureCount > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-solid border-line bg-head px-3 py-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-surface-container-highest px-4 py-3 text-body-medium">
           <span className="min-w-0 flex-1">
-            <span className="font-semibold text-tone-amber-52">
+            <span className="font-medium text-warning">
               Не подтверждено: {unsureCount}.
             </span>{" "}
             Уберите то, чего уже нет.
@@ -161,25 +163,27 @@ export function GearEditor({
       <div className="flex min-h-20 flex-col gap-3 overflow-auto">
         {groups.map(({ id, label, items }) => (
           <div key={id} data-gear-group={id}>
-            <div className="mb-1 text-[12.5px] text-muted">{label}</div>
+            <h3 className="mb-1 text-title-small text-on-surface-variant">
+              {label}
+            </h3>
             {items.map((item) => (
               <div
                 key={item.id}
                 data-gear-item={item.id}
-                className="border-t border-solid border-line-soft py-1.5"
+                className="border-t border-solid border-outline-variant py-1.5"
               >
                 <div className="flex items-center gap-2.5">
                   <GearIcon item={item} />
                   <div title={item.name} className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">
+                    <div className="truncate text-label-large">
                       {shortGearName(item)}
                     </div>
                     {item.isSure ? (
-                      <div className="truncate text-[12px] text-muted">
+                      <div className="truncate text-body-small text-on-surface-variant">
                         {categoryLabel(item)}
                       </div>
                     ) : (
-                      <div className="truncate text-[12px] text-tone-amber-52">
+                      <div className="truncate text-body-small text-warning">
                         не подтверждено ·{" "}
                         <button
                           type="button"
@@ -201,18 +205,13 @@ export function GearEditor({
                       onChange={(level) => change(item.id, { level })}
                     />
                   )}
-                  <button
-                    type="button"
+                  <RemoveButton
+                    label={`Убрать: ${item.name}`}
                     disabled={isSaving}
-                    aria-label={`Убрать: ${item.name}`}
-                    title="Убрать"
                     onClick={() =>
                       setDraft(draft.filter((other) => other.id !== item.id))
                     }
-                    className="size-8 flex-none cursor-pointer rounded-md border-0 bg-transparent text-[15px] text-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-                  >
-                    ✕
-                  </button>
+                  />
                 </div>
                 {holdsArtefacts(item.kind) && (
                   <>
@@ -235,7 +234,7 @@ export function GearEditor({
                       />
                     </Contents>
                     {hasOldTotals(item, before) && (
-                      <div className="text-[12.5px] text-tone-amber-52">
+                      <div className="text-body-small text-warning">
                         Артефакты изменились: поправьте и характеристики или
                         добавьте новый скриншот
                       </div>
@@ -247,20 +246,20 @@ export function GearEditor({
           </div>
         ))}
         {groups.length === 0 && (
-          <div className="py-4 text-center text-[13.5px] text-muted">
+          <div className="py-4 text-center text-body-medium text-on-surface-variant">
             Пока пусто. Найдите предмет в поле выше.
           </div>
         )}
       </div>
 
       {hasFailed && (
-        <div role="alert" className="text-[13px] text-tone-red-55">
+        <div role="alert" className="text-body-medium text-error">
           Не удалось сохранить. Обновите страницу и попробуйте ещё раз
         </div>
       )}
       <div className="flex items-center justify-end gap-2 pt-1">
         {!isComplete && (
-          <span className="mr-auto text-[12.5px] text-tone-amber-52">
+          <span className="mr-auto text-body-small text-warning">
             Выберите уровень улучшения
           </span>
         )}
@@ -268,7 +267,7 @@ export function GearEditor({
           type="button"
           disabled={isSaving}
           onClick={onClose}
-          className={DIALOG_BUTTON}
+          className={button("text")}
         >
           Отмена
         </button>
@@ -276,7 +275,7 @@ export function GearEditor({
           type="button"
           disabled={isSaving || changeCount === 0 || !isComplete}
           onClick={save}
-          className={DIALOG_MAIN_BUTTON}
+          className={button("filled")}
         >
           {isSaving ? "Сохраняю…" : "Сохранить"}
         </button>

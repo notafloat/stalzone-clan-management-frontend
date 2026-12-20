@@ -9,6 +9,10 @@ import {
 } from "react";
 import { syncAuctionItem, type AuctionSyncResult } from "@/app/auction/actions";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
+import { StatCard, StatGrid } from "@/components/StatCard";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import {
   formatPrice,
   levelOf,
@@ -39,51 +43,8 @@ const timeLabel = (iso: string) =>
     timeZone: "Europe/Moscow",
   });
 
-function Toggle<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; label: string; color?: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex flex-wrap gap-0.5 rounded-md border border-solid border-line bg-surface p-0.5"
-    >
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={option.value === value}
-          onClick={() => onChange(option.value)}
-          className={`flex h-7.5 cursor-pointer items-center gap-1.5 rounded-[5px] border-0 px-2.5 text-[13px] ${
-            option.value === value
-              ? "bg-tone-lime-93 font-semibold text-ink"
-              : "bg-transparent font-medium text-ink-soft"
-          }`}
-        >
-          {option.color && (
-            <span
-              className="size-2 flex-none rounded-full"
-              style={{ backgroundColor: option.color }}
-            />
-          )}
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 /** Null is all of them. */
-function QualityToggle({
+function QualityFilter({
   label,
   quality,
   onChange,
@@ -93,19 +54,28 @@ function QualityToggle({
   onChange: (quality: number | null) => void;
 }) {
   return (
-    <Toggle<number | -1>
-      label={label}
-      options={[
-        { value: -1, label: "Все" },
-        ...QUALITIES.map(({ quality, label, color }) => ({
-          value: quality,
-          label,
-          color,
-        })),
-      ]}
-      value={quality ?? -1}
-      onChange={(value) => onChange(value === -1 ? null : value)}
-    />
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      <FilterChip isSelected={quality === null} onClick={() => onChange(null)}>
+        Все
+      </FilterChip>
+      {QUALITIES.map((one) => (
+        <FilterChip
+          key={one.quality}
+          icon={
+            <span className="grid size-4.5 flex-none place-items-center">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: one.color }}
+              />
+            </span>
+          }
+          isSelected={quality === one.quality}
+          onClick={() => onChange(one.quality)}
+        >
+          {one.label}
+        </FilterChip>
+      ))}
+    </div>
   );
 }
 
@@ -132,7 +102,7 @@ function LevelFilter({
         value={value}
         onChange={(event) => onChange(toLevels(Number(event.target.value)))}
         aria-label={`Заточка ${label}`}
-        className="h-8 rounded-md border border-solid border-edge-217 bg-surface px-1.5 font-jetbrains-mono text-[13px] text-ink outline-none focus:border-ink"
+        className={`${TEXT_FIELD} h-8 px-1.5 font-mono`}
       >
         {LEVELS.map((level) => (
           <option key={level} value={level}>
@@ -151,7 +121,7 @@ function LevelFilter({
     <div
       role="group"
       aria-label="Заточка лотов"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-body-medium text-on-surface-variant"
     >
       Заточка
       {select("от", from, (level) => ({
@@ -162,54 +132,30 @@ function LevelFilter({
         from: Math.min(from, level),
         to: level,
       }))}
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {shortcuts.map(({ label, levels }) => (
-          <button
+          <FilterChip
             key={label}
-            type="button"
-            aria-pressed={levels.from === from && levels.to === to}
+            isSelected={levels.from === from && levels.to === to}
             onClick={() => onChange(levels)}
-            className="h-8 cursor-pointer rounded-md border border-solid border-line bg-surface px-2.5 text-[13px] text-ink-soft hover:bg-hover aria-pressed:border-ink aria-pressed:text-ink"
           >
             {label}
-          </button>
+          </FilterChip>
         ))}
       </div>
     </div>
   );
 }
 
-function Stat({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-1 rounded-md border border-solid border-line bg-surface px-4 py-3">
-      <span className="text-[11px] font-semibold tracking-[0.1em] text-ink-soft uppercase">
-        {label}
-      </span>
-      <span className="font-jetbrains-mono text-[20px] font-semibold text-ink">
-        {value}
-      </span>
-      {note && <span className="text-[12px] text-muted">{note}</span>}
-    </div>
-  );
-}
-
 function DayTable({ days }: { days: ChartDay[] }) {
-  const cell = "h-8.5 px-3 font-jetbrains-mono text-[13px] whitespace-nowrap";
+  const cell = "h-10 px-4 font-mono text-body-medium whitespace-nowrap";
   const head =
-    "h-9 px-3 text-left text-[11px] font-semibold tracking-[0.1em] whitespace-nowrap text-ink-soft uppercase";
+    "h-12 px-4 text-left text-label-medium whitespace-nowrap text-on-surface-variant";
   return (
     <div className="max-h-120 overflow-auto">
       <table className="w-full border-collapse">
-        <thead className="sticky top-0 bg-surface">
-          <tr className="border-b border-solid border-line">
+        <thead className="sticky top-0 bg-surface-container">
+          <tr>
             <th className={head}>День</th>
             <th className={head}>Медиана за шт.</th>
             <th className={head}>Минимум за шт.</th>
@@ -221,23 +167,30 @@ function DayTable({ days }: { days: ChartDay[] }) {
           {[...days].reverse().map((day) => (
             <tr
               key={day.day}
-              className="border-b border-solid border-line last:border-b-0"
+              className="border-b border-solid border-outline-variant/50 last:border-b-0"
             >
-              <td className={`${cell} text-ink`}>{day.label}</td>
+              <td className={`${cell} text-on-surface`}>{day.label}</td>
               {day.sales === null ? (
-                <td colSpan={4} className={`${cell} font-golos text-muted`}>
+                <td
+                  colSpan={4}
+                  className={`${cell} font-sans text-on-surface-variant`}
+                >
                   история ещё не собрана
                 </td>
               ) : (
                 <>
-                  <td className={`${cell} text-ink`}>
+                  <td className={`${cell} text-on-surface`}>
                     {day.median === null ? "—" : formatPrice(day.median)}
                   </td>
-                  <td className={`${cell} text-ink-soft`}>
+                  <td className={`${cell} text-on-surface-variant`}>
                     {day.min === null ? "—" : formatPrice(day.min)}
                   </td>
-                  <td className={`${cell} text-ink-soft`}>{day.sales}</td>
-                  <td className={`${cell} text-ink-soft`}>{day.amount}</td>
+                  <td className={`${cell} text-on-surface-variant`}>
+                    {day.sales}
+                  </td>
+                  <td className={`${cell} text-on-surface-variant`}>
+                    {day.amount}
+                  </td>
                 </>
               )}
             </tr>
@@ -349,15 +302,15 @@ export function AuctionItemView({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body-medium text-on-surface-variant">
         <span className="flex items-center gap-2" role="status">
           <span
             className={`size-2 rounded-full ${
               status === "failed"
-                ? "bg-tone-red-55"
+                ? "bg-error"
                 : status === "pending"
-                  ? "animate-pulse bg-edge-207"
-                  : "bg-tone-green-52"
+                  ? "animate-pulse bg-outline-variant"
+                  : "bg-success"
             }`}
           />
           {status === "pending"
@@ -381,15 +334,15 @@ export function AuctionItemView({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Toggle
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <SegmentedButton
           label="Период"
           options={PERIODS.map((p) => ({ value: p, label: `${p} дней` }))}
           value={period}
           onChange={setPeriod}
         />
         {isArtefact && (
-          <QualityToggle
+          <QualityFilter
             label="Редкость"
             quality={quality}
             onChange={(next) => {
@@ -399,8 +352,8 @@ export function AuctionItemView({
             }}
           />
         )}
-        <div className="ml-auto">
-          <Toggle
+        <div className="max-w-full medium:ml-auto">
+          <SegmentedButton
             label="Вид"
             options={[
               { value: "chart", label: "График" },
@@ -412,33 +365,33 @@ export function AuctionItemView({
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3">
-        <Stat
+      <StatGrid>
+        <StatCard
           label="Средняя цена за шт."
           value={summary.average === null ? "—" : formatPrice(summary.average)}
-          note={`медианы дней за ${period} дн., по числу продаж`}
+          hint={`медианы дней за ${period} дн., по числу продаж`}
         />
-        <Stat
+        <StatCard
           label="Минимум за шт."
           value={summary.min === null ? "—" : formatPrice(summary.min)}
-          note={`за ${period} дн.`}
+          hint={`за ${period} дн.`}
         />
-        <Stat
+        <StatCard
           label="Продаж"
           value={summary.sales.toLocaleString("ru-RU")}
-          note={`за ${period} дн.`}
+          hint={`за ${period} дн.`}
         />
-        <Stat
+        <StatCard
           label="Дешевле всего сейчас"
           value={cheapest === null ? "—" : formatPrice(cheapest)}
-          note={`выкуп за шт., лотов ${quality === null ? lotCount : ofQuality.length}`}
+          hint={`выкуп за шт., лотов ${quality === null ? lotCount : ofQuality.length}`}
         />
-      </div>
+      </StatGrid>
 
       {view === "chart" ? (
         <>
           <Panel title="Цена за штуку по дням" className="">
-            <div className="px-4 pt-3.5 pb-3">
+            <div className="px-4 pb-4">
               <PriceChart
                 days={chartDays}
                 hovered={hovered}
@@ -447,7 +400,7 @@ export function AuctionItemView({
             </div>
           </Panel>
           <Panel title="Продаж в день" className="">
-            <div className="px-4 pt-3.5 pb-3">
+            <div className="px-4 pb-4">
               <SalesChart
                 days={chartDays}
                 hovered={hovered}
@@ -462,7 +415,9 @@ export function AuctionItemView({
         </Panel>
       )}
 
-      {characteristics}
+      {/* Its own fragment: the server sends the card as a deferred chunk,
+          and as one of several children React would then ask it for a key. */}
+      <>{characteristics}</>
 
       <Panel
         title="Лоты сейчас"
@@ -481,8 +436,8 @@ export function AuctionItemView({
         className=""
       >
         {isArtefact && lots.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-solid border-line px-4 py-2.5">
-            <QualityToggle
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pb-4">
+            <QualityFilter
               label="Редкость лотов"
               quality={lotQuality}
               onChange={setLotQuality}
@@ -497,7 +452,7 @@ export function AuctionItemView({
             now={Date.parse(renderedAt)}
           />
         ) : (
-          <div className="p-8 text-center text-[13.5px] text-muted">
+          <div className="px-4 pt-4 pb-10 text-center text-body-medium text-on-surface-variant">
             {lots.length > 0
               ? "Таких лотов сейчас нет"
               : lotsAt || !isSyncing

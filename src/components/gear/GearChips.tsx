@@ -1,5 +1,9 @@
 import { LocalTime } from "@/components/LocalTime";
-import { hasStatus, STALE_GEAR_DAYS, type GearRow } from "@/lib/gear/clan-gear";
+import {
+  hasStatus,
+  STALE_GEAR_DAYS,
+  type GearState,
+} from "@/lib/gear/clan-gear";
 import {
   canUpgrade,
   categoryLabel,
@@ -21,9 +25,9 @@ export const GEAR_GROUPS: {
   /** The width of its column in the clan's table. */
   columnClass: string;
 }[] = [
-  { label: "Броня", kinds: ["armor"], columnClass: "w-[20%]" },
-  { label: "Оружие", kinds: ["weapon"], columnClass: "w-[24%]" },
-  { label: "Ближний бой", kinds: ["melee"], columnClass: "w-[14%]" },
+  { label: "Броня", kinds: ["armor"], columnClass: "w-[19%]" },
+  { label: "Оружие", kinds: ["weapon"], columnClass: "w-[22%]" },
+  { label: "Ближний бой", kinds: ["melee"], columnClass: "w-[13%]" },
   {
     label: "Контейнеры и рюкзаки",
     kinds: ["container", "backpack"],
@@ -45,7 +49,7 @@ export function GearName({ item }: { item: PlayerGear }) {
       <span className="truncate">{shortGearName(item)}</span>
       {canUpgrade(item.kind) && (
         <span
-          className={`flex-none font-jetbrains-mono text-[0.96em] ${item.level === MAX_GEAR_LEVEL ? "font-semibold" : "text-muted"}`}
+          className={`flex-none font-mono ${item.level === MAX_GEAR_LEVEL ? "font-medium" : "text-on-surface-variant"}`}
         >
           +{item.level}
         </span>
@@ -53,7 +57,7 @@ export function GearName({ item }: { item: PlayerGear }) {
       {!isConfirmed(item) && (
         <span
           aria-label="не подтверждено"
-          className="flex-none font-semibold text-tone-amber-52"
+          className="flex-none font-medium text-warning"
         >
           ?
         </span>
@@ -63,7 +67,7 @@ export function GearName({ item }: { item: PlayerGear }) {
 }
 
 const CHIP =
-  "inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm bg-wash px-1.75 text-[12.5px] text-ink";
+  "inline-flex h-6 max-w-full items-center gap-1.5 rounded-sm bg-surface-container-highest px-2 text-body-small text-on-surface";
 
 export function GearChips({
   items,
@@ -92,7 +96,7 @@ export function GearChips({
               event.stopPropagation();
               onOpen(item);
             }}
-            className={`${CHIP} cursor-pointer border-0 hover:bg-line`}
+            className={`${CHIP} cursor-pointer border-0 state-layer`}
           >
             <GearName item={item} />
           </button>
@@ -105,7 +109,7 @@ export function GearChips({
       {rest.length > 0 && (
         <span
           title={rest.map(shortGearName).join(", ")}
-          className="px-1 text-[12.5px] whitespace-nowrap text-muted"
+          className="px-1 text-body-small whitespace-nowrap text-on-surface-variant"
         >
           ещё {rest.length}
         </span>
@@ -114,8 +118,8 @@ export function GearChips({
   );
 }
 
-/** When a player's gear was last confirmed, in amber if that is long ago. */
-export function GearUpdatedAt({ row }: { row: GearRow }) {
+/** When a player's gear was last confirmed, with a warning if that is long ago. */
+export function GearUpdatedAt({ row }: { row: GearState }) {
   const days = row.daysSinceUpdate;
   const isStale = hasStatus(row, "stale");
   return (
@@ -125,7 +129,7 @@ export function GearUpdatedAt({ row }: { row: GearRow }) {
           ? undefined
           : `${days} ${pluralRu(days, DAY_FORMS)} назад${isStale ? `: старше ${STALE_GEAR_DAYS} дней` : ""}`
       }
-      className={`font-jetbrains-mono text-[12.5px] whitespace-nowrap ${isStale ? "text-tone-amber-52" : "text-ink-soft"}`}
+      className={`font-mono text-body-small whitespace-nowrap ${isStale ? "text-warning" : "text-on-surface-variant"}`}
     >
       <LocalTime value={row.updatedAt} format="date" />
     </span>
@@ -133,10 +137,12 @@ export function GearUpdatedAt({ row }: { row: GearRow }) {
 }
 
 /** The best of what a player has, with the artefacts that are in their containers. */
-export function GearSummary({ row }: { row: GearRow }) {
+export function GearSummary({ row }: { row: GearState }) {
   if (row.gear.length === 0) {
     return (
-      <div className="text-[13px] text-muted">О снаряжении нет данных</div>
+      <div className="text-body-medium text-on-surface-variant">
+        О снаряжении нет данных
+      </div>
     );
   }
   return (
@@ -147,10 +153,12 @@ export function GearSummary({ row }: { row: GearRow }) {
         return (
           items.length > 0 && (
             <div key={label}>
-              <div className="mb-1 text-[12px] text-muted">{label}</div>
+              <div className="mb-1 text-label-medium text-on-surface-variant">
+                {label}
+              </div>
               <GearChips items={items} />
               {artefacts.length > 0 && (
-                <div className="mt-1 text-[12px] leading-[1.45] text-ink-soft">
+                <div className="mt-1 text-body-small text-on-surface-variant">
                   {artefacts.join(", ")}
                 </div>
               )}
@@ -158,7 +166,7 @@ export function GearSummary({ row }: { row: GearRow }) {
           )
         );
       })}
-      <div className="text-[12px] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         Обновлено <GearUpdatedAt row={row} />
       </div>
     </div>

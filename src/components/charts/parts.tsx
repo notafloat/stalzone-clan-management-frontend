@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Around a chart's plot, for its axes. */
-export const MARGIN = { top: 12, right: 14, bottom: 26, left: 66 };
+export const MARGIN = { top: 12, right: 20, bottom: 26, left: 66 };
 
 function niceStep(rough: number) {
   const power = 10 ** Math.floor(Math.log10(rough));
@@ -66,7 +66,7 @@ export function YGrid({
             x2={width - margin.right}
             y1={scale(tick)}
             y2={scale(tick)}
-            className="stroke-line"
+            className="stroke-outline-variant"
             strokeWidth={1}
             shapeRendering="crispEdges"
           />
@@ -74,7 +74,7 @@ export function YGrid({
             x={margin.left - 8}
             y={scale(tick) + 3.5}
             textAnchor="end"
-            className="fill-muted font-jetbrains-mono text-[10.5px]"
+            className="fill-on-surface-variant font-mono text-label-small"
           >
             {format(tick)}
           </text>
@@ -98,7 +98,7 @@ export function Tooltip({
   return (
     <div
       role="status"
-      className="pointer-events-none absolute top-2 z-10 min-w-40 rounded-md border border-solid border-line bg-surface px-3 py-2 text-[12.5px] shadow-[0_4px_16px_rgb(0_0_0/0.12)]"
+      className="pointer-events-none absolute top-2 z-10 min-w-40 rounded-md bg-surface-container-high px-4 py-3 text-body-small shadow-level2"
       style={isLeft ? { right: width - x + 12 } : { left: x + 12 }}
     >
       {children}
@@ -116,15 +116,15 @@ export function TooltipRow({
   value: string;
 }) {
   return (
-    <div className="flex items-center gap-2 leading-[1.6]">
+    <div className="flex items-center gap-2 leading-5">
       {color && (
         <span
           className="h-0.5 w-3 flex-none rounded-full"
           style={{ backgroundColor: color }}
         />
       )}
-      <span className="flex-1 text-ink-soft">{label}</span>
-      <span className="font-jetbrains-mono text-ink">{value}</span>
+      <span className="flex-1 text-on-surface-variant">{label}</span>
+      <span className="font-mono text-on-surface">{value}</span>
     </div>
   );
 }

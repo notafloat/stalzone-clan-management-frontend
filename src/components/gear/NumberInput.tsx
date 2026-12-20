@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TEXT_FIELD } from "@/components/ui/styles";
 
 /** "-23,82%" as a person types it. Null if it isn't a number from -max to max. */
 function parseTyped(text: string, max: number): number | null {
@@ -43,7 +44,7 @@ export function NumberInput({
         onChange(parseTyped(event.target.value, max));
       }}
       onBlur={() => setTyped(null)}
-      className={`h-8 flex-none rounded-md border border-solid bg-surface px-1.5 text-right font-jetbrains-mono text-[13px] outline-none focus:border-ink disabled:opacity-50 ${isWrong ? "border-tone-amber-58" : "border-edge-217"} ${className}`}
+      className={`${TEXT_FIELD} h-8 flex-none px-1.5 text-right font-mono ${className}`}
     />
   );
 }

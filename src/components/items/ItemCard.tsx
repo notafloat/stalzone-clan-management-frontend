@@ -7,6 +7,7 @@ import {
   ItemCharacteristics,
   Section,
 } from "@/components/gear/ItemCharacteristics";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import { isArtefact, QUALITIES } from "@/lib/auction/auction";
 import {
   bonusLevel,
@@ -64,7 +65,7 @@ export function ItemCard({
 
   return (
     <Panel title="Характеристики" className="">
-      <div className="flex flex-col gap-3 px-4 py-3.5">
+      <div className="flex flex-col gap-4 px-4 pb-4">
         {hasLevels && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {hasQuality && (
@@ -79,7 +80,7 @@ export function ItemCard({
                     );
                   })}
                 </Select>
-                <label className="flex items-center gap-2 text-[12.5px] text-muted">
+                <label className="flex items-center gap-2 text-body-small text-on-surface-variant">
                   Точно, %
                   <input
                     value={percentText}
@@ -87,11 +88,7 @@ export function ItemCard({
                     inputMode="decimal"
                     placeholder={`${MIN_PERCENT}–${MAX_PERCENT}`}
                     aria-invalid={isPercentWrong}
-                    className={`h-8 w-20 rounded-[5px] border border-solid bg-surface px-2 font-jetbrains-mono text-[13px] text-ink outline-none placeholder:text-dim-179 ${
-                      isPercentWrong
-                        ? "border-tone-red-55"
-                        : "border-edge-217 focus:border-ink"
-                    }`}
+                    className={`${TEXT_FIELD} h-8 w-20 px-2 font-mono`}
                   />
                 </label>
               </>
@@ -104,7 +101,7 @@ export function ItemCard({
               ))}
             </Select>
             {isPercentWrong && (
-              <span role="alert" className="text-[12.5px] text-tone-red-55">
+              <span role="alert" className="text-body-small text-error">
                 Качество бывает от {MIN_PERCENT} до {MAX_PERCENT}%
               </span>
             )}
@@ -138,7 +135,7 @@ export function ItemCard({
           />
         )}
         {hasQuality && (
-          <p className="m-0 text-[12.5px] leading-[1.45] text-muted">
+          <p className="m-0 text-body-small text-on-surface-variant">
             {percent === null
               ? "Здесь — от и до. Чтобы увидеть точные значения, введите процент качества артефакта."
               : "Значения для указанного качества. Вредные свойства со знаком ≈ примерные."}
@@ -183,17 +180,17 @@ function ArtefactBonuses({
           ({ id, label, unit }) => (
             <div
               key={id}
-              className="flex items-baseline justify-between gap-3 border-b border-solid border-line-soft py-1.5 text-[13px] last:border-b-0"
+              className="flex items-baseline justify-between gap-3 border-b border-solid border-outline-variant/50 py-1.5 text-body-medium last:border-b-0"
             >
-              <dt className="text-ink-soft">{label}</dt>
-              <dd className="m-0 text-right font-jetbrains-mono text-tone-green-52">
+              <dt className="text-on-surface-variant">{label}</dt>
+              <dd className="m-0 text-right font-mono text-success">
                 {valuesOf(id, unit)}
               </dd>
             </div>
           ),
         )}
       </dl>
-      <p className="mt-2 mb-0 text-[12.5px] leading-[1.45] text-muted">
+      <p className="mt-2 mb-0 text-body-small text-on-surface-variant">
         {hasUsualBonuses(itemId)
           ? "На +5, +10 и +15 открывается по одному, в случайном порядке: на +15 есть все три."
           : "На +5, +10 и +15 открываются случайные из этого списка."}{" "}
@@ -202,7 +199,7 @@ function ArtefactBonuses({
           href="https://stalcraftmeta.com/wiki/artefact"
           target="_blank"
           rel="noreferrer"
-          className="text-ink"
+          className="text-primary"
         >
           вики игроков
         </a>
@@ -224,12 +221,12 @@ function Select({
   children: ReactNode;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[12.5px] text-muted">
+    <label className="flex items-center gap-2 text-body-small text-on-surface-variant">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-8 rounded-[5px] border border-solid border-edge-217 bg-surface px-1.5 text-[13px] text-ink"
+        className={`${TEXT_FIELD} h-8 px-2`}
       >
         {children}
       </select>

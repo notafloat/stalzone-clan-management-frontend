@@ -1,5 +1,7 @@
 import { GearSummary } from "@/components/gear/GearChips";
 import { PlayerTags } from "@/components/members/PlayerTags";
+import { ModalSheet, SheetHeader } from "@/components/ui/ModalSheet";
+import { button } from "@/components/ui/styles";
 import {
   NO_REASON,
   POOL,
@@ -62,42 +64,27 @@ export function MoveSheet({
         ];
 
   return (
-    <>
-      <div
-        onClick={onClose}
-        className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-      />
-      <div
-        role="dialog"
-        aria-label={`Переместить ${selection.name}`}
-        className="fixed inset-x-0 bottom-0 z-51 max-h-[85vh] overflow-auto rounded-t-[14px] bg-surface px-3.5 pt-2 pb-[calc(16px+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_rgba(23,25,30,0.15)]"
-      >
-        <div className="mx-auto mt-1 mb-3 h-1 w-9 rounded-xs bg-edge-213" />
-        <div className="text-[12.5px] text-muted">
+    <ModalSheet label={`Переместить: ${selection.name}`} onClose={onClose}>
+      <SheetHeader onClose={onClose}>
+        <div className="truncate text-title-large">{selection.name}</div>
+        <div className="text-body-medium text-on-surface-variant">
           Переместить · сейчас: {whereNow}
         </div>
-        <div className="mt-0.5 mb-3.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="max-w-full truncate text-[19px] font-semibold">
-            {selection.name}
-          </span>
-          {member && (
-            <>
-              <PlayerTags tags={member.tags} />
-              <button
-                type="button"
-                onClick={onEditTags}
-                className="ml-auto h-8.5 flex-none rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13.5px]"
-              >
-                Пометки
-              </button>
-            </>
-          )}
-        </div>
-        {member?.gear && (
-          <div className="mb-3.5 rounded-lg border border-solid border-line-227 p-3">
-            <GearSummary row={member.gear} />
+      </SheetHeader>
+      <div className="flex flex-col gap-4 px-4 pb-4">
+        {member && (
+          <div className="flex flex-wrap items-center gap-2">
+            <PlayerTags tags={member.tags} />
+            <button
+              type="button"
+              onClick={onEditTags}
+              className={button("outlined", "small")}
+            >
+              Пометки
+            </button>
           </div>
         )}
+        {member?.gear && <GearSummary row={member.gear} />}
         <div className="grid grid-cols-2 gap-2">
           {targets.map(({ label, count, location, isFull }) => {
             const isCurrent = sameLocation(location, selection.from);
@@ -107,28 +94,19 @@ export function MoveSheet({
                 type="button"
                 disabled={isCurrent || isFull}
                 onClick={() => onMove(location)}
-                className={`flex h-12.5 items-center justify-between gap-2 rounded-lg border border-solid px-3 text-left text-[14.5px] font-medium ${
+                className={`flex h-13 cursor-pointer items-center justify-between gap-2 rounded-md border-0 state-layer px-3.5 text-left text-label-large disabled:cursor-default ${
                   isCurrent
-                    ? "border-[oklch(0.8_0.12_120)] bg-tone-lime-93"
-                    : "border-edge-217 bg-surface"
-                } ${isFull && !isCurrent ? "opacity-45" : ""}`}
+                    ? "bg-secondary-container text-on-secondary-container"
+                    : "bg-surface-container-high text-on-surface disabled:opacity-38"
+                }`}
               >
                 <span className="truncate">{label}</span>
-                <span className="font-jetbrains-mono text-[12.5px] text-muted">
-                  {count}
-                </span>
+                <span className="font-mono text-label-medium">{count}</span>
               </button>
             );
           })}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-2.5 h-12 w-full rounded-lg border border-solid border-edge-217 bg-surface text-[15px] font-medium"
-        >
-          Отмена
-        </button>
       </div>
-    </>
+    </ModalSheet>
   );
 }

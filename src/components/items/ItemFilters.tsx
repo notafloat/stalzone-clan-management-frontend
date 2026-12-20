@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import {
   browseHref,
   parsePrice,
@@ -10,9 +11,6 @@ import {
   type Browse,
   type ItemSort,
 } from "@/lib/auction/browse";
-
-const FIELD =
-  "h-8 rounded-[5px] border border-solid bg-surface text-[13px] text-ink";
 
 /** The sort and filters of a list of items. They are kept in the address. */
 export function ItemFilters({
@@ -89,7 +87,7 @@ export function ItemFilters({
           />
           <div
             key={resets}
-            className="flex items-center gap-2 text-[12.5px] text-muted"
+            className="flex items-center gap-2 text-body-small text-on-surface-variant"
           >
             Цена за шт.
             <PriceField
@@ -114,7 +112,7 @@ export function ItemFilters({
             setResets(resets + 1);
             apply({ rank: null, sales: null, from: null, to: null });
           }}
-          className="h-8 cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-ink-soft underline"
+          className={button("text", "small")}
         >
           Сбросить фильтры
         </button>
@@ -135,12 +133,12 @@ function Select({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[12.5px] text-muted">
+    <label className="flex items-center gap-2 text-body-small text-on-surface-variant">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`${FIELD} border-edge-217 px-1.5`}
+        className={`${TEXT_FIELD} h-8 px-2`}
       >
         {options.map(({ id, label }) => (
           <option key={id} value={id}>
@@ -191,9 +189,7 @@ function PriceField({
       aria-label={label}
       aria-invalid={isWrong}
       title="Например: 50 000, 200к или 1,5 млн"
-      className={`${FIELD} w-24 px-2 font-jetbrains-mono outline-none placeholder:text-dim-179 ${
-        isWrong ? "border-tone-red-55" : "border-edge-217 focus:border-ink"
-      }`}
+      className={`${TEXT_FIELD} h-8 w-24 px-2 font-mono`}
     />
   );
 }

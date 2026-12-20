@@ -37,7 +37,9 @@ export function GearList({
     <>
       {groups.map(({ id, label, items }) => (
         <div key={id} data-gear-group={id}>
-          <div className="mb-2 text-[12.5px] text-muted">{label}</div>
+          <h3 className="mb-1 text-title-small text-on-surface-variant">
+            {label}
+          </h3>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-x-3 gap-y-1">
             {items.map((item) => (
               <div key={item.id} data-gear-item={item.id}>
@@ -75,22 +77,22 @@ function GearTile({ item, onOpen }: { item: PlayerGear; onOpen: () => void }) {
         .filter(Boolean)
         .join(" · ")}
       onClick={onOpen}
-      className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-md border-0 bg-transparent p-2 text-left text-ink hover:bg-hover"
+      className="flex w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-sm border-0 bg-transparent state-layer p-2 text-left text-on-surface"
     >
       <GearIcon item={item} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.75">
-          <span className="min-w-0 truncate text-sm font-medium">
+          <span className="min-w-0 truncate text-label-large">
             {shortGearName(item)}
           </span>
           <span
-            className={`ml-auto flex-none font-jetbrains-mono text-[13px] ${item.level === MAX_GEAR_LEVEL ? "font-semibold text-ink" : "text-ink-soft"}`}
+            className={`ml-auto flex-none font-mono text-body-medium ${item.level === MAX_GEAR_LEVEL ? "font-medium text-on-surface" : "text-on-surface-variant"}`}
           >
             {formatLevel(item.kind, item.level)}
           </span>
         </span>
         <span
-          className={`mt-0.5 block truncate text-[12px] ${isConfirmed(item) ? "text-muted" : "text-tone-amber-52"}`}
+          className={`mt-0.5 block truncate text-body-small ${isConfirmed(item) ? "text-on-surface-variant" : "text-warning"}`}
         >
           {isConfirmed(item) ? "подтверждено" : "не подтверждено"}{" "}
           <LocalTime value={item.confirmedAt} format="date" />

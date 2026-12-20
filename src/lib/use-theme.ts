@@ -1,16 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { SYSTEM_DARK_QUERY, THEME_STORAGE_KEY, type Theme } from "./theme";
-
-function readSavedTheme() {
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
+import { THEME_COLORS, THEME_STORAGE_KEY, type Theme } from "./theme";
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", THEME_COLORS[theme]);
 }
 
 export function chooseTheme(theme: Theme) {
@@ -34,17 +29,11 @@ function subscribe(onChange: () => void) {
       applyTheme(event.newValue);
     }
   }
-  const system = window.matchMedia(SYSTEM_DARK_QUERY);
-  function followDevice() {
-    if (!readSavedTheme()) applyTheme(system.matches ? "dark" : "light");
-  }
 
   window.addEventListener("storage", followOtherTab);
-  system.addEventListener("change", followDevice);
   return () => {
     observer.disconnect();
     window.removeEventListener("storage", followOtherTab);
-    system.removeEventListener("change", followDevice);
   };
 }
 

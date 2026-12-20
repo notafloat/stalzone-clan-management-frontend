@@ -2,7 +2,9 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { ItemComparison } from "@/components/items/ItemComparison";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyCard } from "@/components/UnavailablePage";
 import { getAuctionCatalog } from "@/lib/auction/catalog";
 import {
   compareHref,
@@ -20,28 +22,16 @@ export default function ComparePage({
   searchParams: CompareSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-5 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <div className="border-b border-solid border-line pb-4">
-          <div className="text-[11px] font-semibold tracking-[0.14em] uppercase">
-            <Link href="/items" className="text-muted no-underline">
-              Справочник
-            </Link>
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Сравнение предметов
-          </h1>
-        </div>
-        <Suspense
-          fallback={
-            <div className="h-130 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <Comparison searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell>
+      <PageHeader title="Сравнение предметов" />
+      <Suspense
+        fallback={
+          <div className="h-130 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Comparison searchParams={searchParams} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -62,13 +52,13 @@ async function Comparison({
   const [first] = found;
   if (!first) {
     return (
-      <div className="rounded-md border border-solid border-line bg-surface p-10 text-center text-sm text-muted">
+      <EmptyCard>
         Откройте предмет в{" "}
-        <Link href="/items" className="text-ink">
+        <Link href="/items" className="text-primary">
           справочнике
         </Link>{" "}
         и нажмите «Сравнить с похожими».
-      </div>
+      </EmptyCard>
     );
   }
   const items = found

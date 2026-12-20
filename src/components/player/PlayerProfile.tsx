@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
 import { GearPanel } from "@/components/gear/GearPanel";
 import { LocalTime } from "@/components/LocalTime";
 import { PlayerTags } from "@/components/members/PlayerTags";
+import { RankAvatar, RankBadge } from "@/components/members/RankBadge";
 import { StatCard, StatGrid } from "@/components/StatCard";
+import { ListLink } from "@/components/layout/ListLink";
+import { Icon } from "@/components/ui/Icon";
+import { ARROW_BACK, CHEVRON_LEFT, CHEVRON_RIGHT } from "@/components/ui/icons";
+import { button } from "@/components/ui/styles";
 import { daysBetween } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
 import { getEditablePlayers, getPlayerGear } from "@/lib/gear/store";
+import { logFailure } from "@/lib/log-failure";
 import { getGameStats } from "@/lib/members/game-stats";
 import {
   allianceLabel,
@@ -16,7 +22,6 @@ import {
   absenceFlag,
   isOfficerRank,
   playerPath,
-  RANK_BY_ID,
   REGION,
   type MemberData,
 } from "@/lib/members/members";
@@ -58,13 +63,6 @@ function decodeName(raw: string) {
   }
 }
 
-function logFailure(what: string) {
-  return (error: unknown) => {
-    console.error(`Could not load ${what}:`, error);
-    return null;
-  };
-}
-
 function lineupPlace(lineup: Lineup, name: string) {
   const squad = lineup.squads.find(({ players }) => players.includes(name));
   if (squad) {
@@ -83,25 +81,28 @@ function lineupPlace(lineup: Lineup, name: string) {
 
 function PlayerHeading({
   name,
-  badge,
-  subline,
+  avatar,
+  supporting,
+  children,
 }: {
   name: string;
-  badge: React.ReactNode;
-  subline: string;
+  avatar?: ReactNode;
+  supporting: string;
+  /** The rank and whatever else is said of the player. */
+  children: ReactNode;
 }) {
   return (
-    <div className="border-b border-solid border-line pb-4.5">
-      <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-        Профиль игрока
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-        <h1 className="text-[clamp(26px,4vw,34px)] leading-[1.1] font-semibold tracking-[-0.015em] wrap-anywhere">
+    <div className="flex items-start gap-4">
+      {avatar}
+      <div className="min-w-0 flex-1">
+        <h1 className="text-headline-small wrap-anywhere medium:text-headline-medium">
           {name}
         </h1>
-        {badge}
+        <div className="mt-1 text-body-medium text-on-surface-variant">
+          {supporting}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">{children}</div>
       </div>
-      <div className="mt-2 text-sm text-ink-soft">{subline}</div>
     </div>
   );
 }
@@ -114,15 +115,17 @@ function NeighbourLink({
   direction: "prev" | "next";
 }) {
   const isPrev = direction === "prev";
+  const label = `${isPrev ? "Предыдущий" : "Следующий"}: ${member.name}`;
   return (
     <Link
       href={playerPath(member.name)}
-      title={isPrev ? "Предыдущий" : "Следующий"}
-      className="flex h-8 max-w-[38vw] min-w-0 items-center gap-1.5 overflow-hidden rounded-md border border-solid border-edge-217 bg-surface px-2.5 text-[13px] whitespace-nowrap text-ink-soft no-underline hover:bg-hover"
+      aria-label={label}
+      title={label}
+      className={`${button("outlined", "small")} min-w-0 max-medium:px-1.5 ${isPrev ? "pl-2" : "pr-2"}`}
     >
-      {isPrev && "← "}
-      <span className="truncate">{member.name}</span>
-      {!isPrev && " →"}
+      {isPrev && <Icon path={CHEVRON_LEFT} size={18} />}
+      <span className="truncate max-medium:hidden">{member.name}</span>
+      {!isPrev && <Icon path={CHEVRON_RIGHT} size={18} />}
     </Link>
   );
 }
@@ -139,21 +142,24 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const { clan } = membership;
   const clanLabel = `[${clan.info.tag}] ${clan.info.name}`;
   const backLink = (
-    <Link
+    <ListLink
       href="/members"
-      className="flex-none text-[13.5px] text-ink-soft no-underline"
+      className={`${button("text", "small")} -ml-2 flex-none pl-2`}
     >
-      ← Состав клана
-    </Link>
+      <Icon path={ARROW_BACK} size={18} />
+      Состав клана
+    </ListLink>
   );
 
   const db = getDb();
   const record = db
-    ? await findPlayerByName(db, name).catch(logFailure("the player"))
+    ? await findPlayerByName(db, name).catch(logFailure("load the player"))
     : null;
   const events =
     db && record
-      ? await getPlayerEvents(db, record.uuid).catch(logFailure("the events"))
+      ? await getPlayerEvents(db, record.uuid).catch(
+          logFailure("load the events"),
+        )
       : null;
 
   const index = members.findIndex((member) => member.name === name);
@@ -163,14 +169,12 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
         {backLink}
         <PlayerHeading
           name={name}
-          badge={
-            <span className="inline-flex h-6.5 items-center gap-1.75 rounded-[13px] border border-solid border-line bg-surface pr-2.75 pl-2.25 text-[13.5px] font-medium text-muted">
-              <span className="size-1.75 rounded-full bg-edge-213" />
-              не в клане
-            </span>
-          }
-          subline={`Сейчас не состоит в ${clanLabel}`}
-        />
+          supporting={`Сейчас не состоит в ${clanLabel}`}
+        >
+          <span className="inline-flex h-6 items-center rounded-full bg-surface-container-highest px-2.5 text-label-medium text-on-surface">
+            Не в клане
+          </span>
+        </PlayerHeading>
         {record && (
           <RankHistory events={events ?? []} title="История в клане" />
         )}
@@ -181,7 +185,6 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const previous = members[(index - 1 + members.length) % members.length];
   const next = members[(index + 1) % members.length];
   const member = await withLastLogin(members[index]);
-  const rank = RANK_BY_ID[member.rank];
   const { daysSinceLastLogin: daysAway, daysInClan } = member;
   const rules = await getAbsenceRules();
   const flag = absenceFlag(member, rules);
@@ -189,18 +192,20 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const isOfficer = isOfficerRank(clan.member.rank);
   const [activeDays, gear, trackingStart, saved, notes] = await Promise.all([
     db && record
-      ? getActivityDays(db, record.uuid).catch(logFailure("the activity"))
+      ? getActivityDays(db, record.uuid).catch(logFailure("load the activity"))
       : null,
     db && record
       ? Promise.all([
           getPlayerGear(db, record.uuid),
           getEditablePlayers(db, membership),
-        ]).catch(logFailure("the gear"))
+        ]).catch(logFailure("load the gear"))
       : null,
     getTrackingStart(),
-    db ? getLineup(db).catch(logFailure("the lineup")) : null,
+    db ? getLineup(db).catch(logFailure("load the lineup")) : null,
     // Fetched only after the rank check, so that notes never reach anyone else's browser.
-    db && isOfficer ? getMemberNotes(db).catch(logFailure("the notes")) : null,
+    db && isOfficer
+      ? getMemberNotes(db).catch(logFailure("load the notes"))
+      : null,
   ]);
   const place = saved && lineupPlace(saved.lineup, name);
 
@@ -209,7 +214,7 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
       <div className="flex items-center justify-between gap-3">
         {backLink}
         {members.length > 1 && (
-          <div className="flex min-w-0 gap-1.5">
+          <div className="flex min-w-0 gap-2">
             <NeighbourLink member={previous} direction="prev" />
             <NeighbourLink member={next} direction="next" />
           </div>
@@ -218,46 +223,38 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
 
       <PlayerHeading
         name={name}
-        badge={
-          <>
-            <span
-              className={`inline-flex h-6.5 items-center gap-1.75 rounded-[13px] pr-2.75 pl-2.25 text-[13.5px] font-medium ${rank?.badge ?? "bg-wash text-ink-soft"}`}
-            >
-              <span
-                className="size-1.75 rounded-full"
-                style={{ backgroundColor: rank?.color ?? "var(--muted)" }}
-              />
-              {rank?.label ?? member.rank}
-            </span>
-            {flag && (
-              <span
-                className={`inline-flex h-6.5 items-center rounded-sm px-2.5 text-[13px] font-semibold ${ABSENCE_STYLES[flag].className}`}
-              >
-                {ABSENCE_STYLES[flag].label}
-              </span>
-            )}
-            <PlayerTags tags={member.tags} size="large" />
-            {db && isOfficer && (
-              <EditTagsButton
-                name={name}
-                tags={member.tags}
-                known={knownTags(members)}
-              />
-            )}
-          </>
-        }
-        subline={`${clanLabel} · ${allianceLabel(clan.info.alliance)} · ${REGION}`}
-      />
+        avatar={<RankAvatar rank={member.rank} size="large" />}
+        supporting={`${clanLabel} · ${allianceLabel(clan.info.alliance)} · ${REGION}`}
+      >
+        <RankBadge rank={member.rank} />
+        {flag && (
+          <span
+            className={`inline-flex h-6 items-center rounded-full px-2.5 text-label-medium first-letter:uppercase ${ABSENCE_STYLES[flag].className}`}
+          >
+            {ABSENCE_STYLES[flag].label}
+          </span>
+        )}
+        <PlayerTags tags={member.tags} size="large" />
+        {db && isOfficer && (
+          <EditTagsButton
+            name={name}
+            tags={member.tags}
+            known={knownTags(members)}
+          />
+        )}
+      </PlayerHeading>
 
       <StatGrid>
         <StatCard
           label="В клане с"
           value={<LocalTime value={member.joinTime} format="date" />}
+          valueClassName="font-mono"
           hint={formatDays(daysInClan)}
         />
         <StatCard
           label="Последний вход"
           value={<LocalTime value={member.lastLogin} format="dateTime" />}
+          valueClassName="font-mono"
           hint={
             daysAway === null
               ? "нет данных"
@@ -278,9 +275,9 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
           }
           valueClassName={
             flag === "crit"
-              ? "text-tone-red-52"
+              ? "text-error"
               : flag === "warn"
-                ? "text-tone-amber-52"
+                ? "text-warning"
                 : ""
           }
         />
@@ -320,7 +317,9 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
             className=""
           >
             <Suspense
-              fallback={<div className="h-21.5 animate-pulse bg-alt-250" />}
+              fallback={
+                <div className="mx-4 mb-4 h-12 animate-pulse rounded-sm bg-surface-container" />
+              }
             >
               <GameStats name={name} />
             </Suspense>
@@ -334,10 +333,12 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
               aside={<PanelAsideText>видят офицеры и выше</PanelAsideText>}
               className=""
             >
-              <MemberNoteBox
-                name={name}
-                initialValue={notes.get(name)?.note ?? ""}
-              />
+              <div className="px-4 pb-4">
+                <MemberNoteBox
+                  name={name}
+                  initialValue={notes.get(name)?.note ?? ""}
+                />
+              </div>
             </Panel>
           )}
         </div>
@@ -365,13 +366,13 @@ async function GameStats({ name }: { name: string }) {
 
   if (!stats) {
     return (
-      <div className="px-4 py-3.5 text-sm text-muted">
+      <div className="px-4 pb-4 text-body-medium text-on-surface-variant">
         Статистика недоступна
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))]">
+    <div className="grid grid-cols-2 gap-4 px-4 pb-4 medium:grid-cols-4">
       <GameStat label="Убийства" value={formatCount(stats.kills)} />
       <GameStat label="Смерти" value={formatCount(stats.deaths)} />
       <GameStat
@@ -400,11 +401,9 @@ function formatCount(value: number | null) {
 
 function GameStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-4 pt-3.5 pb-4 shadow-[inset_-1px_0_0_var(--line-soft),inset_0_-1px_0_var(--line-soft)]">
-      <div className="text-[12.5px] text-muted">{label}</div>
-      <div className="mt-1.5 font-jetbrains-mono text-[22px] font-semibold tracking-[-0.02em]">
-        {value}
-      </div>
+    <div className="min-w-0">
+      <div className="text-body-small text-on-surface-variant">{label}</div>
+      <div className="mt-1 font-mono text-title-large">{value}</div>
     </div>
   );
 }

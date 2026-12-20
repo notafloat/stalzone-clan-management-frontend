@@ -1,221 +1,380 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
+/*
+ * Material Design 3 colour roles, dark first. They are tones of Google's HCT palettes, with the
+ * lime of the clan's icon (#d4ef6a) as the source: primary keeps its chroma, secondary has 16,
+ * tertiary is 60° further round with 24, and the surfaces have 5 (4 in the light theme).
+ */
 :root {
-  color-scheme: light;
-  --background: rgb(245, 246, 248);
-  --foreground: #171717;
-  --surface: white;
-  /* Charts: checked for colour blindness against the surface. */
-  --series-1: #257de0;
-  --series-2: #f47230;
-  --series-3: #1b6c3a;
-  --series-4: #a31e8d;
-  /* Behind compared values. */
-  --place-best: oklch(0.88 0.12 150);
-  --place-middle: oklch(0.95 0.11 98);
-  --place-worst: oklch(0.86 0.09 25);
-  --gear-light: white;
-  --on-ink: white;
-  --track: rgb(233, 235, 238);
-  --ink: rgb(23, 25, 30);
-  --ink-strong: rgb(44, 48, 56);
-  --ink-soft: rgb(79, 85, 96);
-  --muted: rgb(134, 140, 150);
-  --dim-154: rgb(154, 160, 169);
-  --dim-163: rgb(163, 169, 178);
-  --dim-179: rgb(179, 184, 192);
-  --dim-190: rgb(190, 195, 202);
-  --dim-197: rgb(197, 201, 208);
-  --edge-207: rgb(207, 211, 218);
-  --edge-213: rgb(213, 216, 222);
-  --edge-217: rgb(217, 220, 225);
-  --line: rgb(223, 226, 231);
-  --line-227: rgb(227, 229, 233);
-  --fill-228: rgb(228, 230, 234);
-  --fill-230: rgb(230, 232, 236);
-  --line-233: rgb(233, 235, 238);
-  --line-soft: rgb(238, 240, 243);
-  --line-240: rgb(240, 241, 244);
-  --wash: rgb(241, 242, 244);
-  --head: rgb(243, 244, 246);
-  --hover: rgb(245, 246, 248);
-  --alt-248: rgb(248, 249, 250);
-  --alt-250: rgb(250, 251, 252);
-  --tone-amber-5: oklch(0.5 0.12 65);
-  --tone-amber-52: oklch(0.52 0.12 65);
-  --tone-amber-58: oklch(0.58 0.13 60);
-  --tone-amber-95: oklch(0.95 0.05 65);
-  --tone-blue-56: oklch(0.56 0.14 255);
-  --tone-green-42: oklch(0.42 0.11 150);
-  --tone-green-5: oklch(0.5 0.13 150);
-  --tone-green-52: oklch(0.52 0.13 150);
-  --tone-green-88: oklch(0.88 0.05 150);
-  --tone-green-9: oklch(0.9 0.04 150);
-  --tone-green-94: oklch(0.94 0.06 150);
-  --tone-green-95: oklch(0.95 0.05 150);
-  --tone-green-97: oklch(0.97 0.02 150);
-  --tone-lime-86: oklch(0.86 0.15 122);
-  --tone-lime-93: oklch(0.93 0.13 120);
-  --tone-lime-96: oklch(0.96 0.06 120);
-  --tone-lime-965: oklch(0.965 0.06 120);
-  --tone-lime-975: oklch(0.975 0.035 120);
-  --tone-orange-5: oklch(0.5 0.14 50);
-  --tone-purple-56: oklch(0.56 0.16 300);
-  --tone-red-52: oklch(0.52 0.19 25);
-  --tone-red-55: oklch(0.55 0.19 25);
-  --tone-red-88: oklch(0.88 0.05 25);
-  --tone-red-9: oklch(0.9 0.04 25);
-  --tone-red-955: oklch(0.955 0.035 25);
-  --tone-red-97: oklch(0.97 0.02 25);
-  --tone-yellow-87: oklch(0.87 0.08 85);
-  --tone-yellow-96: oklch(0.96 0.06 90);
-  --tone-yellow-975: oklch(0.975 0.035 90);
-}
-
-[data-theme="dark"] {
   color-scheme: dark;
-  --background: rgb(18, 20, 24);
-  --foreground: rgb(236, 238, 242);
-  --surface: rgb(27, 30, 36);
+
+  --md-sys-color-primary: #b8d250;
+  --md-sys-color-on-primary: #2a3400;
+  --md-sys-color-primary-container: #3f4c00;
+  --md-sys-color-on-primary-container: #d3ee69;
+  --md-sys-color-secondary: #c5caa8;
+  --md-sys-color-on-secondary: #2e331b;
+  --md-sys-color-secondary-container: #444930;
+  --md-sys-color-on-secondary-container: #e1e6c3;
+  --md-sys-color-tertiary: #a1d0c4;
+  --md-sys-color-on-tertiary: #04372f;
+  --md-sys-color-tertiary-container: #214e46;
+  --md-sys-color-on-tertiary-container: #bdece0;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+
+  --md-sys-color-surface: #13140e;
+  --md-sys-color-surface-container-lowest: #0e0f09;
+  --md-sys-color-surface-container-low: #1b1c16;
+  --md-sys-color-surface-container: #1f201a;
+  --md-sys-color-surface-container-high: #2a2a24;
+  --md-sys-color-surface-container-highest: #35352e;
+  --md-sys-color-on-surface: #e4e3d9;
+  --md-sys-color-on-surface-variant: #c7c8b8;
+  --md-sys-color-outline: #919283;
+  --md-sys-color-outline-variant: #46483c;
+  --md-sys-color-inverse-surface: #e4e3d9;
+  --md-sys-color-inverse-on-surface: #30312a;
+  --md-sys-color-inverse-primary: #546500;
+  /* The clan's badge, which looks the same in both themes. */
+  --md-sys-color-primary-fixed: #d3ee69;
+  --md-sys-color-on-primary-fixed: #181e00;
+
+  /* Custom colours: a member's status, whether something is good or needs a look, and one for tags. */
+  --md-sys-color-success: #88d990;
+  --md-sys-color-success-container: #00531f;
+  --md-sys-color-on-success-container: #a3f5aa;
+  --md-sys-color-warning: #ffb95a;
+  --md-sys-color-warning-container: #643f00;
+  --md-sys-color-on-warning-container: #ffddb6;
+  --md-sys-color-info-container: #004c6d;
+  --md-sys-color-on-info-container: #c8e6ff;
+
+  /* Custom colours: ranks. Only officers and above have a container, so that they stand out. */
+  --md-sys-color-rank-leader: #ffb68e;
+  --md-sys-color-rank-leader-container: #763300;
+  --md-sys-color-on-rank-leader-container: #ffdbc9;
+  --md-sys-color-rank-colonel: #dfb7ff;
+  --md-sys-color-rank-colonel-container: #5b357c;
+  --md-sys-color-on-rank-colonel-container: #f1daff;
+  --md-sys-color-rank-officer: #a9c7ff;
+  --md-sys-color-rank-officer-container: #104685;
+  --md-sys-color-on-rank-officer-container: #d6e3ff;
+  --md-sys-color-rank-sergeant: #8cd3d3;
+  --md-sys-color-rank-soldier: #adcfae;
+
+  /* The row of the player who is looking. Opaque: parts of it stay in place over the rest. */
+  --mine: color-mix(
+    in srgb,
+    var(--md-sys-color-primary-container) 35%,
+    var(--md-sys-color-surface-container-low)
+  );
+
+  /* Charts: checked for colour blindness against surface-container-low. */
   --series-1: #338ced;
   --series-2: #e76624;
   --series-3: #45a075;
   --series-4: #c629ac;
+  /* Behind compared values. */
   --place-best: oklch(0.43 0.11 150);
   --place-middle: oklch(0.47 0.09 92);
   --place-worst: oklch(0.4 0.13 25);
-  --gear-light: oklch(0.62 0.01 260);
-  --on-ink: rgb(23, 25, 30);
-  --track: rgb(14, 15, 18);
-  --ink: rgb(236, 238, 242);
-  --ink-strong: rgb(216, 219, 225);
-  --ink-soft: rgb(186, 191, 199);
-  --muted: rgb(150, 156, 166);
-  --dim-154: rgb(136, 142, 152);
-  --dim-163: rgb(128, 134, 144);
-  --dim-179: rgb(118, 124, 134);
-  --dim-190: rgb(112, 118, 128);
-  --dim-197: rgb(108, 114, 124);
-  --edge-207: rgb(70, 75, 85);
-  --edge-213: rgb(66, 71, 80);
-  --edge-217: rgb(62, 67, 76);
-  --line: rgb(52, 56, 64);
-  --line-227: rgb(50, 54, 62);
-  --fill-228: rgb(52, 56, 65);
-  --fill-230: rgb(46, 50, 58);
-  --line-233: rgb(46, 50, 57);
-  --line-soft: rgb(43, 47, 54);
-  --line-240: rgb(41, 45, 52);
-  --wash: rgb(46, 50, 58);
-  --head: rgb(33, 36, 42);
-  --hover: rgb(38, 42, 49);
-  --alt-248: rgb(30, 33, 39);
-  --alt-250: rgb(31, 34, 40);
-  --tone-amber-5: oklch(0.8 0.12 65);
-  --tone-amber-52: oklch(0.8 0.12 65);
-  --tone-amber-58: oklch(0.8 0.13 60);
-  --tone-amber-95: oklch(0.3 0.05 65);
-  --tone-blue-56: oklch(0.8 0.14 255);
-  --tone-green-42: oklch(0.8 0.11 150);
-  --tone-green-5: oklch(0.8 0.13 150);
-  --tone-green-52: oklch(0.8 0.13 150);
-  --tone-green-88: oklch(0.3 0.05 150);
-  --tone-green-9: oklch(0.3 0.04 150);
-  --tone-green-94: oklch(0.3 0.06 150);
-  --tone-green-95: oklch(0.3 0.05 150);
-  --tone-green-97: oklch(0.3 0.02 150);
-  --tone-lime-86: oklch(0.3 0.07 122);
-  --tone-lime-93: oklch(0.42 0.1 120);
-  --tone-lime-96: oklch(0.3 0.06 120);
-  --tone-lime-965: oklch(0.3 0.06 120);
-  --tone-lime-975: oklch(0.3 0.035 120);
-  --tone-orange-5: oklch(0.8 0.14 50);
-  --tone-purple-56: oklch(0.8 0.16 300);
-  --tone-red-52: oklch(0.8 0.19 25);
-  --tone-red-55: oklch(0.8 0.19 25);
-  --tone-red-88: oklch(0.3 0.05 25);
-  --tone-red-9: oklch(0.3 0.04 25);
-  --tone-red-955: oklch(0.3 0.035 25);
-  --tone-red-97: oklch(0.3 0.02 25);
-  --tone-yellow-87: oklch(0.3 0.07 85);
-  --tone-yellow-96: oklch(0.3 0.06 90);
-  --tone-yellow-975: oklch(0.3 0.035 90);
+  --gear-light: oklch(0.62 0.01 120);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --md-sys-color-primary: #546500;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #d3ee69;
+  --md-sys-color-on-primary-container: #3f4c00;
+  --md-sys-color-secondary: #5c6146;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #e1e6c3;
+  --md-sys-color-on-secondary-container: #444930;
+  --md-sys-color-tertiary: #3a665d;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #bdece0;
+  --md-sys-color-on-tertiary-container: #214e46;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #93000a;
+
+  --md-sys-color-surface: #fafaf3;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f4f4ed;
+  --md-sys-color-surface-container: #eeeee7;
+  --md-sys-color-surface-container-high: #e8e9e2;
+  --md-sys-color-surface-container-highest: #e3e3dc;
+  --md-sys-color-on-surface: #1a1c18;
+  --md-sys-color-on-surface-variant: #46483c;
+  --md-sys-color-outline: #707165;
+  --md-sys-color-outline-variant: #c7c8b8;
+  --md-sys-color-inverse-surface: #2f312c;
+  --md-sys-color-inverse-on-surface: #f1f1ea;
+  --md-sys-color-inverse-primary: #b8d250;
+
+  --md-sys-color-success: #1a6c31;
+  --md-sys-color-success-container: #a3f5aa;
+  --md-sys-color-on-success-container: #00531f;
+  --md-sys-color-warning: #845400;
+  --md-sys-color-warning-container: #ffddb6;
+  --md-sys-color-on-warning-container: #643f00;
+  --md-sys-color-info-container: #c8e6ff;
+  --md-sys-color-on-info-container: #004c6d;
+
+  --md-sys-color-rank-leader: #9b4500;
+  --md-sys-color-rank-leader-container: #ffdbc9;
+  --md-sys-color-on-rank-leader-container: #763300;
+  --md-sys-color-rank-colonel: #744d95;
+  --md-sys-color-rank-colonel-container: #f1daff;
+  --md-sys-color-on-rank-colonel-container: #5b357c;
+  --md-sys-color-rank-officer: #315f9f;
+  --md-sys-color-rank-officer-container: #d6e3ff;
+  --md-sys-color-on-rank-officer-container: #104685;
+  --md-sys-color-rank-sergeant: #19696a;
+  --md-sys-color-rank-soldier: #47664a;
+
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #1b6c3a;
+  --series-4: #a31e8d;
+  --place-best: oklch(0.88 0.12 150);
+  --place-middle: oklch(0.95 0.11 98);
+  --place-worst: oklch(0.86 0.09 25);
+  --gear-light: white;
+}
+
+@theme {
+  /* M3 window size classes: below `medium` is compact. */
+  --breakpoint-*: initial;
+  --breakpoint-medium: 600px;
+  --breakpoint-expanded: 840px;
+  --breakpoint-large: 1200px;
+
+  /* M3 shape scale, from extra-small to extra-large. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 28px;
+
+  /* M3 type scale. */
+  --text-headline-medium: 1.75rem;
+  --text-headline-medium--line-height: 2.25rem;
+  --text-headline-medium--font-weight: 500;
+  --text-headline-small: 1.5rem;
+  --text-headline-small--line-height: 2rem;
+  --text-headline-small--font-weight: 500;
+  --text-title-large: 1.375rem;
+  --text-title-large--line-height: 1.75rem;
+  --text-title-large--font-weight: 500;
+  --text-title-medium: 1rem;
+  --text-title-medium--line-height: 1.5rem;
+  --text-title-medium--letter-spacing: 0.009375rem;
+  --text-title-medium--font-weight: 500;
+  --text-title-small: 0.875rem;
+  --text-title-small--line-height: 1.25rem;
+  --text-title-small--letter-spacing: 0.00625rem;
+  --text-title-small--font-weight: 500;
+  --text-body-large: 1rem;
+  --text-body-large--line-height: 1.5rem;
+  --text-body-large--letter-spacing: 0.03125rem;
+  --text-body-large--font-weight: 400;
+  --text-body-medium: 0.875rem;
+  --text-body-medium--line-height: 1.25rem;
+  --text-body-medium--letter-spacing: 0.015625rem;
+  --text-body-medium--font-weight: 400;
+  --text-body-small: 0.75rem;
+  --text-body-small--line-height: 1rem;
+  --text-body-small--letter-spacing: 0.025rem;
+  --text-body-small--font-weight: 400;
+  --text-label-large: 0.875rem;
+  --text-label-large--line-height: 1.25rem;
+  --text-label-large--letter-spacing: 0.00625rem;
+  --text-label-large--font-weight: 500;
+  --text-label-medium: 0.75rem;
+  --text-label-medium--line-height: 1rem;
+  --text-label-medium--letter-spacing: 0.03125rem;
+  --text-label-medium--font-weight: 500;
+  --text-label-small: 0.6875rem;
+  --text-label-small--line-height: 1rem;
+  --text-label-small--letter-spacing: 0.03125rem;
+  --text-label-small--font-weight: 500;
+
+  /* M3 motion. */
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* M3 elevation, only for what floats above the page: menus, then dialogs. */
+  --shadow-level2: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  --shadow-level3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
+  --font-sans: var(--font-google-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-mono--font-feature-settings: "tnum", "calt" 0;
+
+  --color-primary: var(--md-sys-color-primary);
+  --color-on-primary: var(--md-sys-color-on-primary);
+  --color-primary-container: var(--md-sys-color-primary-container);
+  --color-on-primary-container: var(--md-sys-color-on-primary-container);
+  --color-primary-fixed: var(--md-sys-color-primary-fixed);
+  --color-on-primary-fixed: var(--md-sys-color-on-primary-fixed);
+  --color-secondary: var(--md-sys-color-secondary);
+  --color-on-secondary: var(--md-sys-color-on-secondary);
+  --color-secondary-container: var(--md-sys-color-secondary-container);
+  --color-on-secondary-container: var(--md-sys-color-on-secondary-container);
+  --color-tertiary: var(--md-sys-color-tertiary);
+  --color-on-tertiary: var(--md-sys-color-on-tertiary);
+  --color-tertiary-container: var(--md-sys-color-tertiary-container);
+  --color-on-tertiary-container: var(--md-sys-color-on-tertiary-container);
+  --color-error: var(--md-sys-color-error);
+  --color-on-error: var(--md-sys-color-on-error);
+  --color-error-container: var(--md-sys-color-error-container);
+  --color-on-error-container: var(--md-sys-color-on-error-container);
+
+  --color-surface: var(--md-sys-color-surface);
+  --color-surface-container-lowest: var(
+    --md-sys-color-surface-container-lowest
+  );
+  --color-surface-container-low: var(--md-sys-color-surface-container-low);
+  --color-surface-container: var(--md-sys-color-surface-container);
+  --color-surface-container-high: var(--md-sys-color-surface-container-high);
+  --color-surface-container-highest: var(
+    --md-sys-color-surface-container-highest
+  );
+  --color-on-surface: var(--md-sys-color-on-surface);
+  --color-on-surface-variant: var(--md-sys-color-on-surface-variant);
+  --color-outline: var(--md-sys-color-outline);
+  --color-outline-variant: var(--md-sys-color-outline-variant);
+  --color-inverse-surface: var(--md-sys-color-inverse-surface);
+  --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
+  --color-inverse-primary: var(--md-sys-color-inverse-primary);
+  --color-scrim: black;
+
+  --color-success: var(--md-sys-color-success);
+  --color-success-container: var(--md-sys-color-success-container);
+  --color-on-success-container: var(--md-sys-color-on-success-container);
+  --color-warning: var(--md-sys-color-warning);
+  --color-warning-container: var(--md-sys-color-warning-container);
+  --color-on-warning-container: var(--md-sys-color-on-warning-container);
+  --color-info-container: var(--md-sys-color-info-container);
+  --color-on-info-container: var(--md-sys-color-on-info-container);
+
+  /* A member's status. Who has been away too long has `warning` or `error`. */
+  --color-online: var(--md-sys-color-success);
+  --color-offline: var(--md-sys-color-outline);
+
+  --color-rank-leader: var(--md-sys-color-rank-leader);
+  --color-rank-leader-container: var(--md-sys-color-rank-leader-container);
+  --color-on-rank-leader-container: var(
+    --md-sys-color-on-rank-leader-container
+  );
+  --color-rank-colonel: var(--md-sys-color-rank-colonel);
+  --color-rank-colonel-container: var(--md-sys-color-rank-colonel-container);
+  --color-on-rank-colonel-container: var(
+    --md-sys-color-on-rank-colonel-container
+  );
+  --color-rank-officer: var(--md-sys-color-rank-officer);
+  --color-rank-officer-container: var(--md-sys-color-rank-officer-container);
+  --color-on-rank-officer-container: var(
+    --md-sys-color-on-rank-officer-container
+  );
+  --color-rank-sergeant: var(--md-sys-color-rank-sergeant);
+  --color-rank-soldier: var(--md-sys-color-rank-soldier);
+
+  --color-mine: var(--mine);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
   --color-place-best: var(--place-best);
   --color-place-middle: var(--place-middle);
   --color-place-worst: var(--place-worst);
-  --color-on-ink: var(--on-ink);
-  --color-track: var(--track);
-  --color-ink: var(--ink);
-  --color-ink-strong: var(--ink-strong);
-  --color-ink-soft: var(--ink-soft);
-  --color-muted: var(--muted);
-  --color-dim-154: var(--dim-154);
-  --color-dim-163: var(--dim-163);
-  --color-dim-179: var(--dim-179);
-  --color-dim-190: var(--dim-190);
-  --color-dim-197: var(--dim-197);
-  --color-edge-207: var(--edge-207);
-  --color-edge-213: var(--edge-213);
-  --color-edge-217: var(--edge-217);
-  --color-line: var(--line);
-  --color-line-227: var(--line-227);
-  --color-fill-228: var(--fill-228);
-  --color-fill-230: var(--fill-230);
-  --color-line-233: var(--line-233);
-  --color-line-soft: var(--line-soft);
-  --color-line-240: var(--line-240);
-  --color-wash: var(--wash);
-  --color-head: var(--head);
-  --color-hover: var(--hover);
-  --color-alt-248: var(--alt-248);
-  --color-alt-250: var(--alt-250);
-  --color-tone-amber-5: var(--tone-amber-5);
-  --color-tone-amber-52: var(--tone-amber-52);
-  --color-tone-amber-58: var(--tone-amber-58);
-  --color-tone-amber-95: var(--tone-amber-95);
-  --color-tone-blue-56: var(--tone-blue-56);
-  --color-tone-green-42: var(--tone-green-42);
-  --color-tone-green-5: var(--tone-green-5);
-  --color-tone-green-52: var(--tone-green-52);
-  --color-tone-green-88: var(--tone-green-88);
-  --color-tone-green-9: var(--tone-green-9);
-  --color-tone-green-94: var(--tone-green-94);
-  --color-tone-green-95: var(--tone-green-95);
-  --color-tone-green-97: var(--tone-green-97);
-  --color-tone-lime-86: var(--tone-lime-86);
-  --color-tone-lime-93: var(--tone-lime-93);
-  --color-tone-lime-96: var(--tone-lime-96);
-  --color-tone-lime-965: var(--tone-lime-965);
-  --color-tone-lime-975: var(--tone-lime-975);
-  --color-tone-orange-5: var(--tone-orange-5);
-  --color-tone-purple-56: var(--tone-purple-56);
-  --color-tone-red-52: var(--tone-red-52);
-  --color-tone-red-55: var(--tone-red-55);
-  --color-tone-red-88: var(--tone-red-88);
-  --color-tone-red-9: var(--tone-red-9);
-  --color-tone-red-955: var(--tone-red-955);
-  --color-tone-red-97: var(--tone-red-97);
-  --color-tone-yellow-87: var(--tone-yellow-87);
-  --color-tone-yellow-96: var(--tone-yellow-96);
-  --color-tone-yellow-975: var(--tone-yellow-975);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-golos: var(--font-golos);
-  --font-jetbrains-mono: var(--font-jetbrains-mono), monospace;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  html {
+    /* Keeps the page's width when a dialog stops it from scrolling. */
+    scrollbar-gutter: stable;
+
+    &:has(dialog:modal) {
+      overflow: hidden;
+    }
+  }
+
+  /* M3 focus indicator. */
+  :focus-visible {
+    outline: 3px solid var(--md-sys-color-secondary);
+    outline-offset: 2px;
+  }
+
+  input[type="range"] {
+    accent-color: var(--md-sys-color-primary);
+  }
+
+  input:is([type="checkbox"], [type="radio"]) {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    accent-color: var(--md-sys-color-primary);
+  }
+
+  ::selection {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+}
+
+@property --state-opacity {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+/*
+ * The M3 state layer: the colour of the content laid over the background, at 8 % on hover and
+ * 12 % on focus and press. A background image, so that it also works on table rows.
+ */
+@utility state-layer {
+  background-image: linear-gradient(
+    color-mix(in srgb, currentColor var(--state-opacity), transparent) 0 0
+  );
+  transition: --state-opacity 150ms linear;
+  -webkit-tap-highlight-color: transparent;
+
+  @media (hover: hover) {
+    &:hover {
+      --state-opacity: 8%;
+    }
+  }
+
+  &:focus-visible,
+  &:active {
+    --state-opacity: 12%;
+  }
+
+  &:disabled {
+    --state-opacity: 0%;
+  }
+}
+
+/* The top app bar stands out from the page once the page scrolls under it. */
+@utility app-bar {
+  @supports (animation-timeline: scroll()) {
+    animation: app-bar-on-scroll linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 48px;
+  }
+}
+
+@keyframes app-bar-on-scroll {
+  to {
+    background-color: var(--md-sys-color-surface-container);
+  }
 }

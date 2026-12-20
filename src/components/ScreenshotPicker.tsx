@@ -43,11 +43,11 @@ export function ScreenshotPicker({
   }, []);
 
   return (
-    <label className="flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-dim-197 px-4 py-5 text-center text-[13.5px] text-ink-soft hover:bg-hover">
-      <span className="font-medium text-ink">
+    <label className="flex cursor-pointer flex-col items-center gap-1 rounded-md border border-dashed border-outline state-layer px-4 py-5 text-center text-body-medium text-on-surface-variant">
+      <span className="font-medium text-on-surface">
         Выберите, перетащите или вставьте (Ctrl+V) скриншоты
       </span>
-      <span className="text-[12.5px] text-muted">{hint}</span>
+      <span className="text-body-small text-on-surface-variant">{hint}</span>
       <input
         type="file"
         multiple

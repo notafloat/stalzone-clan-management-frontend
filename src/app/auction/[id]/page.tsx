@@ -8,7 +8,7 @@ import { CompareButton } from "@/components/items/CompareButton";
 import { ItemCard } from "@/components/items/ItemCard";
 import { ItemCards } from "@/components/items/ItemCards";
 import { HEADER_LINK, ItemHeader } from "@/components/items/ItemHeader";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { isArtefact, PERIODS, type AuctionItem } from "@/lib/auction/auction";
 import { salesNote, type ItemActivity } from "@/lib/auction/browse";
@@ -46,18 +46,15 @@ type Params = Promise<{ id: string }>;
 
 export default function AuctionItemPage({ params }: { params: Params }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-5 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <Suspense
-          fallback={
-            <div className="h-130 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <AuctionItemContent params={params} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell>
+      <Suspense
+        fallback={
+          <div className="h-130 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <AuctionItemContent params={params} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -74,7 +71,6 @@ async function AuctionItemContent({ params }: { params: Params }) {
   if (!db) {
     return (
       <UnavailablePage
-        eyebrow="Аукцион"
         title={item.name}
         message="Аукцион ещё не подключён к базе данных."
       />
@@ -147,10 +143,8 @@ async function SimilarItems({ db, item }: { db: Db; item: AuctionItem }) {
   ).catch(() => new Map<string, ItemActivity>());
 
   return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
-        Похожие предметы
-      </h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="text-title-medium">Похожие предметы</h2>
       <ItemCards
         items={similar.map((other) => ({
           item: other,

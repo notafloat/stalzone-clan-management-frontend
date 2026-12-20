@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { INLINE_FIELD } from "@/components/ui/styles";
 import { MAX_NOTE_LENGTH } from "@/lib/members/members";
 
 /** Saves on Enter or when leaving the field, and marks the field if saving fails. */
@@ -38,7 +39,10 @@ export function NoteField({
       title={
         hasFailed
           ? "Не удалось сохранить"
-          : updatedBy && `Изменил: ${updatedBy}`
+          : // The text too, as it may not fit.
+            [value, updatedBy && `Изменил: ${updatedBy}`]
+              .filter(Boolean)
+              .join("\n")
       }
       aria-invalid={hasFailed}
       disabled={isSaving}
@@ -47,9 +51,7 @@ export function NoteField({
       onKeyDown={(key) => {
         if (key.key === "Enter") key.currentTarget.blur();
       }}
-      className={`h-7.5 w-full rounded-sm border border-solid bg-transparent px-2 text-[13px] text-ink-soft outline-none hover:border-line-227 hover:bg-surface focus:border-ink focus:bg-surface disabled:opacity-60 ${
-        hasFailed ? "border-tone-red-55" : "border-transparent"
-      }`}
+      className={`${INLINE_FIELD} h-8 w-full px-2 text-body-medium text-ellipsis`}
     />
   );
 }

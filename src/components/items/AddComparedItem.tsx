@@ -2,6 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { GearIcon } from "@/components/gear/GearIcon";
+import { Icon } from "@/components/ui/Icon";
+import { ADD } from "@/components/ui/icons";
+import { chip } from "@/components/ui/styles";
 import type { AuctionItem } from "@/lib/auction/auction";
 import { compareHref } from "@/lib/gear/compare";
 import { ItemSearch } from "./ItemSearch";
@@ -30,21 +33,21 @@ export function AddComparedItem({
       emptyText="Среди похожих такого предмета нет"
       onPick={add}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[12.5px] text-muted">Похожие:</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-body-small text-on-surface-variant">
+          Похожие:
+        </span>
         {others.slice(0, MAX_SUGGESTIONS).map((item) => (
           <button
             key={item.id}
             type="button"
             aria-label={`Добавить: ${item.name}`}
             onClick={() => add(item)}
-            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-solid border-line bg-surface px-2 text-[13px] text-ink-soft hover:bg-hover"
+            className={chip(false)}
           >
             <GearIcon item={item} size={20} />
             <span className="max-w-50 truncate">{item.name}</span>
-            <span aria-hidden className="text-muted">
-              +
-            </span>
+            <Icon path={ADD} size={18} />
           </button>
         ))}
       </div>

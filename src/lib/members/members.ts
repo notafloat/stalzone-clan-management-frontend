@@ -3,6 +3,8 @@ import { DAY_FORMS, pluralRu } from "@/lib/plural";
 import type { AbsenceRules } from "@/lib/settings/settings";
 import type { ClanRank } from "@/lib/stalzone/types";
 
+const MS_PER_HOUR = 60 * 60 * 1000;
+
 export interface MemberData {
   name: string;
   rank: ClanRank;
@@ -17,7 +19,7 @@ export interface MemberData {
   noteUpdatedBy?: string;
 }
 
-export type AbsenceFlag = "warn" | "crit";
+type AbsenceFlag = "warn" | "crit";
 
 /** Full class strings, so Tailwind can detect them. */
 export const ABSENCE_STYLES: Record<
@@ -26,11 +28,11 @@ export const ABSENCE_STYLES: Record<
 > = {
   warn: {
     label: "внимание",
-    className: "bg-tone-yellow-96 text-tone-amber-52",
+    className: "bg-warning-container text-on-warning-container",
   },
   crit: {
     label: "неактивен",
-    className: "bg-tone-red-955 text-tone-red-52",
+    className: "bg-error-container text-on-error-container",
   },
 };
 
@@ -53,10 +55,15 @@ export function needsAttention(
   return absenceFlag(member, rules) !== null;
 }
 
-export function formatLastSeen(days: number | null): string {
-  if (days === null) return "вход неизвестен";
-  if (days === 0) return "менее суток назад";
-  return `${days} ${pluralRu(days, DAY_FORMS)} назад`;
+/** How long ago it was: to the hour on the first day, and then in days. */
+export function formatLastLogin(
+  { lastLogin, daysSinceLastLogin: days }: MemberData,
+  now: number,
+): string {
+  if (!lastLogin || days === null) return "вход неизвестен";
+  if (days > 0) return `${days} ${pluralRu(days, DAY_FORMS)} назад`;
+  const hours = Math.floor((now - lastLogin.getTime()) / MS_PER_HOUR);
+  return hours < 1 ? "меньше часа назад" : `${hours} ч назад`;
 }
 
 export const MAX_NOTE_LENGTH = 500;
@@ -102,51 +109,52 @@ type RankInfo = {
   badge: string;
 };
 
+/** Officers and above stand out; the others only have their sign in colour. */
+export const PLAIN_BADGE = "bg-surface-container-highest text-on-surface";
+
 /** In display order, highest rank first. */
 export const CLAN_RANKS: RankInfo[] = [
   {
     id: "LEADER",
     label: "Лидер",
-    color: "oklch(0.66 0.16 45)",
-    badge:
-      "bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300",
+    color: "var(--md-sys-color-rank-leader)",
+    badge: "bg-rank-leader-container text-on-rank-leader-container",
   },
   {
     id: "COLONEL",
     label: "Полковник",
-    color: "var(--tone-purple-56)",
-    badge:
-      "bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300",
+    color: "var(--md-sys-color-rank-colonel)",
+    badge: "bg-rank-colonel-container text-on-rank-colonel-container",
   },
   {
     id: "OFFICER",
     label: "Офицер",
-    color: "var(--tone-blue-56)",
-    badge: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+    color: "var(--md-sys-color-rank-officer)",
+    badge: "bg-rank-officer-container text-on-rank-officer-container",
   },
   {
     id: "SERGEANT",
     label: "Сержант",
-    color: "oklch(0.62 0.11 185)",
-    badge: "bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300",
+    color: "var(--md-sys-color-rank-sergeant)",
+    badge: PLAIN_BADGE,
   },
   {
     id: "SOLDIER",
     label: "Боец",
-    color: "oklch(0.62 0.13 145)",
-    badge: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+    color: "var(--md-sys-color-rank-soldier)",
+    badge: PLAIN_BADGE,
   },
   {
     id: "COMMONER",
     label: "Рядовой",
-    color: "var(--muted)",
-    badge: "bg-wash text-ink-soft",
+    color: "var(--md-sys-color-on-surface-variant)",
+    badge: PLAIN_BADGE,
   },
   {
     id: "RECRUIT",
     label: "Запасной",
-    color: "var(--dim-190)",
-    badge: "bg-alt-250 text-muted",
+    color: "var(--md-sys-color-outline)",
+    badge: PLAIN_BADGE,
   },
 ];
 

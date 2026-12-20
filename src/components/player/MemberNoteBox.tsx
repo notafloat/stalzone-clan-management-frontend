@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveMemberNote } from "@/app/members/actions";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import { MAX_NOTE_LENGTH } from "@/lib/members/members";
 
 /** Saves when leaving the field. Only ever rendered for officers and above. */
@@ -27,7 +28,7 @@ export function MemberNoteBox({
   }
 
   return (
-    <>
+    <div>
       <textarea
         value={value}
         maxLength={MAX_NOTE_LENGTH}
@@ -38,16 +39,13 @@ export function MemberNoteBox({
         disabled={isSaving}
         onChange={(event) => setValue(event.target.value)}
         onBlur={save}
-        className="block min-h-26 w-full resize-y border-0 bg-surface px-4 py-3 text-sm leading-normal outline-none placeholder:text-dim-179 disabled:opacity-60"
+        className={`${TEXT_FIELD} block min-h-26 w-full resize-y px-3 py-2`}
       />
       {hasFailed && (
-        <div
-          role="alert"
-          className="border-t border-solid border-line-soft px-4 py-2 text-[12.5px] text-tone-red-52"
-        >
+        <div role="alert" className="mt-2 text-body-small text-error">
           Не удалось сохранить заметку
         </div>
       )}
-    </>
+    </div>
   );
 }

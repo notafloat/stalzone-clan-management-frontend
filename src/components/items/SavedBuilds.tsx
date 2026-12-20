@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { ADD } from "@/components/ui/icons";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import {
   isSameBuild,
   MAX_NAME_LENGTH,
@@ -73,28 +77,29 @@ export function SavedBuilds<T>({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {saved.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[12.5px] text-muted">{label}:</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-body-small text-on-surface-variant">
+            {label}:
+          </span>
           {saved.map((one) => (
-            <button
+            <FilterChip
               key={one.name}
-              type="button"
-              aria-pressed={current !== null && one.name === open}
+              isSelected={current !== null && one.name === open}
               onClick={() => {
                 onOpen(one.build);
                 setOpenName(one.name);
                 setTyped(null);
               }}
-              className={`${CHIP} aria-pressed:border-ink aria-pressed:text-ink`}
             >
               <span className="truncate">{one.name}</span>
-            </button>
+            </FilterChip>
           ))}
           {current !== null && (
             <button type="button" onClick={onNew} className={CHIP}>
-              + Новый
+              <Icon path={ADD} size={18} />
+              Новый
             </button>
           )}
         </div>
@@ -105,19 +110,19 @@ export function SavedBuilds<T>({
             event.preventDefault();
             save();
           }}
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-wrap items-center gap-2"
         >
           <input
             value={name}
             maxLength={MAX_NAME_LENGTH}
             onChange={(event) => setTyped(event.target.value)}
             aria-label={`${label}: название`}
-            className="h-8 min-w-0 flex-1 basis-40 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13px] text-ink outline-none focus:border-ink"
+            className={`${TEXT_FIELD} h-8 min-w-0 flex-1 basis-40 px-3`}
           />
           <button
             type="submit"
             disabled={!trimmed || isSaved || isFull}
-            className={`${CHIP} disabled:cursor-default disabled:opacity-50`}
+            className={button("tonal", "small")}
           >
             {isSaved ? "Сохранено" : known ? "Обновить" : "Сохранить"}
           </button>
@@ -128,13 +133,16 @@ export function SavedBuilds<T>({
                 onSave(saved.filter((one) => one.name !== open));
                 setOpenName(null);
               }}
-              className={CHIP}
+              className={button("danger", "small")}
             >
               Удалить
             </button>
           )}
           {isFull && (
-            <span role="status" className="text-[12.5px] text-muted">
+            <span
+              role="status"
+              className="text-body-small text-on-surface-variant"
+            >
               Сохранить можно до {MAX_SAVED}, удалите лишнее
             </span>
           )}

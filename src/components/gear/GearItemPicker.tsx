@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import {
   categoryLabel,
   rankColor,
@@ -69,7 +70,7 @@ export function GearItemPicker({
       if (results[active]) pick(results[active].item);
     } else if (event.key === "Escape") {
       // Only clears the search. The dialog around it stays open.
-      event.stopPropagation();
+      event.preventDefault();
       search("");
     }
   }
@@ -90,14 +91,14 @@ export function GearItemPicker({
         aria-activedescendant={
           isOpen && results[active] ? `${listId}-${active}` : undefined
         }
-        className="h-9 w-full rounded-md border border-solid border-edge-217 bg-surface px-2.5 text-sm text-ink outline-none placeholder:text-dim-179 focus:border-ink"
+        className={`${TEXT_FIELD} h-10 w-full px-3`}
       />
       {isOpen && (
         <div
           id={listId}
           role="listbox"
           aria-label={label}
-          className="max-h-56 overflow-auto rounded-md border border-solid border-line bg-surface"
+          className="max-h-56 overflow-auto rounded-sm bg-surface-container py-1"
         >
           {results.map(({ item, skin }, i) => (
             <div
@@ -108,20 +109,20 @@ export function GearItemPicker({
               data-gear-option={item.id}
               onMouseEnter={() => setActive(i)}
               onClick={() => pick(item)}
-              className={`flex cursor-pointer items-center gap-2 px-2.5 py-1.75 text-[13.5px] ${i === active ? "bg-hover" : ""}`}
+              className={`flex min-h-9 cursor-pointer items-center gap-2 px-3 py-1 text-body-medium ${i === active ? "bg-on-surface/8" : ""}`}
             >
               <span
                 className="size-1.75 flex-none rounded-full"
                 style={{ backgroundColor: rankColor(item.rank) }}
               />
               <span className="min-w-0 flex-1 truncate">{item.name}</span>
-              <span className="max-w-[45%] flex-none truncate text-[12px] text-muted">
+              <span className="max-w-[45%] flex-none truncate text-body-small text-on-surface-variant">
                 {skin ? `скин ${skin}` : categoryLabel(item)}
               </span>
             </div>
           ))}
           {results.length === 0 && (
-            <div className="px-2.5 py-2 text-[13px] text-muted">
+            <div className="px-3 py-2 text-body-medium text-on-surface-variant">
               {hasFailed
                 ? "Не удалось загрузить список предметов"
                 : items

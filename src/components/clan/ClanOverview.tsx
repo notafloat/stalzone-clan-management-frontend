@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { LocalTime } from "@/components/LocalTime";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { getDb } from "@/lib/db/client";
 import { headcountByDay } from "@/lib/members/clan-stats";
-import { REGION } from "@/lib/members/members";
 import {
   getCurrentMembership,
   getDataUpdatedAt,
@@ -37,27 +37,19 @@ export async function ClanOverview() {
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 border-b border-solid border-line pb-4">
-        <div>
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Клан · {REGION}
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            [{clan.info.tag}] {clan.info.name}
-          </h1>
-          {clan.info.description && (
-            <div className="mt-1.5 text-sm text-ink-soft">
-              {clan.info.description}
-            </div>
-          )}
+      <PageHeader
+        title={`[${clan.info.tag}] ${clan.info.name}`}
+        supporting={clan.info.description}
+      >
+        <div className="text-body-medium text-on-surface-variant">
+          Данные STALZONE API на{" "}
+          <span className="font-mono">
+            <LocalTime value={updatedAt} format="dateTime" />
+          </span>
         </div>
-        <div className="font-jetbrains-mono text-[12.5px] text-muted">
-          STALZONE API · обновлено{" "}
-          <LocalTime value={updatedAt} format="dateTime" />
-        </div>
-      </div>
+      </PageHeader>
       <ClanStats clan={clan.info} members={members} now={now} />
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap gap-4 medium:gap-5">
         <HeadcountChart
           days={headcountByDay(
             memberships,
@@ -67,7 +59,7 @@ export async function ClanOverview() {
         />
         <RankBreakdown members={members} />
       </div>
-      <div className="flex flex-wrap items-start gap-5">
+      <div className="flex flex-wrap items-start gap-4 medium:gap-5">
         <AttentionList members={members} rules={rules} />
         <RecentJoins members={members} />
       </div>

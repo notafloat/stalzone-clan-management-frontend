@@ -9,7 +9,8 @@ import type { SquadMember } from "./squad-member";
 const DELAY_MS = 250;
 const WIDTH = 340;
 const GAP = 8;
-const HEADER_HEIGHT = 64;
+/** The top app bar and a gap under it. */
+const HEADER_HEIGHT = 72;
 
 type Position = { left: number; top?: number; bottom?: number };
 
@@ -63,11 +64,11 @@ export function PlayerPeek({
     <div
       role="tooltip"
       style={{ ...position, width: WIDTH }}
-      className="pointer-events-none fixed z-48 flex flex-col gap-2.5 rounded-lg border border-solid border-line-227 bg-surface p-3.5 text-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)]"
+      className="pointer-events-none fixed z-48 flex flex-col gap-3 rounded-md bg-surface-container p-4 text-on-surface shadow-level2"
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[15px] font-semibold">{member.name}</span>
-        <span className="text-[12.5px] text-muted">
+        <span className="text-title-medium">{member.name}</span>
+        <span className="text-body-small text-on-surface-variant">
           {RANK_BY_ID[member.rank]?.label}
         </span>
         <PlayerTags tags={member.tags} />

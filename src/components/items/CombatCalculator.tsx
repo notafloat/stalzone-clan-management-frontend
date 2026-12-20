@@ -5,6 +5,8 @@ import { Panel } from "@/components/clan/Panel";
 import { GearIcon } from "@/components/gear/GearIcon";
 import { LevelSelect } from "@/components/gear/LevelSelect";
 import { useItemStatsOf } from "@/components/gear/use-item-stats";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { TEXT_FIELD } from "@/components/ui/styles";
 import type { AuctionItem } from "@/lib/auction/auction";
 import { classLabel } from "@/lib/auction/groups";
 import {
@@ -41,7 +43,6 @@ import {
   Field,
   format,
   formatSeconds,
-  REMOVE,
   SURVIVAL,
   type OwnGear,
 } from "./combat-parts";
@@ -63,11 +64,10 @@ const formatSlowdown = (points: number) => {
   return speed > 0 ? `−${speed}%` : "нет";
 };
 
-const SELECT =
-  "h-9 w-full min-w-0 rounded-md border border-solid border-edge-217 bg-surface px-2 text-[13.5px] text-ink outline-none focus:border-ink";
-const CELL = "px-3 py-2 text-right font-jetbrains-mono text-[12.5px]";
-const HEAD = "px-3 py-2 text-[12px] font-medium text-muted";
-const ROW_HEAD = "px-3 py-2 text-left text-[13px] font-normal text-ink-soft";
+const SELECT = `${TEXT_FIELD} h-10 w-full min-w-0 px-3`;
+const CELL = "px-4 py-2.5 text-right font-mono text-body-medium";
+const HEAD = "h-12 px-4 text-label-medium text-on-surface-variant";
+const ROW_HEAD = "px-4 py-2.5 text-left text-body-medium";
 
 /** One weapon against one target: how fast it kills, and how the target heals. */
 export function CombatCalculator({
@@ -165,9 +165,9 @@ export function CombatCalculator({
 
   return (
     <>
-      <div className="grid items-start gap-5 min-[900px]:grid-cols-2">
+      <div className="grid items-start gap-5 expanded:grid-cols-2">
         <Panel title="Стрелок" className="">
-          <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-5 px-4 pb-5">
             <UpgradedPicker
               label="Оружие"
               items={weapons}
@@ -180,7 +180,7 @@ export function CombatCalculator({
               }}
             />
             {weaponStats?.stats && !attack && (
-              <p className="m-0 text-[13px] text-muted">
+              <p className="m-0 text-body-medium text-on-surface-variant">
                 У этого оружия нет своего урона: его наносит снаряд. Посчитать
                 его нельзя.
               </p>
@@ -207,7 +207,7 @@ export function CombatCalculator({
                       })}
                     </select>
                   ) : (
-                    <span className="text-[13px] text-muted">
+                    <span className="text-body-medium text-on-surface-variant">
                       Подходящих патронов в базе нет, считаю без них
                     </span>
                   )}
@@ -223,7 +223,7 @@ export function CombatCalculator({
                     onChange={(event) =>
                       setDistance(Number(event.target.value))
                     }
-                    className="w-full accent-ink"
+                    className="w-full"
                   />
                 </Field>
                 <AccuracyFields
@@ -237,7 +237,7 @@ export function CombatCalculator({
         </Panel>
 
         <Panel title="Цель" className="">
-          <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-5 px-4 pb-5">
             <UpgradedPicker
               label="Броня"
               items={armors}
@@ -262,7 +262,7 @@ export function CombatCalculator({
                   ))}
               </select>
               {plate && (
-                <span className="text-[12.5px] text-muted">
+                <span className="text-body-small text-on-surface-variant">
                   Прочность {format(plate.durability)}, поглощает{" "}
                   {format(plate.absorption)}% урона в тело
                 </span>
@@ -290,7 +290,7 @@ export function CombatCalculator({
       </div>
 
       {hasFailed && (
-        <p role="alert" className="m-0 text-[13px] text-tone-red-55">
+        <p role="alert" className="m-0 text-body-medium text-error">
           Часть характеристик из базы игры сейчас недоступна, поэтому расчёт
           неполный.
         </p>
@@ -309,7 +309,7 @@ export function CombatCalculator({
               accuracy={accuracy}
             />
           ) : (
-            <div className="p-6 text-center text-[13px] text-muted">
+            <div className="px-4 pt-4 pb-10 text-center text-body-medium text-on-surface-variant">
               {weapon && !weaponStats?.stats
                 ? "Загружаю характеристики…"
                 : "Выберите оружие, чтобы увидеть DPS и TTK"}
@@ -332,7 +332,7 @@ export function CombatCalculator({
             savedContainers.save(saved.filter((one) => one.name !== name))
           }
         />
-        <div className="grid items-start gap-5 min-[900px]:grid-cols-2">
+        <div className="grid items-start gap-5 expanded:grid-cols-2">
           <div className="flex flex-col gap-5">
             <HealthPanel
               target={target}
@@ -397,10 +397,10 @@ function UpgradedPicker({
         <div className="flex items-center gap-3">
           <GearIcon item={value.item} size={44} />
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] leading-tight font-semibold text-ink">
+            <div className="text-label-large text-on-surface">
               {value.item.name}
             </div>
-            <div className="mt-0.5 text-[12px] text-muted">
+            <div className="mt-0.5 text-body-small text-on-surface-variant">
               {classLabel(value.item.category)}
             </div>
           </div>
@@ -409,14 +409,10 @@ function UpgradedPicker({
             level={value.level}
             onChange={(level) => onChange({ ...value, level })}
           />
-          <button
-            type="button"
-            aria-label={`Убрать: ${value.item.name}`}
+          <RemoveButton
+            label={`Убрать: ${value.item.name}`}
             onClick={() => onChange(null)}
-            className={REMOVE}
-          >
-            ×
-          </button>
+          />
         </div>
       ) : (
         <ItemSearch
@@ -426,8 +422,10 @@ function UpgradedPicker({
           onPick={(item) => onChange({ item, level: DEFAULT_LEVEL })}
         >
           {own.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[12.5px] text-muted">Ваше:</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-body-small text-on-surface-variant">
+                Ваше:
+              </span>
               {own.map(({ level, id, category, name, rank }) => (
                 <button
                   key={id}
@@ -438,7 +436,7 @@ function UpgradedPicker({
                   className={CHIP}
                 >
                   <span className="truncate">{name}</span>
-                  <span className="font-jetbrains-mono text-[12px] text-muted">
+                  <span className="font-mono text-body-small text-on-surface-variant">
                     +{level}
                   </span>
                 </button>
@@ -490,29 +488,25 @@ function ConsumablePicker({
               <li key={item.id} className="flex items-center gap-2.5">
                 <GearIcon item={item} size={28} />
                 <div
-                  className={`min-w-0 flex-1 text-[13px] leading-tight ${isReplaced ? "text-muted" : "text-ink"}`}
+                  className={`min-w-0 flex-1 text-body-medium ${isReplaced ? "text-outline" : "text-on-surface"}`}
                 >
                   {item.name}
-                  <div className="text-[12px] text-muted">
+                  <div className="text-body-small text-on-surface-variant">
                     {known ? describeConsumable(known) : "Загружаю…"}
                     {isReplaced && (
-                      <b className="font-semibold">
+                      <b className="font-medium">
                         {" "}
                         · не действует: вытеснен другим того же назначения
                       </b>
                     )}
                   </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Убрать: ${item.name}`}
+                <RemoveButton
+                  label={`Убрать: ${item.name}`}
                   onClick={() =>
                     onChange(taken.filter(({ id }) => id !== item.id))
                   }
-                  className={REMOVE}
-                >
-                  ×
-                </button>
+                />
               </li>
             );
           })}
@@ -580,7 +574,7 @@ function FightTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-solid border-line">
+            <tr className="bg-surface-container">
               <th scope="col" className={`${HEAD} text-left`}>
                 Попадания
               </th>
@@ -608,38 +602,37 @@ function FightTable({
             {mixed && (
               <tr
                 data-zone="По вашим процентам"
-                className="border-b border-solid border-line bg-head"
+                className="bg-secondary-container text-on-secondary-container"
               >
-                <th scope="row" className={`${ROW_HEAD} font-semibold`}>
+                <th scope="row" className={`${ROW_HEAD} font-medium`}>
                   По вашим процентам
                 </th>
-                <td className={`${CELL} font-bold whitespace-nowrap text-ink`}>
+                <td className={`${CELL} font-medium whitespace-nowrap`}>
                   {mixed.kill
                     ? `≈ ${formatSeconds(mixed.kill.seconds)}`
                     : "не убивает"}
                 </td>
-                <td className={`${CELL} text-ink`}>
+                <td className={CELL}>
                   {mixed.kill ? `≈ ${format(mixed.kill.shots)}` : "—"}
                 </td>
-                <td className={`${CELL} text-ink`}>{format(mixed.damage)}</td>
-                <td className={`${CELL} text-ink`}>
+                <td className={CELL}>{format(mixed.damage)}</td>
+                <td className={CELL}>
                   {mixed.dps === null ? "—" : format(mixed.dps)}
                 </td>
-                <td className={`${CELL} text-ink`}>
-                  {format(mixed.dpsWithReloads)}
-                </td>
-                <td className={`${CELL} text-ink`}>
-                  {formatSlowdown(mixed.stopping)}
-                </td>
+                <td className={CELL}>{format(mixed.dpsWithReloads)}</td>
+                <td className={CELL}>{formatSlowdown(mixed.stopping)}</td>
               </tr>
             )}
             {rows.map(({ label, outcome }) => (
               <tr
                 key={label}
                 data-zone={label}
-                className="border-b border-solid border-line-soft last:border-b-0"
+                className="border-b border-solid border-outline-variant/50 last:border-b-0"
               >
-                <th scope="row" className={ROW_HEAD}>
+                <th
+                  scope="row"
+                  className={`${ROW_HEAD} text-on-surface-variant`}
+                >
                   {label}
                 </th>
                 {outcome && <OutcomeCells outcome={outcome} />}
@@ -648,7 +641,7 @@ function FightTable({
           </tbody>
         </table>
       </div>
-      <p className="m-0 border-t border-solid border-line px-4 py-3 text-[12.5px] leading-[1.45] text-muted">
+      <p className="m-0 border-t border-solid border-outline-variant/50 px-4 py-3 text-body-small text-on-surface-variant">
         {mixed && (
           <>
             «По вашим процентам» — среднее по {format(mixed.fights, 0)} боёв со
@@ -677,14 +670,14 @@ function OutcomeCells({ outcome }: { outcome: Outcome }) {
   const { damage, dps, dpsWithReloads, kill, stopping } = outcome;
   return (
     <>
-      <td className={`${CELL} font-bold whitespace-nowrap text-ink`}>
+      <td className={`${CELL} font-medium whitespace-nowrap`}>
         {kill ? formatSeconds(kill.seconds) : "не убивает"}
       </td>
-      <td className={`${CELL} text-ink`}>{kill ? kill.shots : "—"}</td>
-      <td className={`${CELL} text-ink`}>{format(damage)}</td>
-      <td className={`${CELL} text-ink`}>{dps === null ? "—" : format(dps)}</td>
-      <td className={`${CELL} text-ink`}>{format(dpsWithReloads)}</td>
-      <td className={`${CELL} text-ink`}>{formatSlowdown(stopping)}</td>
+      <td className={CELL}>{kill ? kill.shots : "—"}</td>
+      <td className={CELL}>{format(damage)}</td>
+      <td className={CELL}>{dps === null ? "—" : format(dps)}</td>
+      <td className={CELL}>{format(dpsWithReloads)}</td>
+      <td className={CELL}>{formatSlowdown(stopping)}</td>
     </>
   );
 }
@@ -701,14 +694,18 @@ function Figures({
         <div
           key={label}
           data-figure={label}
-          className="flex items-baseline justify-between gap-4 border-b border-solid border-line-soft px-4 py-2 last:border-b-0"
+          className="flex items-baseline justify-between gap-4 border-b border-solid border-outline-variant/50 px-4 py-2 last:border-b-0"
         >
-          <dt className="min-w-0 text-[13px] text-ink-soft">
+          <dt className="min-w-0 text-body-medium text-on-surface-variant">
             {label}
-            {hint && <div className="text-[12px] text-muted">{hint}</div>}
+            {hint && (
+              <div className="text-body-small text-on-surface-variant">
+                {hint}
+              </div>
+            )}
           </dt>
           <dd
-            className={`m-0 flex-none font-jetbrains-mono text-ink ${isMain ? "text-[16px] font-bold" : "text-[13px]"}`}
+            className={`m-0 flex-none font-mono text-on-surface ${isMain ? "text-title-medium" : "text-body-medium"}`}
           >
             {value}
           </dd>
@@ -913,7 +910,7 @@ function SourcesPanel({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className="border-b border-solid border-line">
+            <tr className="bg-surface-container">
               <th className={`${HEAD} text-left`}>
                 <span className="sr-only">Характеристика</span>
               </th>
@@ -929,9 +926,12 @@ function SourcesPanel({
               <tr
                 key={label}
                 data-stat={label}
-                className="border-b border-solid border-line-soft last:border-b-0"
+                className="border-b border-solid border-outline-variant/50 last:border-b-0"
               >
-                <th scope="row" className={ROW_HEAD}>
+                <th
+                  scope="row"
+                  className={`${ROW_HEAD} text-on-surface-variant`}
+                >
                   {label}
                 </th>
                 {columns.map((column) => {
@@ -939,7 +939,7 @@ function SourcesPanel({
                   return (
                     <td
                       key={column.label}
-                      className={`${CELL} ${value ? "text-ink" : "text-muted"} ${column.label === "Итого" ? "font-bold" : ""}`}
+                      className={`${CELL} ${value ? "text-on-surface" : "text-outline"} ${column.label === "Итого" ? "font-medium" : ""}`}
                     >
                       {value ? `${format(value, 2)}${unit}` : "—"}
                     </td>
@@ -954,12 +954,12 @@ function SourcesPanel({
   );
 }
 
-const SOURCE_LINK = "text-ink";
+const SOURCE_LINK = "text-primary";
 
 function Explanation() {
   return (
-    <details className="rounded-md border border-solid border-line bg-surface px-4 py-3 text-[13px] leading-normal text-ink-soft">
-      <summary className="cursor-pointer font-semibold text-ink">
+    <details className="rounded-md bg-surface-container-low px-4 py-3 text-body-medium text-on-surface-variant">
+      <summary className="cursor-pointer text-title-small text-on-surface">
         Как это считается и чему верить
       </summary>
       <div className="mt-3 flex max-w-[90ch] flex-col gap-3">

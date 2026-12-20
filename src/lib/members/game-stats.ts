@@ -20,3 +20,5 @@ export function getGameStats(profile: CharacterProfileData) {
       playTimeMs === null ? null : Math.floor(playTimeMs / MS_PER_HOUR),
   };
 }
+
+export type GameStats = ReturnType<typeof getGameStats>;

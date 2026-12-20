@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { button } from "@/components/ui/styles";
 import type { PlayerGear } from "@/lib/gear/gear";
 import { GearEditor } from "./GearEditor";
 import { GearScreenshots } from "./GearScreenshots";
 
-const PANEL_BUTTON =
-  "h-7 cursor-pointer rounded-[5px] border border-solid border-edge-217 bg-surface px-2.5 text-[12.5px] font-medium text-ink hover:bg-hover";
+const PANEL_BUTTON = button("outlined", "small");
 
 type Player = { uuid: string; name: string };
 
@@ -23,7 +23,7 @@ export function GearActions({
   const close = () => setDialog(null);
 
   return (
-    <div className="flex flex-none gap-1.5">
+    <div className="flex flex-none gap-2">
       <button
         type="button"
         data-gear-screenshots

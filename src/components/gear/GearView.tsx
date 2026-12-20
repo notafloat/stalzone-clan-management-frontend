@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { PlayerTags } from "@/components/members/PlayerTags";
+import { RankIcon } from "@/components/members/RankBadge";
 import { TagButton } from "@/components/members/TagButton";
 import { TagDialog } from "@/components/members/TagDialog";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { ADD } from "@/components/ui/icons";
+import { SearchField } from "@/components/ui/SearchField";
+import { button, CHIP_ROW, TEXT_FIELD } from "@/components/ui/styles";
 import {
   filterGear,
   hasStatus,
@@ -22,15 +28,13 @@ import {
 } from "@/lib/gear/gear";
 import { playerPath, RANK_BY_ID } from "@/lib/members/members";
 import { knownTags } from "@/lib/members/tags";
-import { useIsMobile } from "@/lib/use-is-mobile";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { GEAR_GROUPS, GearChips, GearUpdatedAt } from "./GearChips";
 import { GearDetails } from "./GearDetails";
 import { GearScreenshots } from "./GearScreenshots";
 
-const HEADER_CELL =
-  "h-10 px-3.5 text-[11px] leading-tight font-semibold tracking-[0.1em] text-ink-soft uppercase";
-const FIELD =
-  "h-8.5 rounded-md border border-solid border-edge-213 bg-surface text-[13.5px] text-ink outline-none focus:border-ink";
+const HEADER_CELL = "h-12 px-3.5 text-label-medium text-on-surface-variant";
+const FIELD = `${TEXT_FIELD} h-10 px-3`;
 
 const STATUSES: { id: GearFilter["status"]; label: string }[] = [
   { id: "all", label: "Все" },
@@ -79,7 +83,8 @@ export function GearView({
   const [isAdding, setIsAdding] = useState(false);
   const [opened, setOpened] = useState<OpenedItem | null>(null);
   const [tagged, setTagged] = useState<GearRow | null>(null);
-  const isMobile = useIsMobile();
+  // The table needs a `large` window.
+  const hasTable = useMediaQuery("(width >= 1200px)", true);
   const visible = useMemo(() => filterGear(rows, filter), [rows, filter]);
   const emptyText =
     rows.length === 0 ? "В клане пока никого нет" : "Никого не нашли";
@@ -91,7 +96,7 @@ export function GearView({
   });
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <GearFilterBar
         rows={rows}
         filter={filter}
@@ -108,21 +113,21 @@ export function GearView({
           onClose={() => setIsAdding(false)}
         />
       )}
-      {isMobile ? (
-        <div className="overflow-hidden rounded-md border border-solid border-line bg-surface">
+      {!hasTable ? (
+        <div className="overflow-hidden rounded-md bg-surface-container-low">
           {visible.map((row) => (
             <GearCard key={row.uuid} {...rowProps(row)} />
           ))}
           {visible.length === 0 && (
-            <div className="p-8 text-center text-sm text-muted">
+            <div className="p-8 text-center text-body-medium text-on-surface-variant">
               {emptyText}
             </div>
           )}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-solid border-line bg-surface">
-          <table className="w-full min-w-230 table-fixed border-collapse text-left text-sm">
-            <thead className="border-b border-solid border-line bg-head">
+        <div className="overflow-x-auto rounded-md bg-surface-container-low">
+          <table className="w-full min-w-230 table-fixed border-collapse text-left text-body-medium">
+            <thead className="bg-surface-container">
               <tr>
                 <th scope="col" className={HEADER_CELL}>
                   Ник
@@ -149,7 +154,7 @@ export function GearView({
                 <tr>
                   <td
                     colSpan={GEAR_GROUPS.length + 2}
-                    className="p-10 text-center text-sm text-muted"
+                    className="p-10 text-center text-body-medium text-on-surface-variant"
                   >
                     {emptyText}
                   </td>
@@ -159,13 +164,13 @@ export function GearView({
           </table>
         </div>
       )}
-      <div className="text-[12.5px] leading-[1.45] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         Сначала лучшее по уровню улучшения, всё снаряжение игрока — в его
         профиле. Нажмите на предмет, чтобы увидеть характеристики. Броню и
         оружие из операций сайт находит сам раз в сутки, остальное добавляют
         скриншотом или вручную. Знак{" "}
-        <span className="font-semibold text-tone-amber-52">?</span> — предмет
-        видели только в операции, с тех пор его могли продать или переделать.
+        <span className="font-medium text-warning">?</span> — предмет видели
+        только в операции, с тех пор его могли продать или переделать.
       </div>
       {opened && (
         <GearDetails
@@ -183,31 +188,6 @@ export function GearView({
         />
       )}
     </div>
-  );
-}
-
-function FilterButton({
-  isSelected,
-  onClick,
-  children,
-}: {
-  isSelected: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={isSelected}
-      onClick={onClick}
-      className={`inline-flex h-8 flex-none cursor-pointer items-center gap-1.75 rounded-md border border-solid px-2.75 text-[13px] font-medium ${
-        isSelected
-          ? "border-ink bg-ink text-on-ink"
-          : "border-edge-217 bg-surface text-ink"
-      }`}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -233,20 +213,25 @@ function RankFilter({
     <div
       role="group"
       aria-label="Редкость"
-      className="flex max-w-full scrollbar-none items-center gap-1.5 overflow-x-auto p-px min-[760px]:mr-auto"
+      className={`${CHIP_ROW} large:mr-auto`}
     >
-      <span className="mr-1 flex-none text-[13px] text-muted">Редкость</span>
-      <FilterButton
-        isSelected={ranks.length === 0}
-        onClick={() => onChange([])}
-      >
+      <span className="mr-1 flex-none text-body-medium text-on-surface-variant">
+        Редкость
+      </span>
+      <FilterChip isSelected={ranks.length === 0} onClick={() => onChange([])}>
         Любая
-      </FilterButton>
+      </FilterChip>
       {options.map(({ id, label, color }) => {
         const isSelected = ranks.includes(id);
         return (
-          <FilterButton
+          <FilterChip
             key={id}
+            icon={
+              <span
+                className="mx-1 size-2 flex-none rounded-full"
+                style={{ backgroundColor: color }}
+              />
+            }
             isSelected={isSelected}
             onClick={() =>
               onChange(
@@ -256,12 +241,8 @@ function RankFilter({
               )
             }
           >
-            <span
-              className="size-1.75 flex-none rounded-full"
-              style={{ backgroundColor: color }}
-            />
             {label}
-          </FilterButton>
+          </FilterChip>
         );
       })}
     </div>
@@ -291,25 +272,18 @@ function GearFilterBar({
   }, [rows]);
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-      <div className="flex max-w-full scrollbar-none gap-1.5 overflow-x-auto p-px">
-        {STATUSES.map(({ id, label }) => {
-          const isSelected = filter.status === id;
-          return (
-            <FilterButton
-              key={id}
-              isSelected={isSelected}
-              onClick={() => onChange({ ...filter, status: id })}
-            >
-              {label}
-              <span
-                className={`font-jetbrains-mono text-[12px] ${isSelected ? "text-on-ink/62" : "text-muted"}`}
-              >
-                {rows.filter((row) => hasStatus(row, id)).length}
-              </span>
-            </FilterButton>
-          );
-        })}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div role="group" aria-label="Подтверждено ли" className={CHIP_ROW}>
+        {STATUSES.map(({ id, label }) => (
+          <FilterChip
+            key={id}
+            count={rows.filter((row) => hasStatus(row, id)).length}
+            isSelected={filter.status === id}
+            onClick={() => onChange({ ...filter, status: id })}
+          >
+            {label}
+          </FilterChip>
+        ))}
       </div>
 
       {onAdd && (
@@ -317,8 +291,9 @@ function GearFilterBar({
           type="button"
           data-gear-add
           onClick={onAdd}
-          className="h-8.5 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13px] font-semibold whitespace-nowrap text-on-ink hover:bg-ink-strong min-[760px]:ml-auto"
+          className={`${button("filled")} large:ml-auto`}
         >
+          <Icon path={ADD} size={18} />
           Добавить скриншоты
         </button>
       )}
@@ -334,7 +309,7 @@ function GearFilterBar({
         onChange={(event) =>
           onChange({ ...filter, category: event.target.value })
         }
-        className={`${FIELD} min-w-0 flex-[1_1_130px] px-2 min-[760px]:max-w-50 min-[760px]:flex-none`}
+        className={`${FIELD} min-w-0 flex-[1_1_130px] expanded:max-w-50 expanded:flex-none`}
       >
         <option value="">Любой класс</option>
         {GEAR_KINDS.map(({ id, label }) => {
@@ -361,7 +336,7 @@ function GearFilterBar({
         onChange={(event) =>
           onChange({ ...filter, minLevel: Number(event.target.value) })
         }
-        className={`${FIELD} min-w-0 flex-[1_1_130px] px-2 min-[760px]:flex-none`}
+        className={`${FIELD} min-w-0 flex-[1_1_130px] expanded:flex-none`}
       >
         {MIN_LEVELS.map(({ level, label }) => (
           <option key={level} value={level}>
@@ -369,12 +344,11 @@ function GearFilterBar({
           </option>
         ))}
       </select>
-      <input
+      <SearchField
+        label="Ник, пометка, предмет"
         value={filter.query}
-        onChange={(event) => onChange({ ...filter, query: event.target.value })}
-        placeholder="Ник, пометка, предмет"
-        aria-label="Поиск по нику, пометке или предмету"
-        className={`${FIELD} max-w-70 min-w-0 flex-[1_1_140px] px-2.5 placeholder:text-dim-179`}
+        onChange={(query) => onChange({ ...filter, query })}
+        className="medium:max-w-70"
       />
     </div>
   );
@@ -389,34 +363,33 @@ function GearTableRow({ row, isMe, onOpen, onEditTags }: RowProps) {
     <tr
       data-player={row.name}
       onClick={() => router.push(href)}
-      className={`group h-10.5 cursor-pointer border-t border-solid border-line-soft hover:bg-alt-250 ${isMe ? "bg-tone-lime-975" : ""}`}
+      className={`group h-12 cursor-pointer border-t border-solid border-outline-variant/50 state-layer ${isMe ? "bg-mine" : ""}`}
     >
       <td className="px-3.5 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <span
-            title={RANK_BY_ID[row.rank]?.label}
-            className="size-1.75 flex-none rounded-full"
-            style={{
-              backgroundColor: RANK_BY_ID[row.rank]?.color ?? "var(--muted)",
-            }}
-          />
+          <span title={RANK_BY_ID[row.rank]?.label} className="flex-none">
+            <RankIcon rank={row.rank} />
+          </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <Link
               href={href}
               onClick={(event) => event.stopPropagation()}
-              className={`max-w-full truncate text-ink no-underline ${isMe ? "font-bold" : "font-semibold"}`}
+              className={`max-w-full truncate text-on-surface no-underline ${isMe ? "font-bold" : "font-medium"}`}
             >
               {row.name}
             </Link>
             <PlayerTags tags={row.tags} />
-            {onEditTags && (
-              <TagButton name={row.name} isInTable onClick={onEditTags} />
-            )}
           </span>
+          {onEditTags && (
+            <TagButton name={row.name} isInTable onClick={onEditTags} />
+          )}
         </div>
       </td>
       {row.gear.length === 0 ? (
-        <td colSpan={GEAR_GROUPS.length} className="px-3.5 text-muted">
+        <td
+          colSpan={GEAR_GROUPS.length}
+          className="px-3.5 text-on-surface-variant"
+        >
           {isMe ? "Добавьте своё снаряжение" : "Нет данных"}
         </td>
       ) : (
@@ -443,14 +416,17 @@ function GearCard({ row, isMe, onOpen, onEditTags }: RowProps) {
     <div
       data-player={row.name}
       onClick={() => router.push(href)}
-      className={`-mt-px flex cursor-pointer flex-col gap-2 border-t border-solid border-line-soft px-3.5 py-3 ${isMe ? "bg-tone-lime-975" : ""}`}
+      className={`-mt-px flex cursor-pointer flex-col gap-2 border-t border-solid border-outline-variant/50 state-layer px-4 py-3 ${isMe ? "bg-mine" : ""}`}
     >
       <span className="flex items-center gap-2">
+        <span title={RANK_BY_ID[row.rank]?.label} className="flex-none">
+          <RankIcon rank={row.rank} />
+        </span>
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5">
           <Link
             href={href}
             onClick={(event) => event.stopPropagation()}
-            className={`max-w-full truncate text-[15px] text-ink no-underline ${isMe ? "font-bold" : "font-semibold"}`}
+            className={`max-w-full truncate text-body-large text-on-surface no-underline ${isMe ? "font-bold" : "font-medium"}`}
           >
             {row.name}
           </Link>
@@ -459,18 +435,21 @@ function GearCard({ row, isMe, onOpen, onEditTags }: RowProps) {
         </span>
         <GearUpdatedAt row={row} />
       </span>
-      {GEAR_GROUPS.map(({ label, kinds }) => {
-        const items = row.gear.filter(({ kind }) => kinds.includes(kind));
-        return (
-          items.length > 0 && (
-            <GearChips key={label} items={items} onOpen={onOpen} />
-          )
-        );
-      })}
-      {row.gear.length === 0 && (
-        <span className="text-[13px] text-muted">
+      {row.gear.length === 0 ? (
+        <span className="text-body-medium text-on-surface-variant">
           {isMe ? "Добавьте своё снаряжение" : "Нет данных"}
         </span>
+      ) : (
+        <div className="flex flex-col gap-2 medium:flex-row medium:flex-wrap">
+          {GEAR_GROUPS.map(({ label, kinds }) => {
+            const items = row.gear.filter(({ kind }) => kinds.includes(kind));
+            return (
+              items.length > 0 && (
+                <GearChips key={label} items={items} onOpen={onOpen} />
+              )
+            );
+          })}
+        </div>
       )}
     </div>
   );

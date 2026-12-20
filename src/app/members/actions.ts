@@ -30,7 +30,9 @@ export async function saveMemberNote(
     })
     .where(and(eq(players.name, name), isNull(players.leftAt)))
     .returning({ uuid: players.uuid });
-  return saved.length > 0;
+  const isSaved = saved.length > 0;
+  if (isSaved) refresh();
+  return isSaved;
 }
 
 /** Only officers and above may change tags, also by calling this directly. */

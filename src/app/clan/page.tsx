@@ -1,20 +1,17 @@
 import { Suspense } from "react";
 import { ClanOverview } from "@/components/clan/ClanOverview";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
 
 export default function ClanPage() {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-5 px-[clamp(14px,3vw,32px)] pt-7 pb-26">
-        <Suspense
-          fallback={
-            <div className="h-96 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <ClanOverview />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell>
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <ClanOverview />
+      </Suspense>
+    </SiteShell>
   );
 }

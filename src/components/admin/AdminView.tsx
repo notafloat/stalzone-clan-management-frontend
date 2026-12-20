@@ -10,6 +10,19 @@ import {
 } from "@/app/admin/actions";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
 import { LocalTime } from "@/components/LocalTime";
+import { RankBadge, RankIcon } from "@/components/members/RankBadge";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { ADD, CHECK, REMOVE } from "@/components/ui/icons";
+import { RemoveButton } from "@/components/ui/RemoveButton";
+import { SaveState } from "@/components/ui/SaveState";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import {
+  button,
+  ICON_BUTTON,
+  INLINE_FIELD,
+  TEXT_FIELD,
+} from "@/components/ui/styles";
 import {
   shortDate,
   WEEKDAYS_SHORT,
@@ -21,7 +34,6 @@ import {
   absenceFlag,
   CLAN_RANKS,
   playerPath,
-  RANK_BY_ID,
   REGION,
   type MemberData,
 } from "@/lib/members/members";
@@ -33,34 +45,57 @@ import {
   type SquadTemplate,
   type TemplateSettings,
 } from "@/lib/settings/settings";
-import { useSaveQueue, type SaveStatus } from "@/lib/use-save-queue";
+import { useSaveQueue } from "@/lib/use-save-queue";
 
 const TABS = [
-  { id: "templates", label: "Шаблоны отрядов" },
-  { id: "inactivity", label: "Неактивность" },
-  { id: "kv", label: "Явка на КВ" },
-  { id: "access", label: "Доступ" },
+  { value: "templates", label: "Шаблоны отрядов" },
+  { value: "inactivity", label: "Неактивность" },
+  { value: "kv", label: "Явка на КВ" },
+  { value: "access", label: "Доступ" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
+type TabId = (typeof TABS)[number]["value"];
 
 const MAX_CRIT_DAYS = 60;
-const TOOL_BUTTON =
-  "h-8.5 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3 text-[13px] font-medium hover:bg-hover disabled:cursor-default disabled:opacity-45";
-const STEPPER =
-  "grid h-8.5 items-center overflow-hidden rounded-md border border-solid border-edge-217";
-const STEP_BUTTON =
-  "h-full cursor-pointer border-0 bg-surface text-base hover:bg-hover";
+const TOOL_BUTTON = button("outlined", "small");
+const ROW = "border-t border-solid border-outline-variant/50";
+/** A link to the page that the panel is about. */
+const PANEL_LINK = `${ROW} flex h-12 items-center gap-2 state-layer px-4 text-label-large text-primary no-underline -outline-offset-3`;
+const MESSAGE =
+  "rounded-md bg-surface-container-high px-4 py-3 text-body-medium";
 
-function SaveState({ status }: { status: SaveStatus }) {
-  if (status === "idle") return null;
+/** A number with a button on each side. */
+function Stepper({
+  label,
+  value,
+  onStep,
+  ...data
+}: {
+  label: string;
+  value: number;
+  onStep: (delta: 1 | -1) => void;
+  "data-threshold"?: string;
+}) {
   return (
-    <div
-      role="status"
-      className={`fixed bottom-21 left-1/2 z-70 -translate-x-1/2 rounded-lg px-4 py-2.75 text-[13.5px] text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] min-[760px]:bottom-6 ${status === "failed" ? "bg-tone-red-52" : "bg-ink"}`}
-    >
-      {status === "failed"
-        ? "Не удалось сохранить. Обновите страницу"
-        : "Сохранение…"}
+    <div className="inline-flex h-10 flex-none items-center rounded-full bg-surface-container-high px-1">
+      <button
+        type="button"
+        aria-label={`Уменьшить: ${label}`}
+        onClick={() => onStep(-1)}
+        className={`${ICON_BUTTON} size-8`}
+      >
+        <Icon path={REMOVE} size={20} />
+      </button>
+      <span {...data} className="w-9 text-center font-mono text-label-large">
+        {value}
+      </span>
+      <button
+        type="button"
+        aria-label={`Увеличить: ${label}`}
+        onClick={() => onStep(1)}
+        className={`${ICON_BUTTON} size-8`}
+      >
+        <Icon path={ADD} size={20} />
+      </button>
     </div>
   );
 }
@@ -83,31 +118,17 @@ export function AdminView({
   wars: KvWar[];
 }) {
   const [tab, setTab] = useState<TabId>(
-    TABS.find(({ id }) => id === initialTab)?.id ?? "templates",
+    TABS.find(({ value }) => value === initialTab)?.value ?? "templates",
   );
-
-  const segment = (isActive: boolean) =>
-    `h-8 flex-none cursor-pointer whitespace-nowrap rounded-[5px] border-0 px-3.5 text-[13.5px] font-medium ${
-      isActive
-        ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.14)]"
-        : "bg-transparent text-ink-soft"
-    }`;
 
   return (
     <>
-      <div className="flex max-w-full scrollbar-none gap-0.5 self-start overflow-x-auto rounded-[7px] bg-track p-0.75">
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-            className={segment(tab === id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <SegmentedButton
+        label="Раздел настроек"
+        options={TABS}
+        value={tab}
+        onChange={setTab}
+      />
       {tab === "templates" && (
         <TemplatesTab initial={initialTemplates} eventName={eventName} />
       )}
@@ -204,22 +225,22 @@ function TemplatesTab({
   }
 
   const row =
-    "grid grid-cols-[28px_minmax(0,1fr)_122px_32px] items-center gap-2.5 px-4";
+    "grid grid-cols-[20px_minmax(0,1fr)_116px_32px] items-center gap-2.5 px-4";
 
   return (
     <>
       {message && (
-        <div className="rounded-md border border-solid border-line bg-surface px-3.5 py-2.5 text-[13.5px]">
+        <div role="status" className={MESSAGE}>
           {message}
         </div>
       )}
-      <div className="flex flex-wrap items-start gap-4.5">
+      <div className="flex flex-wrap items-start gap-4 medium:gap-5">
         <Panel
           title="Шаблоны"
           aside={<PanelAsideText>{templates.length}</PanelAsideText>}
           className="flex-[1_1_260px]"
         >
-          <div className="-mt-px">
+          <div>
             {templates.map((template) => {
               const seats = template.squads.reduce(
                 (sum, { size }) => sum + size,
@@ -231,17 +252,21 @@ function TemplatesTab({
                   type="button"
                   aria-pressed={template.id === selected.id}
                   onClick={() => setSelectedId(template.id)}
-                  className={`flex w-full cursor-pointer flex-col items-start gap-1 border-0 border-t border-solid border-line-soft px-4 py-3 text-left ${template.id === selected.id ? "bg-tone-lime-96" : "bg-surface"}`}
+                  className={`flex w-full cursor-pointer flex-col items-start gap-0.5 border-0 state-layer px-4 py-2.5 text-left -outline-offset-3 ${
+                    template.id === selected.id
+                      ? "bg-secondary-container text-on-secondary-container"
+                      : "bg-transparent"
+                  }`}
                 >
-                  <span className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                  <span className="flex flex-wrap items-center gap-2 text-label-large">
                     {template.name || "Без названия"}
                     {template.id === defaultId && (
-                      <span className="rounded-sm bg-ink px-1.5 py-0.5 text-[10.5px] font-semibold text-on-ink">
+                      <span className="rounded-full bg-primary-container px-2 text-label-small text-on-primary-container">
                         по умолчанию
                       </span>
                     )}
                   </span>
-                  <span className="font-jetbrains-mono text-[11.5px] text-muted">
+                  <span className="text-body-small">
                     {template.squads.length}{" "}
                     {pluralRu(template.squads.length, [
                       "отряд",
@@ -257,17 +282,18 @@ function TemplatesTab({
           <button
             type="button"
             onClick={addTemplate}
-            className="h-10.5 w-full cursor-pointer border-0 border-t border-solid border-line-soft bg-surface px-4 text-left text-[13.5px] text-ink-soft hover:bg-alt-250 hover:text-ink"
+            className={`${PANEL_LINK} w-full cursor-pointer bg-transparent`}
           >
-            + Новый шаблон
+            <Icon path={ADD} size={20} />
+            Новый шаблон
           </button>
         </Panel>
 
-        <section className="min-w-0 flex-[999_1_520px] overflow-hidden rounded-md border border-solid border-line bg-surface">
-          <div className="border-b border-solid border-line bg-head px-4 py-3.5">
-            <div className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
+        <section className="min-w-0 flex-[999_1_520px] overflow-hidden rounded-md bg-surface-container-low">
+          <div className="px-4 pt-3 pb-2">
+            <h2 className="text-label-medium text-on-surface-variant">
               Шаблон сбора
-            </div>
+            </h2>
             <input
               value={selected.name}
               maxLength={40}
@@ -276,11 +302,11 @@ function TemplatesTab({
                 const name = event.target.value;
                 updateSelected((template) => ({ ...template, name }));
               }}
-              className="mt-1.5 w-full border-0 border-b border-solid border-transparent bg-transparent py-1 text-[19px] font-semibold outline-none focus:border-ink"
+              className={`${INLINE_FIELD} -mx-2 mt-0.5 h-10 w-[calc(100%+16px)] px-1.75 text-title-large`}
             />
           </div>
           <div
-            className={`${row} h-8.5 text-[11px] font-semibold tracking-[0.1em] text-muted uppercase`}
+            className={`${row} h-9 text-label-medium text-on-surface-variant`}
           >
             <span>#</span>
             <span>Отряд</span>
@@ -291,9 +317,9 @@ function TemplatesTab({
             <div
               key={i}
               data-template-row={i}
-              className={`${row} border-t border-solid border-line-soft py-1.75`}
+              className={`${row} ${ROW} py-1.5`}
             >
-              <span className="font-jetbrains-mono text-[12px] text-dim-179">
+              <span className="font-mono text-body-small text-on-surface-variant">
                 {i + 1}
               </span>
               <input
@@ -304,55 +330,33 @@ function TemplatesTab({
                   const name = event.target.value;
                   updateSquad(i, (current) => ({ ...current, name }));
                 }}
-                className="h-8.5 min-w-0 rounded-md border border-solid border-edge-217 px-2.5 text-sm outline-none focus:border-ink"
+                className={`${TEXT_FIELD} h-10 min-w-0 px-3`}
               />
-              <div className={`${STEPPER} grid-cols-[34px_1fr_34px]`}>
-                <button
-                  type="button"
-                  title="Меньше"
-                  onClick={() =>
-                    updateSquad(i, (current) => ({
-                      ...current,
-                      size: Math.max(1, current.size - 1),
-                    }))
-                  }
-                  className={STEP_BUTTON}
-                >
-                  −
-                </button>
-                <span className="text-center font-jetbrains-mono text-[13px] font-semibold">
-                  {squad.size}
-                </span>
-                <button
-                  type="button"
-                  title="Больше"
-                  onClick={() =>
-                    updateSquad(i, (current) => ({
-                      ...current,
-                      size: Math.min(MAX_TEMPLATE_SQUAD_SIZE, current.size + 1),
-                    }))
-                  }
-                  className={STEP_BUTTON}
-                >
-                  +
-                </button>
-              </div>
-              <button
-                type="button"
-                title="Убрать отряд"
+              <Stepper
+                label={`мест в отряде ${squad.name || i + 1}`}
+                value={squad.size}
+                onStep={(delta) =>
+                  updateSquad(i, (current) => ({
+                    ...current,
+                    size: Math.min(
+                      MAX_TEMPLATE_SQUAD_SIZE,
+                      Math.max(1, current.size + delta),
+                    ),
+                  }))
+                }
+              />
+              <RemoveButton
+                label={`Убрать отряд ${squad.name || i + 1}`}
                 onClick={() =>
                   updateSelected((template) => ({
                     ...template,
                     squads: template.squads.filter((_, j) => j !== i),
                   }))
                 }
-                className="size-8 cursor-pointer rounded-md border-0 bg-transparent text-lg text-muted hover:bg-wash hover:text-ink"
-              >
-                ×
-              </button>
+              />
             </div>
           ))}
-          <div className="flex flex-wrap items-center gap-2 border-t border-solid border-line-soft bg-alt-250 px-4 py-3">
+          <div className={`${ROW} flex flex-wrap items-center gap-2 px-4 py-3`}>
             <button
               type="button"
               onClick={() =>
@@ -364,15 +368,16 @@ function TemplatesTab({
                   ],
                 }))
               }
-              className={TOOL_BUTTON}
+              className={button("tonal", "small")}
             >
-              + Отряд
+              <Icon path={ADD} size={18} />
+              Отряд
             </button>
             <div className="flex-1" />
             <button
               type="button"
               onClick={removeTemplate}
-              className={`${TOOL_BUTTON} text-tone-red-55`}
+              className={button("danger", "small")}
             >
               Удалить
             </button>
@@ -390,14 +395,14 @@ function TemplatesTab({
             <button
               type="button"
               onClick={applyToEvent}
-              className="h-8.5 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13px] font-semibold text-on-ink hover:bg-ink-strong"
+              className={button("filled", "small")}
             >
               Применить к сбору
             </button>
           </div>
         </section>
       </div>
-      <p className="max-w-190 text-[12.5px] leading-[1.55] text-muted">
+      <p className="max-w-190 text-body-small text-on-surface-variant">
         Шаблон по умолчанию используется, пока состав отрядов ещё не сохранён.
         «Применить к сбору» меняет отряды текущего сбора ({eventName}): игроки
         из отрядов с теми же названиями остаются на местах, остальные
@@ -442,38 +447,20 @@ function InactivityTab({
     );
 
   const ruleRow = (key: "warn" | "crit", flagKey: "warn" | "crit") => (
-    <div className="flex flex-wrap items-center gap-2.5 px-4 py-3.5 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-solid [&:not(:first-child)]:border-line-soft">
+    <div className={`${ROW} flex flex-wrap items-center gap-2.5 px-4 py-3`}>
       <span
-        className={`inline-flex min-w-25 justify-center rounded-sm px-2.5 py-1 text-[13px] font-semibold first-letter:uppercase ${ABSENCE_STYLES[flagKey].className}`}
+        className={`inline-flex min-w-25 justify-center rounded-full px-3 py-1 text-label-large first-letter:uppercase ${ABSENCE_STYLES[flagKey].className}`}
       >
         {ABSENCE_STYLES[flagKey].label}
       </span>
-      <span className="text-sm text-ink-soft">после</span>
-      <div className={`${STEPPER} grid-cols-[34px_44px_34px]`}>
-        <button
-          type="button"
-          aria-label={`Уменьшить: ${ABSENCE_STYLES[flagKey].label}`}
-          onClick={() => step(key, -1)}
-          className={STEP_BUTTON}
-        >
-          −
-        </button>
-        <span
-          data-threshold={key}
-          className="text-center font-jetbrains-mono text-sm font-semibold"
-        >
-          {rules[key]}
-        </span>
-        <button
-          type="button"
-          aria-label={`Увеличить: ${ABSENCE_STYLES[flagKey].label}`}
-          onClick={() => step(key, 1)}
-          className={STEP_BUTTON}
-        >
-          +
-        </button>
-      </div>
-      <span className="text-sm text-ink-soft">
+      <span className="text-body-medium text-on-surface-variant">после</span>
+      <Stepper
+        label={ABSENCE_STYLES[flagKey].label}
+        value={rules[key]}
+        onStep={(delta) => step(key, delta)}
+        data-threshold={key}
+      />
+      <span className="text-body-medium text-on-surface-variant">
         {pluralRu(rules[key], ["дня", "дней", "дней"])} без входа
       </span>
     </div>
@@ -484,16 +471,16 @@ function InactivityTab({
       <Panel title="Правила" className="flex-[1_1_420px]">
         {ruleRow("warn", "warn")}
         {ruleRow("crit", "crit")}
-        <div className="border-t border-solid border-line-soft px-4 py-3.5">
-          <div className="text-[13.5px] font-semibold">Не отмечать звания</div>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
-            {CLAN_RANKS.map(({ id, label, color }) => {
+        <div className={`${ROW} px-4 py-3.5`}>
+          <div className="text-label-large">Не отмечать звания</div>
+          <div className="mt-2.5 flex flex-wrap gap-2">
+            {CLAN_RANKS.map(({ id, label }) => {
               const isOn = rules.exclude.includes(id);
               return (
-                <button
+                <FilterChip
                   key={id}
-                  type="button"
-                  aria-pressed={isOn}
+                  icon={<RankIcon rank={id} size={18} />}
+                  isSelected={isOn}
                   onClick={() =>
                     change({
                       exclude: isOn
@@ -501,23 +488,16 @@ function InactivityTab({
                         : [...rules.exclude, id],
                     })
                   }
-                  className={`inline-flex h-7.5 cursor-pointer items-center gap-1.5 rounded-md border border-solid px-2.5 text-[13px] ${
-                    isOn
-                      ? "border-ink bg-ink text-on-ink"
-                      : "border-edge-217 bg-surface text-ink"
-                  }`}
                 >
-                  <span
-                    className="size-2 rounded-xs"
-                    style={{ backgroundColor: color }}
-                  />
                   {label}
-                </button>
+                </FilterChip>
               );
             })}
           </div>
         </div>
-        <div className="border-t border-solid border-line-soft bg-alt-250 px-4 py-3 text-[12.5px] leading-normal text-muted">
+        <div
+          className={`${ROW} px-4 py-3 text-body-small text-on-surface-variant`}
+        >
           Отметки видны в составе, в профиле и на странице клана. Последний вход
           проверяется при каждом запуске трекера, раз в 5 минут.
         </div>
@@ -528,40 +508,34 @@ function InactivityTab({
         aside={<PanelAsideText>{flagged.length}</PanelAsideText>}
         className="flex-[1_1_380px]"
       >
-        <div className="-mt-px">
+        <div>
           {flagged.map(({ member, flag }) => {
-            const rank = RANK_BY_ID[member.rank];
             const days = member.daysSinceLastLogin;
             return (
               <Link
                 key={member.name}
                 href={playerPath(member.name)}
                 data-flagged={member.name}
-                className="grid min-h-12 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 border-t border-solid border-line-soft px-4 py-2 text-ink no-underline hover:bg-alt-250"
+                className={`${ROW} grid min-h-14 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 state-layer px-4 py-2 text-on-surface no-underline -outline-offset-3`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">
+                  <span className="block truncate text-label-large">
                     {member.name}
                   </span>
-                  <span className="mt-0.5 block font-jetbrains-mono text-[11.5px] text-muted">
-                    <LocalTime value={member.lastLogin} format="dateTime" /> ·{" "}
+                  <span className="block text-body-small text-on-surface-variant">
+                    <span className="font-mono">
+                      <LocalTime value={member.lastLogin} format="dateTime" />
+                    </span>{" "}
+                    ·{" "}
                     {days === null
                       ? "нет данных"
                       : `${days} ${pluralRu(days, DAY_FORMS)}`}
                   </span>
                 </span>
-                <span
-                  className={`inline-flex h-5.5 items-center gap-1.5 rounded-[11px] pr-2.25 pl-1.75 text-[12px] font-medium ${rank?.badge ?? "bg-wash text-ink-soft"}`}
-                >
-                  <span
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: rank?.color }}
-                  />
-                  {rank?.label ?? member.rank}
-                </span>
+                <RankBadge rank={member.rank} />
                 {flag && (
                   <span
-                    className={`rounded-sm px-2 py-0.5 text-[12px] font-semibold ${ABSENCE_STYLES[flag].className}`}
+                    className={`rounded-full px-2.5 py-0.5 text-label-medium ${ABSENCE_STYLES[flag].className}`}
                   >
                     {ABSENCE_STYLES[flag].label}
                   </span>
@@ -570,16 +544,15 @@ function InactivityTab({
             );
           })}
           {flagged.length === 0 && (
-            <div className="border-t border-solid border-line-soft px-4 py-5.5 text-sm text-muted">
+            <div
+              className={`${ROW} px-4 py-5 text-body-medium text-on-surface-variant`}
+            >
               С такими порогами никто не попадает
             </div>
           )}
         </div>
-        <Link
-          href="/members?filter=attention"
-          className="block border-t border-solid border-line-soft px-4 py-3 text-[13px] text-ink-soft"
-        >
-          Открыть в составе →
+        <Link href="/members?filter=attention" className={PANEL_LINK}>
+          Открыть в составе
         </Link>
       </Panel>
       <SaveState status={status} />
@@ -612,11 +585,11 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
   return (
     <>
       {message && (
-        <div className="rounded-md border border-solid border-line bg-surface px-3.5 py-2.5 text-[13.5px]">
+        <div role="status" className={MESSAGE}>
           {message}
         </div>
       )}
-      <div className="flex flex-wrap items-start gap-4.5">
+      <div className="flex flex-wrap items-start gap-4 medium:gap-5">
         <Panel
           title="Дни обязательной явки"
           aside={
@@ -635,23 +608,23 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
                   type="button"
                   aria-pressed={isOn}
                   onClick={() => toggle(day)}
-                  className={`flex h-14.5 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-solid p-0 ${
+                  className={`flex h-15 cursor-pointer flex-col items-center justify-center rounded-md border border-solid state-layer p-0 ${
                     isOn
-                      ? "border-ink bg-ink text-on-ink"
-                      : "border-edge-217 bg-surface text-ink"
+                      ? "border-transparent bg-secondary-container text-on-secondary-container"
+                      : "border-outline-variant bg-transparent text-on-surface-variant"
                   }`}
                 >
-                  <span className="text-[15px] font-semibold">{label}</span>
-                  <span
-                    className={`text-[10.5px] ${isOn ? "text-on-ink/62" : "text-dim-163"}`}
-                  >
+                  <span className="text-title-medium">{label}</span>
+                  <span className="text-label-small">
                     {isOn ? "обяз." : "—"}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="border-t border-solid border-line-soft px-4 pt-3 pb-3.5 text-[13.5px] leading-[1.55] text-pretty text-ink-soft">
+          <div
+            className={`${ROW} px-4 pt-3 pb-3.5 text-body-medium text-pretty text-on-surface-variant`}
+          >
             В эти дни пропуск КВ без причины засчитывается. В остальные дни
             приходить по желанию: причина не нужна, а явка в % и «без причины»
             считаются только по обязательным КВ. Изменения действуют только на
@@ -668,24 +641,22 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
           }
           className="flex-[1_1_380px]"
         >
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-1.5 px-4 pt-3 pb-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-1.5 px-4 pb-4">
             {wars.map(({ date, mandatory: isOn }) => {
               return (
                 <div
                   key={date}
-                  className={`rounded-md border px-2.5 py-2 ${
+                  className={`rounded-sm border px-2.5 py-1.5 ${
                     isOn
-                      ? "border-solid border-edge-207 bg-surface"
-                      : "border-dashed border-line-227 bg-alt-250"
+                      ? "border-transparent bg-surface-container-high"
+                      : "border-dashed border-outline-variant text-on-surface-variant"
                   }`}
                 >
-                  <div
-                    className={`font-jetbrains-mono text-[12.5px] font-semibold ${isOn ? "text-ink" : "text-muted"}`}
-                  >
+                  <div className="font-mono text-label-medium">
                     {weekdayDate(date)}
                   </div>
                   <div
-                    className={`mt-0.5 text-[11.5px] ${isOn ? "text-tone-green-42" : "text-dim-163"}`}
+                    className={`text-body-small ${isOn ? "text-success" : ""}`}
                   >
                     {isOn ? "обязательная" : "по желанию"}
                   </div>
@@ -693,16 +664,13 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
               );
             })}
             {wars.length === 0 && (
-              <div className="col-span-full text-sm text-muted">
+              <div className="col-span-full text-body-medium text-on-surface-variant">
                 КВ пока нет
               </div>
             )}
           </div>
-          <Link
-            href="/kv"
-            className="block border-t border-solid border-line-soft px-4 py-3 text-[13px] text-ink-soft"
-          >
-            Открыть активность на КВ →
+          <Link href="/kv" className={PANEL_LINK}>
+            Открыть активность на КВ
           </Link>
         </Panel>
       </div>
@@ -747,7 +715,7 @@ function AccessTab() {
       <Panel
         title="Права по званиям"
         aside={
-          <span className="text-[12.5px] text-muted">
+          <span className="text-body-small text-on-surface-variant">
             звание берётся из игры · только чтение
           </span>
         }
@@ -756,20 +724,15 @@ function AccessTab() {
         <div className="overflow-x-auto">
           <div className="min-w-205">
             <div
-              className={`grid h-10.5 items-center border-b border-solid border-line-soft ${columns}`}
+              className={`grid h-12 items-center bg-surface-container text-label-medium text-on-surface-variant ${columns}`}
             >
-              <span className="px-4 text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
-                Право
-              </span>
-              {CLAN_RANKS.map(({ id, label, color }) => (
+              <span className="px-4">Право</span>
+              {CLAN_RANKS.map(({ id, label }) => (
                 <span
                   key={id}
-                  className="flex items-center justify-center gap-1.5 text-[12.5px] font-semibold"
+                  className="flex items-center justify-center gap-1"
                 >
-                  <span
-                    className="size-1.75 rounded-xs"
-                    style={{ backgroundColor: color }}
-                  />
+                  <RankIcon rank={id} size={16} />
                   {label}
                 </span>
               ))}
@@ -777,15 +740,16 @@ function AccessTab() {
             {PERMISSIONS.map(({ label, ranks }) => (
               <div
                 key={label}
-                className={`grid min-h-11 items-center border-t border-solid border-line-240 ${columns}`}
+                className={`${ROW} grid min-h-12 items-center ${columns}`}
               >
-                <span className="px-4 py-2 text-sm">{label}</span>
+                <span className="px-4 py-2 text-body-medium">{label}</span>
                 {CLAN_RANKS.map(({ id }, i) => (
                   <span
                     key={id}
-                    className={`text-center text-[15px] ${i < ranks ? "font-bold text-tone-green-5" : "text-dim-197"}`}
+                    className={`grid place-items-center ${i < ranks ? "text-success" : "text-outline"}`}
                   >
-                    {i < ranks ? "✓" : "—"}
+                    <Icon path={i < ranks ? CHECK : REMOVE} size={20} />
+                    <span className="sr-only">{i < ranks ? "да" : "нет"}</span>
                   </span>
                 ))}
               </div>
@@ -797,10 +761,10 @@ function AccessTab() {
         {SESSION_FACTS.map(({ key, value }) => (
           <div
             key={key}
-            className="-mt-px grid grid-cols-[minmax(150px,0.7fr)_minmax(0,1.3fr)] gap-3 border-t border-solid border-line-240 px-4 py-2.75"
+            className={`${ROW} grid grid-cols-[minmax(120px,0.7fr)_minmax(0,1.3fr)] gap-3 px-4 py-3 text-body-medium`}
           >
-            <span className="text-[13.5px] text-muted">{key}</span>
-            <span className="text-sm leading-[1.45]">{value}</span>
+            <span className="text-on-surface-variant">{key}</span>
+            <span>{value}</span>
           </div>
         ))}
       </Panel>

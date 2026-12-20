@@ -1,6 +1,7 @@
 import { NumberInput } from "@/components/gear/NumberInput";
+import { FilterChip } from "@/components/ui/FilterChip";
 import type { Accuracy } from "@/lib/gear/combat";
-import { CHIP, Field, format } from "./combat-parts";
+import { Field, format } from "./combat-parts";
 
 type Share = Exclude<keyof Accuracy, "plate">;
 
@@ -41,7 +42,7 @@ export function AccuracyFields({
   const sum = SHARES.reduce((all, { id }) => all + accuracy[id], 0);
   const field = (id: keyof Accuracy, label: string) => (
     <div key={id} className="flex items-center gap-1.5">
-      <span className="min-w-0 flex-1 text-[13px] leading-tight text-ink-soft">
+      <span className="min-w-0 flex-1 text-body-medium text-on-surface-variant">
         {label}
       </span>
       <NumberInput
@@ -49,31 +50,29 @@ export function AccuracyFields({
         text={`${format(accuracy[id], 2)}%`}
         max={100}
         onChange={(value) => onChange({ ...accuracy, [id]: toPercent(value) })}
-        className="w-18 text-ink"
+        className="w-18 text-on-surface"
       />
     </div>
   );
 
   return (
     <Field label="Куда попадают выстрелы">
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {PRESETS.map(({ label, shares }) => (
-          <button
+          <FilterChip
             key={label}
-            type="button"
-            aria-pressed={SHARES.every(({ id }) => shares[id] === accuracy[id])}
+            isSelected={SHARES.every(({ id }) => shares[id] === accuracy[id])}
             onClick={() => onChange({ ...accuracy, ...shares })}
-            className={`${CHIP} aria-pressed:border-ink aria-pressed:text-ink`}
           >
             {label}
-          </button>
+          </FilterChip>
         ))}
       </div>
-      <div className="grid gap-x-5 gap-y-1 min-[480px]:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-x-5 gap-y-1">
         {SHARES.map(({ id, label }) => field(id, label))}
         {field("plate", "Из попаданий в тело — в пластину")}
       </div>
-      <span role="status" className="text-[12.5px] text-muted">
+      <span role="status" className="text-body-small text-on-surface-variant">
         {sum === 0
           ? "Укажите хотя бы один процент."
           : sum !== 100 &&

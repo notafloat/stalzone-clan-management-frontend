@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Dialog } from "@/components/Dialog";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import {
   MAX_MAP_FILE_BYTES,
   MAX_MAP_NAME_LENGTH,
@@ -72,19 +74,13 @@ export function MapUpload({
         Загрузить карту
       </button>
       {isOpen && (
-        <>
-          <div
-            onClick={close}
-            className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-          />
-          <form
-            role="dialog"
-            aria-label="Загрузить карту"
-            onSubmit={submit}
-            className="fixed top-1/2 left-1/2 z-51 flex w-[min(420px,calc(100vw-28px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 rounded-xl border border-solid border-line-227 bg-surface p-5 text-left text-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)]"
-          >
-            <div className="text-lg font-semibold">Загрузить карту</div>
-            <label className="flex flex-col gap-1.5 text-[13px] text-ink-soft">
+        <Dialog
+          title="Загрузить карту"
+          keepOpen={isSending || file !== null}
+          onClose={close}
+        >
+          <form onSubmit={submit} className="flex flex-col gap-4">
+            <label className="flex flex-col gap-1.5 text-body-medium text-on-surface-variant">
               Файл
               <input
                 type="file"
@@ -102,10 +98,10 @@ export function MapUpload({
                     );
                   }
                 }}
-                className="text-[13px] text-ink"
+                className="text-body-medium text-on-surface file:mr-3 file:h-8 file:cursor-pointer file:rounded-full file:border-0 file:bg-secondary-container file:px-3.5 file:text-label-large file:text-on-secondary-container"
               />
             </label>
-            <label className="flex flex-col gap-1.5 text-[13px] text-ink-soft">
+            <label className="flex flex-col gap-1.5 text-body-medium text-on-surface-variant">
               Название
               <input
                 required
@@ -113,36 +109,32 @@ export function MapUpload({
                 maxLength={MAX_MAP_NAME_LENGTH}
                 aria-label="Название карты"
                 onChange={(event) => setName(event.target.value)}
-                className="h-9 rounded-md border border-solid border-edge-217 bg-surface px-2.5 text-sm text-ink outline-none focus:border-ink"
+                className={`${TEXT_FIELD} h-10 px-3`}
               />
             </label>
-            <div className="text-[12.5px] leading-[1.45] text-muted">
+            <div className="text-body-small text-on-surface-variant">
               PNG, JPG или WEBP, до 10 МБ. Большие картинки уменьшаются до 2000
               пикселей по длинной стороне.
             </div>
             {error && (
-              <div role="alert" className="text-[13px] text-tone-red-55">
+              <div role="alert" className="text-body-medium text-error">
                 {error}
               </div>
             )}
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={close}
-                className="h-9 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3.5 text-[13.5px] hover:bg-hover"
-              >
+              <button type="button" onClick={close} className={button("text")}>
                 Отмена
               </button>
               <button
                 type="submit"
                 disabled={!file || !name.trim() || isSending}
-                className="h-9 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13.5px] font-semibold text-on-ink disabled:cursor-default disabled:opacity-50"
+                className={button("filled")}
               >
                 {isSending ? "Загрузка…" : "Загрузить"}
               </button>
             </div>
           </form>
-        </>
+        </Dialog>
       )}
     </>
   );

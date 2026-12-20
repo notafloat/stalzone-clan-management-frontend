@@ -13,6 +13,20 @@ import {
   deleteUploadedMap,
   saveMapPlan,
 } from "@/app/maps/actions";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { Icon } from "@/components/ui/Icon";
+import { ADD, DELETE, REDO, UNDO } from "@/components/ui/icons";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedButton } from "@/components/ui/SegmentedButton";
+import { Snackbar } from "@/components/ui/Snackbar";
+import {
+  button,
+  chip,
+  ICON_BUTTON,
+  INLINE_FIELD,
+  TEXT_FIELD,
+} from "@/components/ui/styles";
+import { EmptyCard } from "@/components/UnavailablePage";
 import {
   DRAW_COLORS,
   LINE_WIDTHS,
@@ -34,6 +48,15 @@ import { useIsMobile } from "@/lib/use-is-mobile";
 import { useSaveQueue } from "@/lib/use-save-queue";
 import { MapCanvas, type MapPlayer, type Tool } from "./MapCanvas";
 import { MapUpload } from "./MapUpload";
+
+const LINES = [
+  { value: LINE_WIDTHS.fine, title: "Самая тонкая линия", size: "h-px" },
+  { value: LINE_WIDTHS.thin, title: "Тонкая линия", size: "h-0.5" },
+  { value: LINE_WIDTHS.thick, title: "Толстая линия", size: "h-1.25" },
+].map(({ size, ...line }) => ({
+  ...line,
+  label: <span className={`w-4 rounded-xs bg-current ${size}`} />,
+}));
 
 const TOOLS: { id: Tool; label: string; key: string }[] = [
   { id: "select", label: "Курсор", key: "V" },
@@ -90,16 +113,16 @@ const MARKER_ICONS: Record<Exclude<MarkerType, "camp" | "antenna">, string> = {
 const MAX_HISTORY = 60;
 const TOAST_MS = 2800;
 
-const SEGMENT_GROUP = "flex gap-0.5 rounded-lg bg-wash p-0.75";
-const segment = (isOn: boolean) =>
-  isOn
-    ? "bg-surface text-ink shadow-[0_1px_2px_rgba(23,25,30,0.16)]"
-    : "bg-transparent text-ink-soft";
-const TOOL_BUTTON =
-  "h-8 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface text-[13px] hover:bg-hover disabled:cursor-default disabled:opacity-40";
-const SECTION = "border-b border-solid border-line-soft px-4 py-3.5";
-const FIELD =
-  "rounded-md border border-solid border-edge-217 bg-surface px-2.5 text-[13.5px] outline-none focus:border-ink";
+const PANE = "min-w-0 rounded-md bg-surface-container-low";
+const SECTION = "border-b border-solid border-outline-variant/50 px-4 py-3.5";
+const FIELD = `${TEXT_FIELD} px-3`;
+/** What stands for a squad or a player on the map, so it has the map's colours and not the theme's. */
+const TOKEN =
+  "grid size-6 flex-none place-items-center bg-[#17191e] font-mono text-label-small text-white";
+const tokenRow = (canDraw: boolean, isPlacing: boolean) =>
+  `flex items-center gap-2.5 rounded-sm px-2 select-none ${
+    canDraw ? "cursor-grab state-layer" : ""
+  } ${isPlacing ? "bg-secondary-container text-on-secondary-container" : ""}`;
 
 type Doc = {
   plans: MapPlan[];
@@ -181,20 +204,20 @@ function PlayerList({
         <div
           data-map-squad={group.name}
           {...dragProps(group.token.name)}
-          className={`mt-2 flex min-h-7 items-center gap-2 rounded-md px-2 select-none ${canDraw ? "cursor-grab hover:bg-hover" : ""} ${placing === group.token.name ? "bg-tone-lime-93" : ""}`}
+          className={`mt-2 min-h-9 ${tokenRow(canDraw, placing === group.token.name)}`}
         >
           <span
-            className="grid size-5.5 flex-none place-items-center rounded-[5px] bg-[#17191e] font-jetbrains-mono text-[11px] font-bold text-white"
+            className={`${TOKEN} rounded-sm`}
             style={{ boxShadow: `inset 0 0 0 2.5px ${group.color}` }}
           >
             {group.token.number}
           </span>
-          <span className="min-w-0 flex-1 truncate text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">
+          <span className="min-w-0 flex-1 truncate text-label-medium">
             {group.name}
           </span>
           {(canDraw || isSquadPlaced) && (
             <span
-              className={`flex-none text-[11.5px] ${isSquadPlaced ? "text-tone-green-52" : "text-dim-163"}`}
+              className={`flex-none text-body-small ${isSquadPlaced ? "text-success" : "text-on-surface-variant"}`}
             >
               {isSquadPlaced ? "на карте" : "поставить отряд"}
             </span>
@@ -214,21 +237,21 @@ function PlayerList({
                 key={player.name}
                 data-map-player={player.name}
                 {...dragProps(player.name)}
-                className={`flex h-9 items-center gap-2.5 rounded-md px-2 select-none ${canDraw ? "cursor-grab hover:bg-hover" : ""} ${isPlacing ? "bg-tone-lime-93" : ""}`}
+                className={`h-9 ${tokenRow(canDraw, isPlacing)}`}
               >
                 <span
-                  className="grid size-5.5 flex-none place-items-center rounded-full bg-[#17191e] font-jetbrains-mono text-[11px] font-bold text-white"
+                  className={`${TOKEN} rounded-full`}
                   style={{ boxShadow: `inset 0 0 0 2.5px ${player.color}` }}
                 >
                   {player.number}
                 </span>
                 <span
-                  className={`min-w-0 flex-1 truncate text-[13.5px] ${player.name === me ? "font-bold" : "font-medium"}`}
+                  className={`min-w-0 flex-1 truncate text-body-medium ${player.name === me ? "font-bold" : "font-medium"}`}
                 >
                   {player.name}
                 </span>
                 <span
-                  className={`flex-none text-[11.5px] ${isPlaced || isSquadPlaced ? "text-tone-green-52" : "text-dim-163"}`}
+                  className={`flex-none text-body-small ${isPlaced || isSquadPlaced ? "text-success" : "text-on-surface-variant"}`}
                 >
                   {status}
                 </span>
@@ -464,36 +487,21 @@ export function MapsView({
   }, []);
 
   const saveNotice = status !== "idle" && (
-    <div
-      role="status"
-      className={`fixed bottom-21 left-1/2 z-70 -translate-x-1/2 rounded-lg px-4 py-2.75 text-[13.5px] text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] min-[760px]:bottom-6 ${status === "failed" ? "bg-tone-red-52" : "bg-ink"}`}
-    >
+    <Snackbar isError={status === "failed"}>
       {status === "failed"
         ? "Не удалось сохранить. Возможно, план изменил другой офицер — обновите страницу"
         : "Сохранение…"}
-    </div>
+    </Snackbar>
   );
   const toastNotice = toast && status === "idle" && (
-    <div
-      role="status"
-      className="fixed bottom-21 left-1/2 z-70 max-w-[min(560px,calc(100vw-24px))] -translate-x-1/2 rounded-lg bg-ink px-4 py-2.75 text-[13.5px] leading-[1.4] text-on-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)] min-[760px]:bottom-6"
-    >
-      {toast}
-    </div>
+    <Snackbar>{toast}</Snackbar>
   );
 
   if (!plan || !map || !phase) {
     return (
-      <main className="mx-auto flex max-w-330 flex-col gap-4 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <div className="border-b border-solid border-line pb-4">
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Карты
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Планы на картах
-          </h1>
-        </div>
-        <div className="rounded-md border border-solid border-line bg-surface p-10 text-center text-sm text-muted">
+      <>
+        <PageHeader title="Планы на картах" />
+        <EmptyCard>
           {maps.length === 0
             ? canDraw
               ? "Карт пока нет. Загрузите первую."
@@ -506,28 +514,29 @@ export function MapsView({
                 ? "Планов пока нет. Создать их можно с компьютера."
                 : "Планов пока нет: их рисуют офицеры и выше."}
           {canDraw && (
-            <div className="mt-4 flex flex-wrap justify-center gap-2 text-ink">
+            <div className="mt-4 flex flex-wrap justify-center gap-2 text-on-surface">
               {maps.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   data-add-plan={option.id}
                   onClick={() => addPlan(option.id)}
-                  className={`${TOOL_BUTTON} px-3 whitespace-nowrap`}
+                  className={button("tonal")}
                 >
-                  + {option.name}
+                  <Icon path={ADD} size={18} />
+                  {option.name}
                 </button>
               ))}
               <MapUpload
-                buttonClassName={`${TOOL_BUTTON} px-3 whitespace-nowrap`}
+                buttonClassName={button("outlined")}
                 onUploaded={handleUploaded}
               />
             </div>
           )}
-        </div>
+        </EmptyCard>
         {saveNotice}
         {toastNotice}
-      </main>
+      </>
     );
   }
 
@@ -654,11 +663,7 @@ export function MapsView({
       type="button"
       aria-pressed={i === phaseAt}
       onClick={() => setPhaseIndex(i)}
-      className={`h-7.5 flex-none cursor-pointer rounded-md border border-solid px-3 text-[13px] font-medium whitespace-nowrap ${
-        i === phaseAt
-          ? "border-ink bg-ink text-on-ink"
-          : "border-edge-217 bg-surface text-ink"
-      }`}
+      className={chip(i === phaseAt)}
     >
       {i + 1} · {other.name}
     </button>
@@ -666,7 +671,7 @@ export function MapsView({
   const note = phase.note;
   const noteText = (
     <div
-      className={`text-sm leading-normal ${note ? "text-ink" : "text-muted"}`}
+      className={`text-body-medium ${note ? "text-on-surface" : "text-on-surface-variant"}`}
     >
       {note || "Без описания"}
     </div>
@@ -674,28 +679,27 @@ export function MapsView({
 
   if (isMobile) {
     return (
-      <main className="flex flex-col gap-3 p-3 pb-26">
+      <>
+        <h1 className="sr-only">Планы на картах</h1>
         <PlanSelect
           maps={maps}
           plans={doc.plans}
           value={plan.id}
           onChange={pickPlan}
-          className="h-11 w-full rounded-lg border border-solid border-edge-213 bg-surface px-2.5 text-[15px] font-semibold"
+          className={`${FIELD} h-12 w-full`}
         />
-        <div className="font-jetbrains-mono text-[11.5px] text-muted">
+        <div className="font-mono text-body-small text-on-surface-variant">
           {map.name} · {planMeta}
         </div>
         {canvas}
-        <div className="flex scrollbar-none gap-1.5 overflow-x-auto">
+        <div className="-mx-4 flex scrollbar-none gap-2 overflow-x-auto px-4">
           {phaseTabs}
         </div>
-        <section className="rounded-lg border border-solid border-line bg-surface px-3.5 py-3">
-          <div className="mb-1.5 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Задача фазы
-          </div>
+        <section className="rounded-md bg-surface-container-low px-3.5 py-3">
+          <h2 className="mb-1 text-title-small">Задача фазы</h2>
           {noteText}
         </section>
-        <section className="rounded-lg border border-solid border-line bg-surface px-3.5 pt-1.5 pb-2.5">
+        <section className={`${PANE} px-3.5 pt-1.5 pb-2.5`}>
           <PlayerList
             groups={groups}
             phase={phase}
@@ -705,31 +709,33 @@ export function MapsView({
             onPlacing={() => {}}
           />
           {groups.length === 0 && (
-            <div className="py-2 text-sm text-muted">
+            <div className="py-2 text-body-medium text-on-surface-variant">
               В плане пока нет отрядов
             </div>
           )}
         </section>
         {canEdit && (
-          <div className="text-[12.5px] text-muted">
+          <div className="text-body-small text-on-surface-variant">
             Рисовать можно с компьютера
           </div>
         )}
         {toastNotice}
-      </main>
+      </>
     );
   }
 
   return (
-    <div className="grid h-[calc(100vh-97px)] min-h-155 grid-cols-[minmax(0,1fr)_264px] grid-rows-[minmax(0,1fr)] min-[1180px]:grid-cols-[256px_minmax(0,1fr)_288px]">
-      <aside className="hidden flex-col gap-5 overflow-auto border-r border-solid border-line-227 bg-surface px-3 pt-4 pb-6 min-[1180px]:flex">
-        <div className="px-1 text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-          Карты и планы
-        </div>
+    // As high as the window without the app bar, the tabs and the gaps around the panes.
+    <div className="grid h-[calc(100dvh-145px)] min-h-155 grid-cols-[minmax(0,1fr)_280px] grid-rows-[minmax(0,1fr)] gap-4 large:grid-cols-[256px_minmax(0,1fr)_296px]">
+      <h1 className="sr-only">Планы на картах</h1>
+      <aside
+        className={`${PANE} hidden flex-col gap-5 overflow-auto px-3 py-4 large:flex`}
+      >
+        <h2 className="px-1 text-title-medium">Карты и планы</h2>
         {maps.map((option) => (
           <div key={option.id} data-map-group={option.name}>
             <div className="mb-2 flex items-center gap-2.5 px-1">
-              <div className="relative h-10 w-14 flex-none overflow-hidden rounded-sm bg-[#17191e]">
+              <div className="relative h-10 w-14 flex-none overflow-hidden rounded-xs bg-[#17191e]">
                 <Image
                   src={option.src}
                   alt=""
@@ -739,8 +745,8 @@ export function MapsView({
                 />
               </div>
               <div className="min-w-0">
-                <div className="text-sm font-semibold">{option.name}</div>
-                <div className="font-jetbrains-mono text-[11.5px] text-muted">
+                <div className="text-label-large">{option.name}</div>
+                <div className="font-mono text-body-small text-on-surface-variant">
                   {option.w}×{option.h}
                 </div>
               </div>
@@ -750,9 +756,9 @@ export function MapsView({
                   title="Удалить карту"
                   aria-label={`Удалить карту ${option.name}`}
                   onClick={() => removeMap(option)}
-                  className="ml-auto size-7 flex-none cursor-pointer rounded-md border-0 bg-transparent text-base text-muted hover:bg-hover hover:text-tone-red-55"
+                  className={`${ICON_BUTTON} ml-auto size-8`}
                 >
-                  ×
+                  <Icon path={DELETE} size={20} />
                 </button>
               )}
             </div>
@@ -765,14 +771,15 @@ export function MapsView({
                     type="button"
                     data-plan={other.name}
                     onClick={() => pickPlan(other.id)}
-                    className={`flex min-h-8.5 w-full cursor-pointer items-center justify-between gap-2 rounded-md border-0 px-2.5 py-1.5 text-left text-[13.5px] hover:brightness-97 ${
+                    aria-pressed={other.id === plan.id}
+                    className={`flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-full border-0 state-layer px-3.5 text-left text-label-large ${
                       other.id === plan.id
-                        ? "bg-tone-lime-93 font-semibold"
-                        : "bg-transparent font-medium"
+                        ? "bg-secondary-container text-on-secondary-container"
+                        : "bg-transparent text-on-surface-variant"
                     }`}
                   >
                     <span className="min-w-0 truncate">{other.name}</span>
-                    <span className="flex-none font-jetbrains-mono text-[11px] text-muted">
+                    <span className="flex-none font-mono text-label-small">
                       {other.phases.length} ф.
                     </span>
                   </button>
@@ -782,9 +789,10 @@ export function MapsView({
                   type="button"
                   data-add-plan={option.id}
                   onClick={() => addPlan(option.id)}
-                  className="min-h-8 w-full cursor-pointer rounded-md border-0 bg-transparent px-2.5 text-left text-[13px] text-muted hover:bg-hover hover:text-ink"
+                  className="flex h-9 w-full cursor-pointer items-center gap-2 rounded-full border-0 bg-transparent state-layer px-3 text-label-large text-primary"
                 >
-                  + Новый план
+                  <Icon path={ADD} size={18} />
+                  Новый план
                 </button>
               )}
             </div>
@@ -792,21 +800,21 @@ export function MapsView({
         ))}
         {canDraw && (
           <MapUpload
-            buttonClassName={`${TOOL_BUTTON} w-full`}
+            buttonClassName={`${button("outlined")} flex-none`}
             onUploaded={handleUploaded}
           />
         )}
       </aside>
 
-      <section className="flex min-w-0 flex-col bg-track">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-solid border-line-227 bg-surface px-3 py-2">
-          <div className="contents min-[1180px]:hidden">
+      <section className={`${PANE} flex flex-col overflow-hidden`}>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pt-3 pb-2">
+          <div className="contents large:hidden">
             <PlanSelect
               maps={maps}
               plans={doc.plans}
               value={plan.id}
               onChange={pickPlan}
-              className="h-8 max-w-60 rounded-md border border-solid border-edge-217 bg-surface px-1.5 text-[13px] font-medium"
+              className={`${TEXT_FIELD} h-10 max-w-60 px-2.5`}
             />
             {canDraw && (
               <select
@@ -817,9 +825,9 @@ export function MapsView({
                     addPlan(event.target.value);
                   }
                 }}
-                className="h-8 rounded-md border border-solid border-edge-217 bg-surface px-1.5 text-[13px]"
+                className={`${TEXT_FIELD} h-10 px-2.5`}
               >
-                <option value="">+ Новый план</option>
+                <option value="">Новый план…</option>
                 {maps.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.name}
@@ -829,31 +837,27 @@ export function MapsView({
             )}
             {canDraw && (
               <MapUpload
-                buttonClassName={`${TOOL_BUTTON} px-2.5 whitespace-nowrap`}
+                buttonClassName={button("outlined")}
                 onUploaded={handleUploaded}
               />
             )}
           </div>
           {canDraw ? (
             <>
-              <div className={SEGMENT_GROUP}>
-                {TOOLS.map(({ id, label, key }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    title={`${label} · ${key}`}
-                    aria-pressed={tool === id}
-                    onClick={() => {
-                      setTool(id);
-                      setPlacing(null);
-                    }}
-                    className={`h-7.5 cursor-pointer rounded-md border-0 px-2.5 text-[13px] font-medium whitespace-nowrap ${segment(tool === id)}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="flex items-center gap-1.25 px-0.5">
+              <SegmentedButton
+                label="Инструмент"
+                options={TOOLS.map(({ id, label, key }) => ({
+                  value: id,
+                  label,
+                  title: `${label} · ${key}`,
+                }))}
+                value={tool}
+                onChange={(next) => {
+                  setTool(next);
+                  setPlacing(null);
+                }}
+              />
+              <div className="flex items-center gap-2 px-1">
                 {DRAW_COLORS.map(({ value, name }, i) => (
                   <button
                     key={name}
@@ -862,42 +866,27 @@ export function MapsView({
                     aria-label={name}
                     aria-pressed={color === i}
                     onClick={() => setColor(i)}
-                    className={`size-6 cursor-pointer rounded-full border-2 border-solid p-0 shadow-[inset_0_0_0_1px_rgba(23,25,30,0.18)] ${color === i ? "border-ink" : "border-transparent"}`}
+                    className={`size-6 cursor-pointer rounded-full border-0 state-layer p-0 text-black ${color === i ? "ring-2 ring-on-surface ring-offset-2 ring-offset-surface-container-low" : ""}`}
                     style={{ backgroundColor: value }}
                   />
                 ))}
               </div>
-              <div className={SEGMENT_GROUP}>
-                {(
-                  [
-                    ["Самая тонкая линия", LINE_WIDTHS.fine, "h-px"],
-                    ["Тонкая линия", LINE_WIDTHS.thin, "h-0.5"],
-                    ["Толстая линия", LINE_WIDTHS.thick, "h-1.25"],
-                  ] as const
-                ).map(([title, value, size]) => (
-                  <button
-                    key={title}
-                    type="button"
-                    title={title}
-                    aria-label={title}
-                    aria-pressed={width === value}
-                    onClick={() => setWidth(value)}
-                    className={`grid h-7.5 w-8 cursor-pointer place-items-center rounded-md border-0 ${segment(width === value)}`}
-                  >
-                    <span className={`w-4 rounded-xs bg-ink ${size}`} />
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-1">
+              <SegmentedButton
+                label="Толщина линии"
+                options={LINES}
+                value={width}
+                onChange={setWidth}
+              />
+              <div className="flex items-center">
                 <button
                   type="button"
                   title="Отменить (Ctrl+Z)"
                   aria-label="Отменить"
                   disabled={!doc.past[plan.id]?.length}
                   onClick={() => travel("past")}
-                  className={`${TOOL_BUTTON} w-8 text-[15px]`}
+                  className={`${ICON_BUTTON} size-10`}
                 >
-                  ↶
+                  <Icon path={UNDO} />
                 </button>
                 <button
                   type="button"
@@ -905,31 +894,31 @@ export function MapsView({
                   aria-label="Вернуть"
                   disabled={!doc.future[plan.id]?.length}
                   onClick={() => travel("future")}
-                  className={`${TOOL_BUTTON} w-8 text-[15px]`}
+                  className={`${ICON_BUTTON} size-10`}
                 >
-                  ↷
+                  <Icon path={REDO} />
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     if (!phase.items.length) return;
                     changePhase((current) => ({ ...current, items: [] }));
-                    showToast("Рисунки фазы удалены · ↶ вернёт");
+                    showToast("Рисунки фазы удалены · «Отменить» вернёт");
                   }}
-                  className={`${TOOL_BUTTON} px-2.5`}
+                  className={button("text")}
                 >
                   Очистить фазу
                 </button>
               </div>
             </>
           ) : (
-            <span className="text-[13px] text-muted">
+            <span className="text-body-medium text-on-surface-variant">
               Только просмотр — планы рисуют офицеры и выше
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-solid border-line-227 bg-alt-250 px-3 py-2">
+        <div className="flex flex-none scrollbar-none items-center gap-2 overflow-x-auto px-3 pt-1 pb-3">
           {phaseTabs}
           {canDraw && (
             <button
@@ -947,33 +936,28 @@ export function MapsView({
                 }));
                 setPhaseIndex(plan.phases.length);
               }}
-              className="h-7.5 flex-none cursor-pointer rounded-md border border-dashed border-dim-197 bg-transparent px-3 text-[13px] text-ink-soft hover:bg-surface"
+              className={`${button("text", "small")} flex-none`}
             >
-              + Фаза
+              <Icon path={ADD} size={18} />
+              Фаза
             </button>
           )}
           <div className="flex-1" />
-          <label className="flex flex-none cursor-pointer items-center gap-1.5 text-[12.5px] text-ink-soft">
-            <input
-              type="checkbox"
-              checked={showPrevious}
-              onChange={() => setShowPrevious(!showPrevious)}
-              className="m-0 accent-ink"
-            />
-            прошлая фаза
-          </label>
-          <label className="flex flex-none cursor-pointer items-center gap-1.5 text-[12.5px] text-ink-soft">
-            <input
-              type="checkbox"
-              checked={showLabels}
-              onChange={() => setShowLabels(!showLabels)}
-              className="m-0 accent-ink"
-            />
-            подписи
-          </label>
+          <FilterChip
+            isSelected={showPrevious}
+            onClick={() => setShowPrevious(!showPrevious)}
+          >
+            Прошлая фаза
+          </FilterChip>
+          <FilterChip
+            isSelected={showLabels}
+            onClick={() => setShowLabels(!showLabels)}
+          >
+            Подписи
+          </FilterChip>
         </div>
 
-        <div className="min-h-0 flex-1 p-4">
+        <div className="min-h-0 flex-1 bg-surface-container-lowest p-4">
           {/* Measures the free space, however many rows the toolbar wraps to. */}
           <div
             data-map-area
@@ -989,7 +973,7 @@ export function MapsView({
             </div>
           </div>
         </div>
-        <div className="flex justify-between gap-3 px-3.5 pb-2.5 font-jetbrains-mono text-[11.5px] text-muted">
+        <div className="flex justify-between gap-3 px-4 py-2 font-mono text-body-small text-on-surface-variant">
           <span>
             {canDraw
               ? `${TOOL_HINTS[tool]} · V P R A M T E · Ctrl+Z`
@@ -1001,9 +985,9 @@ export function MapsView({
         </div>
       </section>
 
-      <aside className="flex flex-col overflow-auto border-l border-solid border-line-227 bg-surface">
+      <aside className={`${PANE} flex flex-col overflow-auto`}>
         <div className={`${SECTION} py-4`}>
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
+          <div className="text-label-medium text-on-surface-variant">
             План · {map.name}
           </div>
           {canDraw ? (
@@ -1017,19 +1001,19 @@ export function MapsView({
                   history: false,
                 });
               }}
-              className="mt-1.5 w-full border-0 border-b border-solid border-transparent bg-transparent py-1 text-[17px] font-semibold outline-none focus:border-ink"
+              className={`${INLINE_FIELD} -mx-2 h-9 w-[calc(100%+16px)] px-1.75 text-title-medium`}
             />
           ) : (
-            <div className="mt-1.5 text-[17px] font-semibold">{plan.name}</div>
+            <h2 className="my-1 text-title-medium">{plan.name}</h2>
           )}
-          <div className="mt-1 font-jetbrains-mono text-[11.5px] text-muted">
+          <div className="font-mono text-body-small text-on-surface-variant">
             {planMeta}
           </div>
         </div>
 
         <div className={SECTION}>
-          <div className="mb-2 text-[12.5px] font-semibold">Отряды в плане</div>
-          <div className="flex flex-wrap gap-1.5">
+          <h2 className="mb-2 text-title-small">Отряды в плане</h2>
+          <div className="flex flex-wrap gap-2">
             {squads
               .map((squad, index) => ({ squad, index }))
               .filter(({ squad }) => canDraw || plan.squads.includes(squad.id))
@@ -1050,20 +1034,15 @@ export function MapsView({
                           : [...current.squads, squad.id],
                       }))
                     }
-                    className={`inline-flex h-7 items-center gap-1.5 rounded-md border border-solid px-2.25 text-[12.5px] font-medium ${canDraw ? "cursor-pointer" : ""} ${
-                      isOn
-                        ? "border-ink bg-ink text-on-ink"
-                        : "border-edge-217 bg-surface text-ink"
-                    }`}
+                    // For those who only look it is a list, and not a choice they can't make.
+                    className={`${chip(isOn)} ${canDraw ? "" : "opacity-100!"}`}
                   >
                     <span
-                      className="size-2.25 rounded-full shadow-[0_0_0_1px_rgba(23,25,30,0.2)]"
+                      className="size-2.5 rounded-full"
                       style={{ backgroundColor: squadColor(index) }}
                     />
                     {squad.name}
-                    <span
-                      className={`font-jetbrains-mono text-[11px] ${isOn ? "text-on-ink/60" : "text-muted"}`}
-                    >
+                    <span className="font-mono text-label-medium">
                       {squad.players.length}/{squad.size}
                     </span>
                   </button>
@@ -1074,8 +1053,8 @@ export function MapsView({
 
         <div className={SECTION}>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <span className="text-[12.5px] font-semibold">Расстановка</span>
-            <span className="font-jetbrains-mono text-[11.5px] text-muted">
+            <h2 className="text-title-small">Расстановка</h2>
+            <span className="font-mono text-body-small text-on-surface-variant">
               {players.length
                 ? `${placedCount} из ${players.length} на карте`
                 : ""}
@@ -1093,14 +1072,14 @@ export function MapsView({
             }}
           />
           {groups.length === 0 && (
-            <div className="mt-1.5 text-[13px] leading-[1.45] text-muted">
+            <div className="mt-1.5 text-body-medium text-on-surface-variant">
               {canDraw
                 ? "Выберите отряды выше — их игроки появятся здесь."
                 : "В плане пока нет отрядов."}
             </div>
           )}
           {canDraw && (
-            <div className="mt-2.5 text-[12px] leading-[1.45] text-dim-163">
+            <div className="mt-2.5 text-body-small text-on-surface-variant">
               Перетащите отряд или игрока на карту, либо кликните по нему, затем
               по карте. Ластик убирает их с карты.
             </div>
@@ -1109,8 +1088,8 @@ export function MapsView({
 
         {canDraw && (
           <div className={SECTION}>
-            <div className="mb-2 text-[12.5px] font-semibold">Метки</div>
-            <div className="mb-2 text-[12px] leading-[1.45] text-dim-163">
+            <h2 className="text-title-small">Метки</h2>
+            <div className="mt-0.5 mb-2.5 text-body-small text-on-surface-variant">
               Лагерь и антенна ставятся цветом, выбранным сверху.
             </div>
             <div className="grid grid-cols-2 gap-1.5">
@@ -1126,11 +1105,7 @@ export function MapsView({
                       setMarkerType(id);
                       setPlacing(null);
                     }}
-                    className={`flex h-8.5 cursor-pointer items-center gap-2 rounded-md border border-solid px-2.5 text-[13px] ${
-                      isOn
-                        ? "border-ink bg-tone-lime-96"
-                        : "border-line-227 bg-surface"
-                    }`}
+                    className={chip(isOn)}
                   >
                     {id === "camp" || id === "antenna" ? (
                       <ColoredMarkerIcon
@@ -1150,11 +1125,11 @@ export function MapsView({
           </div>
         )}
 
-        <div className="flex flex-col gap-2 border-b border-solid border-line-soft px-4 py-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[12.5px] font-semibold">
+        <div className={`${SECTION} flex flex-col gap-2`}>
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <h2 className="text-title-small">
               Фаза {phaseAt + 1} из {plan.phases.length}
-            </span>
+            </h2>
             {canDraw && plan.phases.length > 1 && (
               <button
                 type="button"
@@ -1164,9 +1139,9 @@ export function MapsView({
                     phases: current.phases.filter((_, i) => i !== phaseAt),
                   }));
                   setPhaseIndex(Math.max(0, phaseAt - 1));
-                  showToast("Фаза удалена · ↶ вернёт");
+                  showToast("Фаза удалена · «Отменить» вернёт");
                 }}
-                className="h-6.5 cursor-pointer rounded-[5px] border-0 bg-transparent px-2 text-[12px] text-dim-163 hover:bg-hover hover:text-tone-red-55"
+                className={button("danger", "small")}
               >
                 Удалить фазу
               </button>
@@ -1185,7 +1160,7 @@ export function MapsView({
                     history: false,
                   });
                 }}
-                className={`${FIELD} h-8.5`}
+                className={`${FIELD} h-10`}
               />
               <textarea
                 value={note}
@@ -1199,7 +1174,7 @@ export function MapsView({
                     history: false,
                   });
                 }}
-                className={`${FIELD} resize-y py-2 leading-[1.45]`}
+                className={`${FIELD} resize-y py-2.5`}
               />
             </>
           ) : (
@@ -1212,14 +1187,14 @@ export function MapsView({
             <button
               type="button"
               onClick={removePlan}
-              className="h-8 w-full cursor-pointer rounded-md border border-solid border-edge-217 bg-surface text-[13px] text-tone-red-55 hover:bg-hover"
+              className={`${button("danger", "small")} w-full`}
             >
               Удалить план
             </button>
             <button
               type="button"
               onClick={() => removeMap(map)}
-              className="h-8 w-full cursor-pointer rounded-md border border-solid border-edge-217 bg-surface text-[13px] text-tone-red-55 hover:bg-hover"
+              className={`${button("danger", "small")} w-full`}
             >
               Удалить карту
             </button>

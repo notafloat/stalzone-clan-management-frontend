@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import { kvMarks, kvStats, kvWars, players } from "@/lib/db/schema";
 import { RANK_BY_ID } from "@/lib/members/members";
@@ -13,6 +13,7 @@ import {
   type KvWar,
   type StageMark,
 } from "./kv";
+import { buildReport } from "./report";
 
 const UNKNOWN_RANK_ORDER = 99;
 
@@ -31,10 +32,18 @@ export async function getKvPlayers(db: Db): Promise<KvPlayer[]> {
     .map((row) => ({ ...row, rank: row.rank as ClanRank }));
 }
 
-export async function getKvData(db: Db) {
+/** All of them, or those since a date. */
+export async function getKvData(db: Db, since?: string) {
   const [wars, marks] = await Promise.all([
-    db.select().from(kvWars).orderBy(asc(kvWars.date)),
-    db.select().from(kvMarks),
+    db
+      .select()
+      .from(kvWars)
+      .where(since ? gte(kvWars.date, since) : undefined)
+      .orderBy(asc(kvWars.date)),
+    db
+      .select()
+      .from(kvMarks)
+      .where(since ? gte(kvMarks.warDate, since) : undefined),
   ]);
   const byWar: Record<string, Record<string, KvMark>> = {};
   for (const {
@@ -57,6 +66,16 @@ export async function getKvData(db: Db) {
     })),
     marks: byWar,
   };
+}
+
+/** How players came to the wars since that date, by nickname. Only who was in any. */
+export async function getAttendanceSince(db: Db, since: string) {
+  const [roster, { wars, marks }] = await Promise.all([
+    getKvPlayers(db),
+    getKvData(db, since),
+  ]);
+  const { rows } = buildReport({ kind: "all" }, wars, marks, {}, roster);
+  return new Map(rows.map((row) => [row.name, row]));
 }
 
 export async function getKvStats(db: Db): Promise<KvStats> {

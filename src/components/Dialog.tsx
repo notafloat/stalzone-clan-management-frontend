@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useModalDialog } from "@/components/ui/use-modal-dialog";
 
 /**
  * A box in the middle of the screen. Clicking beside it or pressing Escape closes it, unless
@@ -17,36 +18,17 @@ export function Dialog({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (keepOpen) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
-    }
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [keepOpen, onClose]);
-
   return (
-    <>
-      <div
-        onClick={keepOpen ? undefined : onClose}
-        className="fixed inset-0 z-50 bg-[rgba(23,25,30,0.32)]"
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="fixed top-1/2 left-1/2 z-51 flex max-h-[90vh] w-[min(620px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-3 overflow-auto rounded-xl border border-solid border-line-227 bg-surface p-5 text-ink shadow-[0_10px_30px_rgba(23,25,30,0.25)]"
-      >
-        <div className="text-lg font-semibold">{title}</div>
+    <dialog
+      {...useModalDialog(onClose, keepOpen)}
+      aria-label={title}
+      className="m-auto max-h-[90dvh] w-[min(620px,calc(100vw-24px))] max-w-none overflow-auto overscroll-contain rounded-lg border-0 bg-surface-container-high p-0 text-on-surface shadow-level3 transition duration-300 ease-emphasized-decelerate outline-none backdrop:bg-scrim/50 starting:scale-95 starting:opacity-0"
+    >
+      {/* Fills the dialog, so that only a click beside it lands on the dialog itself. */}
+      <div className="flex flex-col gap-4 p-5 medium:p-6">
+        <h2 className="text-title-large">{title}</h2>
         {children}
       </div>
-    </>
+    </dialog>
   );
 }
-
-/** Full class strings for the buttons at the bottom of a dialog. */
-export const DIALOG_BUTTON =
-  "h-9 cursor-pointer rounded-md border border-solid border-edge-217 bg-surface px-3.5 text-[13.5px] hover:bg-hover disabled:cursor-default disabled:opacity-50";
-export const DIALOG_MAIN_BUTTON =
-  "h-9 cursor-pointer rounded-md border border-solid border-ink bg-ink px-3.5 text-[13.5px] font-semibold text-on-ink disabled:cursor-default disabled:opacity-50";

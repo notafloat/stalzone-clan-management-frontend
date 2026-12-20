@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RankIcon } from "@/components/members/RankBadge";
 import { CLAN_RANKS, type MemberData } from "@/lib/members/members";
 import { Panel, PanelAsideText } from "./Panel";
 
@@ -16,24 +17,22 @@ export function RankBreakdown({ members }: { members: MemberData[] }) {
           return (
             <Link
               key={id}
-              href="/members"
-              className={`grid h-10.5 grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 border-t border-solid border-line-soft px-4 no-underline ${count > 0 ? "text-ink" : "text-dim-163"}`}
+              href={`/members?rank=${id}`}
+              title={`${label}: открыть в составе`}
+              className={`grid h-11 grid-cols-[120px_minmax(0,1fr)_32px] items-center gap-3 border-t border-solid border-outline-variant/50 state-layer px-4 no-underline -outline-offset-3 ${count > 0 ? "text-on-surface" : "text-outline"}`}
             >
-              <span className="flex items-center gap-2 text-sm">
-                <span
-                  className="size-2 rounded-xs"
-                  style={{ backgroundColor: color }}
-                />
+              <span className="flex items-center gap-2 text-body-medium">
+                <RankIcon rank={id} />
                 {label}
               </span>
-              <span className="h-1.5 overflow-hidden rounded-[3px] bg-wash">
+              <span className="h-1.5 overflow-hidden rounded-full bg-surface-container-highest">
                 <span
-                  className="block h-full"
+                  className="block h-full rounded-full"
                   style={{ width: `${share}%`, backgroundColor: color }}
                 />
               </span>
               <span
-                className={`text-right font-jetbrains-mono text-[13px] font-semibold ${count > 0 ? "text-ink" : "text-dim-179"}`}
+                className={`text-right font-mono text-label-large ${count > 0 ? "text-on-surface" : "text-outline"}`}
               >
                 {count}
               </span>

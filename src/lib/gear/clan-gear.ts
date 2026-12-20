@@ -6,15 +6,19 @@ import { isConfirmed, type PlayerGear } from "./gear";
 /** Gear changes over weeks, so after two months it's worth asking again. */
 export const STALE_GEAR_DAYS = 60;
 
-export type GearRow = {
-  uuid: string;
-  name: string;
-  rank: ClanRank;
-  tags: string[];
+/** What a player has, and how long ago that was last confirmed. */
+export type GearState = {
   /** Best first. */
   gear: PlayerGear[];
   updatedAt: Date | null;
   daysSinceUpdate: number | null;
+};
+
+export type GearRow = GearState & {
+  uuid: string;
+  name: string;
+  rank: ClanRank;
+  tags: string[];
 };
 
 export type GearFilter = {
@@ -35,16 +39,17 @@ export const NO_GEAR_FILTER: GearFilter = {
   query: "",
 };
 
-const STATUS_CHECKS: Record<GearFilter["status"], (row: GearRow) => boolean> = {
-  all: () => true,
-  unconfirmed: ({ gear }) => !gear.every(isConfirmed),
-  confirmed: ({ gear }) => gear.some(isConfirmed),
-  missing: ({ gear }) => gear.length === 0,
-  stale: ({ daysSinceUpdate }) =>
-    daysSinceUpdate !== null && daysSinceUpdate >= STALE_GEAR_DAYS,
-};
+const STATUS_CHECKS: Record<GearFilter["status"], (row: GearState) => boolean> =
+  {
+    all: () => true,
+    unconfirmed: ({ gear }) => !gear.every(isConfirmed),
+    confirmed: ({ gear }) => gear.some(isConfirmed),
+    missing: ({ gear }) => gear.length === 0,
+    stale: ({ daysSinceUpdate }) =>
+      daysSinceUpdate !== null && daysSinceUpdate >= STALE_GEAR_DAYS,
+  };
 
-export const hasStatus = (row: GearRow, status: GearFilter["status"]) =>
+export const hasStatus = (row: GearState, status: GearFilter["status"]) =>
   STATUS_CHECKS[status](row);
 
 /**

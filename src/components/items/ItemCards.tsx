@@ -27,20 +27,20 @@ export function ItemCards({
       {items.map(({ item, note }) => (
         <li
           key={item.id}
-          className="flex overflow-hidden rounded-md border border-solid border-line bg-surface hover:border-edge-207"
+          className="flex overflow-hidden rounded-md bg-surface-container-low"
         >
           <Link
             href={`${basePath}/${item.id}`}
             // A list can have hundreds of them.
             prefetch={false}
-            className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-ink no-underline"
+            className="flex min-w-0 flex-1 items-center gap-3 state-layer px-3 py-2 text-on-surface no-underline -outline-offset-3"
           >
             <GearIcon item={item} size={36} />
             <span className="flex min-w-0 flex-col">
-              <span className="truncate text-[14px] font-medium">
-                {item.name}
+              <span className="truncate text-label-large">{item.name}</span>
+              <span className="truncate text-body-small text-on-surface-variant">
+                {note}
               </span>
-              <span className="truncate text-[12px] text-muted">{note}</span>
             </span>
           </Link>
           {canCompare && <CompareToggle item={item} />}

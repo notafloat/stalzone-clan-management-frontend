@@ -1,28 +1,26 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { LocalTime } from "@/components/LocalTime";
 import { syncNow, type SyncResult } from "@/app/sync-actions";
+import { LocalTime } from "@/components/LocalTime";
+import { Icon } from "@/components/ui/Icon";
+import { SYNC } from "@/components/ui/icons";
+import { Snackbar } from "@/components/ui/Snackbar";
 
 const RESULT_SHOWN_MS = 4000;
 
-const RESULT_TEXT: Record<SyncResult["status"], string> = {
-  updated: "Обновлено",
-  fresh: "Уже свежие",
-  failed: "API не отвечает",
-};
-
-function resultTitle(result: SyncResult) {
+function resultText(result: SyncResult) {
   if (result.status === "fresh") {
-    return "Данные проверялись меньше минуты назад";
+    return "Синхронизация была меньше минуты назад";
   }
-  if (result.status === "failed") return "Не удалось получить данные из API";
+  if (result.status === "failed")
+    return "Не удалось синхронизироваться: API не ответил";
   const notChecked =
     result.failed > 0 ? `, не проверено: ${result.failed}` : "";
-  return `Изменений: ${result.events}${notChecked}`;
+  return `Синхронизировано. Изменений: ${result.events}${notChecked}`;
 }
 
-/** When the data was last checked in the API, and a button to check it right now. */
+/** When the site last synced with the API, and a button to sync right now. */
 export function SyncButton({ time }: { time: Date }) {
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<SyncResult | null>(null);
@@ -40,41 +38,41 @@ export function SyncButton({ time }: { time: Date }) {
       );
     });
 
-  const isFailed = result?.status === "failed";
   return (
-    <button
-      type="button"
-      title={
-        result
-          ? resultTitle(result)
-          : "Данные проверялись в STALZONE API в это время. Нажмите, чтобы проверить сейчас"
-      }
-      aria-label="Обновить данные из STALZONE API"
-      disabled={isPending}
-      onClick={sync}
-      className="flex h-8 flex-none cursor-pointer items-center gap-2 rounded-md border border-solid border-line-227 bg-surface px-2.5 font-jetbrains-mono text-[12px] text-ink-soft hover:bg-hover disabled:cursor-wait"
-    >
-      <span
-        className={`size-1.75 rounded-full ${isFailed ? "bg-tone-red-55" : "bg-[oklch(0.66_0.15_150)]"}`}
-      />
-      <span className="hidden min-[1180px]:inline">API ·</span>
-      <LocalTime value={time} format="time" />
-      <span
-        aria-hidden
-        className={`text-[14px] leading-none ${isPending ? "animate-spin" : ""}`}
+    <>
+      <button
+        type="button"
+        title="Сайт сам забирает данные из STALZONE API каждую минуту. Нажмите, чтобы синхронизировать сейчас"
+        aria-label={
+          isPending
+            ? "Идёт синхронизация с STALZONE API"
+            : "Синхронизировать с STALZONE API"
+        }
+        disabled={isPending}
+        onClick={sync}
+        className="flex h-10 flex-none cursor-pointer items-center gap-2 rounded-full border border-solid border-outline-variant bg-transparent state-layer pr-4 pl-3.5 text-left text-on-surface-variant disabled:cursor-wait"
       >
-        ↻
-      </span>
-      <span
-        role="status"
-        className="hidden font-golos text-[12.5px] min-[1180px]:inline"
-      >
-        {isPending
-          ? "Проверяю…"
-          : result
-            ? RESULT_TEXT[result.status]
-            : "Обновить"}
-      </span>
-    </button>
+        <Icon
+          path={SYNC}
+          size={20}
+          className={`text-primary ${isPending ? "animate-spin" : ""}`}
+        />
+        <span className="flex flex-col leading-none">
+          <span className="text-label-small max-medium:hidden">
+            {isPending ? "Синхронизация…" : "Синхронизировано"}
+          </span>
+          <span className="font-mono text-label-medium text-on-surface medium:mt-0.5">
+            <LocalTime value={time} format="time" />
+          </span>
+        </span>
+      </button>
+      {(isPending || result) && (
+        <Snackbar isError={result?.status === "failed"}>
+          {isPending || !result
+            ? "Синхронизация с STALZONE API…"
+            : resultText(result)}
+        </Snackbar>
+      )}
+    </>
   );
 }

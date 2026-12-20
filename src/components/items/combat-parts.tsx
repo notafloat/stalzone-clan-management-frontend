@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { chip } from "@/components/ui/styles";
 import type { PlayerGear } from "@/lib/gear/gear";
 import type { PropertyId } from "@/lib/gear/properties";
 
@@ -38,11 +39,8 @@ export const signed = (value: number) =>
     signDisplay: "exceptZero",
   });
 
-export const CHIP =
-  "flex min-h-8 max-w-full cursor-pointer items-center gap-1.5 rounded-md border border-solid border-line bg-surface px-2 py-1 text-left text-[13px] text-ink-soft hover:bg-hover";
-
-export const REMOVE =
-  "flex size-7 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-[16px] text-muted hover:bg-hover hover:text-ink";
+/** Something to add or open at a tap. */
+export const CHIP = chip(false);
 
 export function Field({
   label,
@@ -53,7 +51,7 @@ export function Field({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12.5px] text-muted">{label}</span>
+      <span className="text-body-small text-on-surface-variant">{label}</span>
       {children}
     </div>
   );

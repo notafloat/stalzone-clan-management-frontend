@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isNumeric } from "@/lib/is-numeric";
 
 export function Panel({
   title,
@@ -13,12 +14,10 @@ export function Panel({
 }) {
   return (
     <section
-      className={`min-w-0 overflow-hidden rounded-md border border-solid border-line bg-surface ${className}`}
+      className={`min-w-0 overflow-hidden rounded-md bg-surface-container-low ${className}`}
     >
-      <div className="flex h-11 items-center justify-between gap-3 border-b border-solid border-line bg-head px-4">
-        <span className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
-          {title}
-        </span>
+      <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-1.5">
+        <h2 className="text-title-medium">{title}</h2>
         {aside}
       </div>
       {children}
@@ -28,7 +27,9 @@ export function Panel({
 
 export function PanelAsideText({ children }: { children: ReactNode }) {
   return (
-    <span className="font-jetbrains-mono text-[12px] text-muted">
+    <span
+      className={`text-body-small text-on-surface-variant ${isNumeric(children) ? "font-mono" : ""}`}
+    >
       {children}
     </span>
   );

@@ -2,13 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { saveMemberTags } from "@/app/members/actions";
-import { Dialog, DIALOG_BUTTON, DIALOG_MAIN_BUTTON } from "@/components/Dialog";
+import { Dialog } from "@/components/Dialog";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { button, TEXT_FIELD } from "@/components/ui/styles";
 import {
   hasTag,
   MAX_TAG_LENGTH,
   MAX_TAGS,
   sameTag,
-  tagClassName,
   withTag,
 } from "@/lib/members/tags";
 
@@ -54,14 +55,13 @@ export function TagDialog({
       keepOpen={isChanged || isSaving}
       onClose={onClose}
     >
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-2">
         {selected.reduce(withTag, known).map((tag) => {
           const isSelected = hasTag(selected, tag);
           return (
-            <button
+            <FilterChip
               key={tag}
-              type="button"
-              aria-pressed={isSelected}
+              isSelected={isSelected}
               disabled={isSaving || (isFull && !isSelected)}
               onClick={() =>
                 setSelected(
@@ -70,14 +70,9 @@ export function TagDialog({
                     : [...selected, tag],
                 )
               }
-              className={`h-8.5 cursor-pointer rounded-md border border-solid px-3 text-[13.5px] font-semibold disabled:cursor-default disabled:opacity-45 ${
-                isSelected
-                  ? `border-current ${tagClassName(tag)}`
-                  : "border-edge-217 bg-surface text-ink-soft"
-              }`}
             >
               {tag}
-            </button>
+            </FilterChip>
           );
         })}
       </div>
@@ -96,23 +91,23 @@ export function TagDialog({
           onChange={(event) => setText(event.target.value)}
           placeholder="Свой текст"
           aria-label="Своя пометка"
-          className="h-9 min-w-0 flex-1 rounded-md border border-solid border-edge-213 bg-surface px-2.5 text-[13.5px] outline-none placeholder:text-dim-179 focus:border-ink disabled:opacity-50"
+          className={`${TEXT_FIELD} h-10 min-w-0 flex-1 px-3`}
         />
         <button
           type="submit"
           disabled={isSaving || isFull || !text.trim()}
-          className={DIALOG_BUTTON}
+          className={button("outlined")}
         >
           Добавить
         </button>
       </form>
 
-      <div className="text-[12.5px] leading-[1.45] text-muted">
+      <div className="text-body-small text-on-surface-variant">
         До {MAX_TAGS} пометок, каждая до {MAX_TAG_LENGTH} символов. Их видит
         весь клан.
       </div>
       {hasFailed && (
-        <div role="alert" className="text-[13px] text-tone-red-52">
+        <div role="alert" className="text-body-medium text-error">
           Не удалось сохранить пометки
         </div>
       )}
@@ -121,7 +116,7 @@ export function TagDialog({
           type="button"
           disabled={isSaving}
           onClick={onClose}
-          className={DIALOG_BUTTON}
+          className={button("text")}
         >
           Отмена
         </button>
@@ -129,7 +124,7 @@ export function TagDialog({
           type="button"
           disabled={!isChanged || isSaving}
           onClick={save}
-          className={DIALOG_MAIN_BUTTON}
+          className={button("filled")}
         >
           {isSaving ? "Сохранение…" : "Сохранить"}
         </button>

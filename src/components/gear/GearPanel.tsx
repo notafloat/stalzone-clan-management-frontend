@@ -39,13 +39,15 @@ export function GearPanel({
         }
         className=""
       >
-        <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-4 px-4 pb-4">
           <GearList player={player} gear={gear} canEdit={canEdit} />
           {gear.length === 0 && (
-            <div className="text-sm text-muted">Данных пока нет</div>
+            <div className="text-body-medium text-on-surface-variant">
+              Данных пока нет
+            </div>
           )}
           {hints.length > 0 && (
-            <div className="text-[12.5px] leading-[1.45] text-muted">
+            <div className="text-body-small text-on-surface-variant">
               {hints.join(" ")}
             </div>
           )}

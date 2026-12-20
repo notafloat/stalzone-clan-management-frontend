@@ -4,7 +4,9 @@ import { AuctionSearch } from "@/components/auction/AuctionSearch";
 import { ItemCards } from "@/components/items/ItemCards";
 import { ItemFilters } from "@/components/items/ItemFilters";
 import { ItemGroups } from "@/components/items/ItemGroups";
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyCard } from "@/components/UnavailablePage";
 import { getAuctionCatalog } from "@/lib/auction/catalog";
 import {
   browseItems,
@@ -22,26 +24,16 @@ export default function ItemsPage({
   searchParams: BrowseSearchParams;
 }) {
   return (
-    <div className="font-golos">
-      <SiteHeader />
-      <main className="mx-auto flex max-w-330 flex-col gap-5 px-[clamp(14px,3vw,32px)] pt-7 pb-28">
-        <div className="border-b border-solid border-line pb-4">
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Справочник
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            Предметы игры
-          </h1>
-        </div>
-        <Suspense
-          fallback={
-            <div className="h-130 animate-pulse rounded-md border border-solid border-line bg-surface" />
-          }
-        >
-          <Items searchParams={searchParams} />
-        </Suspense>
-      </main>
-    </div>
+    <SiteShell>
+      <PageHeader title="Предметы игры" />
+      <Suspense
+        fallback={
+          <div className="h-130 animate-pulse rounded-md bg-surface-container-low" />
+        }
+      >
+        <Items searchParams={searchParams} />
+      </Suspense>
+    </SiteShell>
   );
 }
 
@@ -54,9 +46,9 @@ async function Items({ searchParams }: { searchParams: BrowseSearchParams }) {
   ]);
   if (catalog.length === 0) {
     return (
-      <div className="rounded-md border border-solid border-line bg-surface p-10 text-center text-sm text-muted">
+      <EmptyCard>
         Список предметов сейчас недоступен. Попробуйте через минуту.
-      </div>
+      </EmptyCard>
     );
   }
 
@@ -77,10 +69,12 @@ async function Items({ searchParams }: { searchParams: BrowseSearchParams }) {
         sorts={DIRECTORY_SORTS}
         ranks={ranks}
       />
-      <section className="flex flex-col gap-2.5">
-        <h2 className="text-[11.5px] font-semibold tracking-[0.12em] text-ink-strong uppercase">
+      <section className="flex flex-col gap-3">
+        <h2 className="text-title-medium">
           {browse.class ?? group?.label}{" "}
-          <span className="font-jetbrains-mono text-muted">{items.length}</span>
+          <span className="font-mono text-on-surface-variant">
+            {items.length}
+          </span>
         </h2>
         <ItemCards
           items={items.map((item) => ({

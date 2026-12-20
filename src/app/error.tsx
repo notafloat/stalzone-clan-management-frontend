@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { STATUS_ACTION, StatusPage } from "@/components/StatusPage";
+import { StatusPage } from "@/components/StatusPage";
+import { button } from "@/components/ui/styles";
 
 export default function ErrorPage({
   error,
@@ -16,11 +17,14 @@ export default function ErrorPage({
 
   return (
     <StatusPage
-      eyebrow="Ошибка"
       title="Не удалось загрузить страницу"
       message="Возможно, STALZONE API сейчас недоступен. Попробуйте ещё раз через минуту."
     >
-      <button type="button" onClick={reset} className={STATUS_ACTION}>
+      <button
+        type="button"
+        onClick={reset}
+        className={button("filled", "large")}
+      >
         Попробовать ещё раз
       </button>
     </StatusPage>

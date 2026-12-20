@@ -5,6 +5,10 @@ import { useMemo, useState } from "react";
 import { saveEventNote } from "@/app/journal/actions";
 import { LocalTime, useTimeZone } from "@/components/LocalTime";
 import { NoteField } from "@/components/NoteField";
+import { FilterChip } from "@/components/ui/FilterChip";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SearchField } from "@/components/ui/SearchField";
+import { CHIP_ROW } from "@/components/ui/styles";
 import { dayKey, formatDayHeading } from "@/lib/dates";
 import type { EventType } from "@/lib/db/schema";
 import { playerPath } from "@/lib/members/members";
@@ -23,7 +27,7 @@ const COLUMNS_WITH_NOTES =
 const COLUMNS_WITHOUT_NOTES =
   "grid-cols-[88px_128px_minmax(170px,1.2fr)_136px_136px]";
 const HEADER_CELL =
-  "flex h-10 items-center px-3 text-[11px] font-semibold tracking-[0.1em] text-ink-soft uppercase first:pl-4";
+  "flex h-10 items-center px-3 text-label-medium text-on-surface-variant first:pl-4";
 
 type DayGroup = { key: string; heading: string; events: JournalEvent[] };
 
@@ -85,60 +89,63 @@ export function JournalView({
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 border-b border-solid border-line pb-4">
-        <div>
-          <div className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">
-            Журнал
-          </div>
-          <h1 className="mt-1.5 text-[clamp(22px,3vw,28px)] leading-[1.15] font-semibold tracking-[-0.01em]">
-            События клана
-          </h1>
-        </div>
-        <div className="font-jetbrains-mono text-[12.5px] text-muted">
-          {formatEventCount(events.length)}
-          {oldest && (
-            <>
-              {" "}
-              с <LocalTime value={oldest} format="date" />
-            </>
-          )}{" "}
-          · проверка каждые 5 мин
-        </div>
-      </div>
+      <PageHeader
+        title="События клана"
+        supporting={
+          <>
+            {formatEventCount(events.length)}
+            {oldest && (
+              <>
+                {" "}
+                с{" "}
+                <span className="font-mono">
+                  <LocalTime value={oldest} format="date" />
+                </span>
+              </>
+            )}{" "}
+            · проверка каждые 5 мин
+          </>
+        }
+      />
 
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-        <div className="flex max-w-full scrollbar-none gap-1.5 overflow-x-auto p-px">
-          <TypeChip
-            label="Все"
+        <div role="group" aria-label="Событие" className={CHIP_ROW}>
+          <FilterChip
             count={events.length}
-            selected={type === "all"}
+            isSelected={type === "all"}
             onClick={() => setType("all")}
-          />
+          >
+            Все
+          </FilterChip>
           {EVENT_TYPES.map((id) => (
-            <TypeChip
+            <FilterChip
               key={id}
-              label={EVENT_STYLES[id].label}
-              dot={EVENT_STYLES[id].color}
+              icon={
+                <span
+                  className="m-1.25 size-2 rounded-full"
+                  style={{ backgroundColor: EVENT_STYLES[id].color }}
+                />
+              }
               count={counts.get(id) ?? 0}
-              selected={type === id}
+              isSelected={type === id}
               onClick={() => setType(id)}
-            />
+            >
+              {EVENT_STYLES[id].label}
+            </FilterChip>
           ))}
         </div>
-        <div className="flex-1" />
-        <input
+        <SearchField
+          label="Поиск по нику"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Поиск по нику"
-          aria-label="Поиск по нику"
-          className="h-8.5 max-w-70 flex-[1_1_180px] rounded-md border border-solid border-edge-213 bg-surface px-2.5 text-[13.5px] outline-none placeholder:text-dim-179 focus:border-ink"
+          onChange={setQuery}
+          className="medium:max-w-70 large:ml-auto"
         />
       </div>
 
-      <div className="hidden overflow-x-auto rounded-md border border-solid border-line bg-surface min-[760px]:block">
+      <div className="hidden overflow-x-auto rounded-md bg-surface-container-low expanded:block">
         <div className="min-w-210">
           <div
-            className={`grid border-b border-solid border-line bg-head ${columns}`}
+            className={`grid border-b border-solid border-outline-variant bg-surface-container ${columns}`}
           >
             <div className={HEADER_CELL}>Время</div>
             <div className={HEADER_CELL}>Событие</div>
@@ -161,14 +168,14 @@ export function JournalView({
             </div>
           ))}
           {groups.length === 0 && (
-            <div className="p-10 text-center text-sm text-muted">
+            <div className="p-10 text-center text-body-medium text-on-surface-variant">
               {emptyText}
             </div>
           )}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-md border border-solid border-line bg-surface min-[760px]:hidden">
+      <div className="overflow-hidden rounded-md bg-surface-container-low expanded:hidden">
         {groups.map((group) => (
           <div key={group.key}>
             <DayHeading heading={group.heading} count={group.events.length} />
@@ -178,58 +185,20 @@ export function JournalView({
           </div>
         ))}
         {groups.length === 0 && (
-          <div className="p-8 text-center text-sm text-muted">{emptyText}</div>
+          <div className="p-8 text-center text-body-medium text-on-surface-variant">
+            {emptyText}
+          </div>
         )}
       </div>
     </>
   );
 }
 
-function TypeChip({
-  label,
-  count,
-  dot,
-  selected,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  dot?: string;
-  selected: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onClick}
-      className={`inline-flex h-8 flex-none cursor-pointer items-center gap-1.75 rounded-md border border-solid px-2.75 text-[13px] font-medium ${
-        selected
-          ? "border-ink bg-ink text-on-ink"
-          : "border-edge-217 bg-surface text-ink"
-      }`}
-    >
-      {dot && (
-        <span
-          className="size-2 rounded-full"
-          style={{ backgroundColor: dot }}
-        />
-      )}
-      <span>{label}</span>
-      <span
-        className={`font-jetbrains-mono text-[12px] ${selected ? "text-on-ink/62" : "text-muted"}`}
-      >
-        {count}
-      </span>
-    </button>
-  );
-}
-
 function DayHeading({ heading, count }: { heading: string; count: number }) {
   return (
-    <div className="flex h-9 items-center justify-between gap-3 border-t border-b border-solid border-t-line-227 border-b-line-soft bg-alt-250 px-4">
-      <span className="text-[13px] font-semibold">{heading}</span>
-      <span className="font-jetbrains-mono text-[11.5px] text-muted">
+    <div className="flex h-9 items-center justify-between gap-3 bg-surface-container px-4">
+      <span className="text-label-large">{heading}</span>
+      <span className="text-body-small text-on-surface-variant">
         {formatEventCount(count)}
       </span>
     </div>
@@ -240,15 +209,19 @@ function PlayerName({ event }: { event: JournalEvent }) {
   if (!event.inClan) {
     return (
       <>
-        <span className="font-semibold text-ink-soft">{event.name}</span>{" "}
-        <span className="text-[12px] text-dim-163">не в клане</span>
+        <span className="font-medium text-on-surface-variant">
+          {event.name}
+        </span>{" "}
+        <span className="text-body-small text-on-surface-variant">
+          не в клане
+        </span>
       </>
     );
   }
   return (
     <Link
       href={playerPath(event.currentName)}
-      className="font-semibold text-ink no-underline hover:underline"
+      className="font-medium text-on-surface no-underline hover:underline"
     >
       {event.name}
     </Link>
@@ -270,12 +243,12 @@ function EventRow({
 
   return (
     <div
-      className={`grid min-h-10 items-center border-t border-solid border-line-240 text-sm ${columns}`}
+      className={`grid min-h-10 items-center border-t border-solid border-outline-variant/50 text-body-medium ${columns}`}
     >
-      <div className="px-4 font-jetbrains-mono text-[12.5px] text-muted">
+      <div className="px-4 font-mono text-body-small text-on-surface-variant">
         <LocalTime value={event.occurredAt} format="time" />
       </div>
-      <div className="px-3 font-semibold" style={{ color: style.color }}>
+      <div className="px-3 font-medium" style={{ color: style.color }}>
         {style.label}
       </div>
       <div className="min-w-0 truncate px-3">
@@ -307,24 +280,26 @@ function EventCard({ event }: { event: JournalEvent }) {
   const to = displayValue(event.type, event.toValue);
 
   return (
-    <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-2.5 border-t border-solid border-line-soft px-3.5 py-2.75">
-      <span className="pt-0.5 font-jetbrains-mono text-[12px] text-muted">
+    <div className="grid grid-cols-[44px_minmax(0,1fr)] gap-2.5 border-t border-solid border-outline-variant/50 px-3.5 py-2.75">
+      <span className="pt-0.5 font-mono text-body-small text-on-surface-variant">
         <LocalTime value={event.occurredAt} format="time" />
       </span>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-baseline gap-2 text-[15px] wrap-anywhere">
-          <span className="font-semibold" style={{ color: style.color }}>
+        <div className="flex flex-wrap items-baseline gap-2 text-body-large wrap-anywhere">
+          <span className="font-medium" style={{ color: style.color }}>
             {style.label}
           </span>
           <span>
             <PlayerName event={event} />
           </span>
         </div>
-        <div className="mt-0.75 text-[13px] text-muted">
+        <div className="mt-0.75 text-body-medium text-on-surface-variant">
           {from.text} → {to.text}
         </div>
         {event.note && (
-          <div className="mt-1 text-[13px] text-ink-soft">{event.note}</div>
+          <div className="mt-1 text-body-medium text-on-surface-variant">
+            {event.note}
+          </div>
         )}
       </div>
     </div>
