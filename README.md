@@ -35,11 +35,11 @@ Item names, icons and characteristics come from [EXBO's item database](https://g
 
 ## Auction
 
-`/auction` finds any item of the game and shows, by day in Moscow time, the median and lowest price for one, the number of sales, the lots on sale now, and the item's characteristics from EXBO's item database, at any upgrade level for armour, weapons and artefacts (an artefact's are ranges: each one's are random). Artefacts can be filtered by grade. The whole clan sees it. Each member has their own favourites (the star on an item's page) and sees the items they opened last. Below them is every item, filtered by class, rank, sales a day and price for one, and sorted by turnover, sales, price, rank or name.
+`/auction` finds any item of the game and shows, by day in Moscow time, the median and lowest price for one, the number of sales, the lots on sale now, and the item's characteristics from EXBO's item database, at any upgrade level for armour, weapons and artefacts (an artefact's are ranges: each one's are random). Artefacts can be filtered by grade; their lots have a filter of their own, by grade and upgrade level. The whole clan sees it. Each member has their own favourites (the star on an item's page) and sees the items they opened last. Below them is every item, filtered by class, rank, sales a day and price for one, and sorted by turnover, sales, price, rank or name.
 
 The API answers auction requests in several seconds and gives at most 200 sales at a time, so the site stores sales:
 
-- When a member opens an item, the page shows what is stored at once, then asks for the newest sales (up to 600) and the lots, and redraws.
+- When a member opens an item, the page shows what is stored at once, then asks for the newest sales (up to 600) and the lots (the 200 cheapest, or 1,000 for artefacts, whose upgraded ones are the dearest), and redraws.
 - Every member's favourites, and the 40 items with the most money changing hands, are tracked whether anyone opens them or not. Once a week the site measures every item from one page of its newest sales: sales a day, the median price for one, and turnover as sales by their median price, so that one absurd price doesn't count. Items with fewer than one sale a day are left out. Measuring all of them takes about a day after the first start.
 - After each tracker run, for up to four minutes and four requests at a time, the site keeps the newest sales of those items and of items opened in the last 7 days current, and fills in their older sales until 90 days are covered. Every item gets its newest sales first, then they take turns, so one long history doesn't hold up the rest. Other items are never asked for.
 - Sales older than a year are deleted.

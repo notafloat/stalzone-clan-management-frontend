@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { isArtefact } from "@/lib/auction/auction";
 import { findAuctionItem } from "@/lib/auction/catalog";
 import { recordView, setFavorite, syncOpenedItem } from "@/lib/auction/store";
 import { getDb } from "@/lib/db/client";
@@ -10,6 +11,8 @@ import { getCurrentMembership } from "@/lib/members/roster";
 const MIN_INTERVAL_MS = 60 * 1000;
 /** Each takes several seconds, even when they are asked for together. */
 const MAX_PAGES = 3;
+/** Upgraded artefacts are the dearest, so the filter by level needs all the lots. */
+const MAX_ARTEFACT_LOT_PAGES = 5;
 
 export type AuctionSyncResult = "updated" | "fresh" | "failed";
 
@@ -21,10 +24,10 @@ export async function syncAuctionItem(
     `/auction/${encodeURIComponent(itemId)}`,
   );
   const db = getDb();
+  if (!db || typeof itemId !== "string") return "failed";
   // Only items of the game, so that nobody can fill the database with others.
-  if (!db || typeof itemId !== "string" || !(await findAuctionItem(itemId))) {
-    return "failed";
-  }
+  const item = await findAuctionItem(itemId);
+  if (!item) return "failed";
   if (session.characterId) {
     await recordView(db, session.characterId, itemId).catch((error) =>
       console.error("Could not remember the view:", error),
@@ -33,6 +36,7 @@ export async function syncAuctionItem(
   const result = await syncOpenedItem(db, itemId, {
     minIntervalMs: MIN_INTERVAL_MS,
     maxPages: MAX_PAGES,
+    maxLotPages: isArtefact(item) ? MAX_ARTEFACT_LOT_PAGES : 1,
   }).then(
     (didSync): AuctionSyncResult => (didSync ? "updated" : "fresh"),
     (error): AuctionSyncResult => {

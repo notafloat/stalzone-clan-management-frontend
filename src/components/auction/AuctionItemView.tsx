@@ -11,12 +11,14 @@ import { syncAuctionItem, type AuctionSyncResult } from "@/app/auction/actions";
 import { Panel, PanelAsideText } from "@/components/clan/Panel";
 import {
   formatPrice,
+  levelOf,
   PERIODS,
   QUALITIES,
   type AuctionDay,
   type AuctionLot,
   type Period,
 } from "@/lib/auction/auction";
+import { MAX_GEAR_LEVEL } from "@/lib/gear/gear";
 import { PriceChart, SalesChart, type ChartDay } from "./AuctionCharts";
 import { AuctionLots } from "./AuctionLots";
 
@@ -76,6 +78,103 @@ function Toggle<T extends string | number>({
           {option.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Null is all of them. */
+function QualityToggle({
+  label,
+  quality,
+  onChange,
+}: {
+  label: string;
+  quality: number | null;
+  onChange: (quality: number | null) => void;
+}) {
+  return (
+    <Toggle<number | -1>
+      label={label}
+      options={[
+        { value: -1, label: "Все" },
+        ...QUALITIES.map(({ quality, label, color }) => ({
+          value: quality,
+          label,
+          color,
+        })),
+      ]}
+      value={quality ?? -1}
+      onChange={(value) => onChange(value === -1 ? null : value)}
+    />
+  );
+}
+
+type Levels = { from: number; to: number };
+const ANY_LEVEL: Levels = { from: 0, to: MAX_GEAR_LEVEL };
+const LEVELS = Array.from({ length: MAX_GEAR_LEVEL + 1 }, (_, level) => level);
+
+/** From one upgrade level to another. Both the same is just that one. */
+function LevelFilter({
+  levels: { from, to },
+  onChange,
+}: {
+  levels: Levels;
+  onChange: (levels: Levels) => void;
+}) {
+  const select = (
+    label: string,
+    value: number,
+    toLevels: (level: number) => Levels,
+  ) => (
+    <label className="flex items-center gap-2">
+      {label}
+      <select
+        value={value}
+        onChange={(event) => onChange(toLevels(Number(event.target.value)))}
+        aria-label={`Заточка ${label}`}
+        className="h-8 rounded-md border border-solid border-edge-217 bg-surface px-1.5 font-jetbrains-mono text-[13px] text-ink outline-none focus:border-ink"
+      >
+        {LEVELS.map((level) => (
+          <option key={level} value={level}>
+            +{level}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const shortcuts = [
+    { label: "Любая", levels: ANY_LEVEL },
+    { label: "Без заточки", levels: { from: 0, to: 0 } },
+    { label: "+15", levels: { from: MAX_GEAR_LEVEL, to: MAX_GEAR_LEVEL } },
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Заточка лотов"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-muted"
+    >
+      Заточка
+      {select("от", from, (level) => ({
+        from: level,
+        to: Math.max(level, to),
+      }))}
+      {select("до", to, (level) => ({
+        from: Math.min(from, level),
+        to: level,
+      }))}
+      <div className="flex flex-wrap gap-1.5">
+        {shortcuts.map(({ label, levels }) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={levels.from === from && levels.to === to}
+            onClick={() => onChange(levels)}
+            className="h-8 cursor-pointer rounded-md border border-solid border-line bg-surface px-2.5 text-[13px] text-ink-soft hover:bg-hover aria-pressed:border-ink aria-pressed:text-ink"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -195,6 +294,8 @@ export function AuctionItemView({
 }) {
   const [period, setPeriod] = useState<Period>(30);
   const [quality, setQuality] = useState<number | null>(null);
+  const [lotQuality, setLotQuality] = useState<number | null>(null);
+  const [levels, setLevels] = useState(ANY_LEVEL);
   const [view, setView] = useState<"chart" | "table">("chart");
   const [hovered, setHovered] = useState<number | null>(null);
   const [syncResult, setSyncResult] = useState<AuctionSyncResult | null>(null);
@@ -229,9 +330,15 @@ export function AuctionItemView({
     };
   });
   const summary = periodSummary(chartDays);
-  const shownLots =
+  const ofQuality =
     quality === null ? lots : lots.filter((lot) => lot.quality === quality);
-  const cheapest = shownLots.reduce<number | null>((best, lot) => {
+  const shownLots = lots.filter(
+    (lot) =>
+      (lotQuality === null || lot.quality === lotQuality) &&
+      levelOf(lot) >= levels.from &&
+      levelOf(lot) <= levels.to,
+  );
+  const cheapest = ofQuality.reduce<number | null>((best, lot) => {
     if (lot.buyoutPrice === null) return best;
     const unit = lot.buyoutPrice / lot.amount;
     return best === null || unit < best ? unit : best;
@@ -282,18 +389,14 @@ export function AuctionItemView({
           onChange={setPeriod}
         />
         {isArtefact && (
-          <Toggle<number | -1>
+          <QualityToggle
             label="Редкость"
-            options={[
-              { value: -1, label: "Все" },
-              ...QUALITIES.map(({ quality, label, color }) => ({
-                value: quality,
-                label,
-                color,
-              })),
-            ]}
-            value={quality ?? -1}
-            onChange={(value) => setQuality(value === -1 ? null : value)}
+            quality={quality}
+            onChange={(next) => {
+              setQuality(next);
+              // The lots follow, and can then be set apart.
+              setLotQuality(next);
+            }}
           />
         )}
         <div className="ml-auto">
@@ -328,7 +431,7 @@ export function AuctionItemView({
         <Stat
           label="Дешевле всего сейчас"
           value={cheapest === null ? "—" : formatPrice(cheapest)}
-          note={`выкуп за шт., лотов ${quality === null ? lotCount : shownLots.length}`}
+          note={`выкуп за шт., лотов ${quality === null ? lotCount : ofQuality.length}`}
         />
       </div>
 
@@ -365,22 +468,41 @@ export function AuctionItemView({
         title="Лоты сейчас"
         aside={
           <PanelAsideText>
-            {lotCount > lots.length
-              ? `${lots.length} дешёвых из ${lotCount}`
-              : `${lotCount}`}
+            {[
+              shownLots.length < lots.length && `показано ${shownLots.length}`,
+              lotCount > lots.length
+                ? `${lots.length} дешёвых из ${lotCount}`
+                : `${lotCount}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </PanelAsideText>
         }
         className=""
       >
+        {isArtefact && lots.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-b border-solid border-line px-4 py-2.5">
+            <QualityToggle
+              label="Редкость лотов"
+              quality={lotQuality}
+              onChange={setLotQuality}
+            />
+            <LevelFilter levels={levels} onChange={setLevels} />
+          </div>
+        )}
         {shownLots.length > 0 ? (
           <AuctionLots
             lots={shownLots}
-            showQuality={isArtefact}
+            isArtefact={isArtefact}
             now={Date.parse(renderedAt)}
           />
         ) : (
           <div className="p-8 text-center text-[13.5px] text-muted">
-            {lotsAt || !isSyncing ? "Лотов нет" : "Загружаю лоты…"}
+            {lots.length > 0
+              ? "Таких лотов сейчас нет"
+              : lotsAt || !isSyncing
+                ? "Лотов нет"
+                : "Загружаю лоты…"}
           </div>
         )}
       </Panel>

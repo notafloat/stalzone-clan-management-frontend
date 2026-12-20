@@ -170,8 +170,21 @@ async function fillOlder(db: Db, state: AuctionState) {
   return reached < filledTo;
 }
 
-async function syncLots(db: Db, itemId: string) {
-  const { total, lots } = await fetchLots(itemId);
+/** The cheapest lots, up to `maxPages` pages of them. */
+async function syncLots(db: Db, itemId: string, maxPages: number) {
+  const { total, lots: cheapest } = await fetchLots(itemId);
+  const offsets = Array.from(
+    { length: maxPages - 1 },
+    (_, i) => (i + 1) * PAGE_SIZE,
+  ).filter((offset) => offset < total);
+  // Without one of the pages the first is still worth showing.
+  const others = await Promise.all(
+    offsets.map((offset) => fetchLots(itemId, offset)),
+  ).catch((error) => {
+    console.error(`Only got the cheapest lots of ${itemId}:`, error);
+    return [];
+  });
+  const lots = [cheapest, ...others.map((page) => page.lots)].flat();
   await db
     .update(auctionItems)
     .set({ lots, lotCount: total, lotsAt: new Date() })
@@ -182,7 +195,11 @@ async function syncLots(db: Db, itemId: string) {
 export async function syncOpenedItem(
   db: Db,
   itemId: string,
-  { minIntervalMs, maxPages }: { minIntervalMs: number; maxPages: number },
+  {
+    minIntervalMs,
+    maxPages,
+    maxLotPages,
+  }: { minIntervalMs: number; maxPages: number; maxLotPages: number },
 ) {
   const now = new Date();
   await db
@@ -202,7 +219,10 @@ export async function syncOpenedItem(
     ) {
       return false;
     }
-    await Promise.all([syncNewest(db, state, maxPages), syncLots(db, itemId)]);
+    await Promise.all([
+      syncNewest(db, state, maxPages),
+      syncLots(db, itemId, maxLotPages),
+    ]);
     return true;
   });
 }

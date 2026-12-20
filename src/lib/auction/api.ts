@@ -52,9 +52,9 @@ export async function fetchSales(itemId: string, offset: number) {
 }
 
 /** The cheapest to buy out first, then those that can't be. */
-export async function fetchLots(itemId: string) {
+export async function fetchLots(itemId: string, offset = 0) {
   const listing = await fetchStalzonePublic<LotListing>(
-    `${auctionPath(itemId, "lots")}?limit=${PAGE_SIZE}&sort=buyout_price&order=asc&additional=true`,
+    `${auctionPath(itemId, "lots")}?limit=${PAGE_SIZE}&offset=${offset}&sort=buyout_price&order=asc&additional=true`,
     0,
     AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   );

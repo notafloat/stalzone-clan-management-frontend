@@ -18,8 +18,11 @@ export type AuctionLot = {
   buyoutPrice: number | null;
   endTime: string;
   quality: number | null;
+  /** Null if it isn't upgraded, or can't be. */
   level: number | null;
 };
+
+export const levelOf = ({ level }: AuctionLot) => level ?? 0;
 
 /** A day in Moscow time. Quality is null for all of them together. */
 export type AuctionDay = {

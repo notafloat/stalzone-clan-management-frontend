@@ -3,13 +3,15 @@
 import { useState } from "react";
 import {
   formatPrice,
+  levelOf,
   QUALITIES,
   qualityLabel,
   type AuctionLot,
 } from "@/lib/auction/auction";
 
-type SortKey = "unit" | "buyout" | "bid" | "amount" | "ends";
+type SortKey = "level" | "unit" | "buyout" | "bid" | "amount" | "ends";
 
+const LEVEL_COLUMN = { key: "level", label: "Заточка" } as const;
 const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "unit", label: "Выкуп за шт." },
   { key: "buyout", label: "Выкуп" },
@@ -25,6 +27,8 @@ const CELL = "h-9 px-3 font-jetbrains-mono text-[13px] whitespace-nowrap";
 /** Lots without the value, such as those that can't be bought out, go last whichever way. */
 function sortValue(lot: AuctionLot, key: SortKey, now: number) {
   switch (key) {
+    case "level":
+      return levelOf(lot);
     case "unit":
       return lot.buyoutPrice === null ? null : lot.buyoutPrice / lot.amount;
     case "buyout":
@@ -50,11 +54,11 @@ function timeLeft(endTime: string, now: number) {
 
 export function AuctionLots({
   lots,
-  showQuality,
+  isArtefact,
   now,
 }: {
   lots: AuctionLot[];
-  showQuality: boolean;
+  isArtefact: boolean;
   /** When the page was made, so that the server and the browser agree. */
   now: number;
 }) {
@@ -81,31 +85,33 @@ export function AuctionLots({
       <table className="w-full border-collapse">
         <thead className="sticky top-0 bg-surface">
           <tr className="border-b border-solid border-line">
-            {showQuality && <th className={HEADER_CELL}>Редкость</th>}
-            {COLUMNS.map(({ key, label }) => (
-              <th
-                key={key}
-                aria-sort={
-                  sort.key === key
-                    ? sort.isAscending
-                      ? "ascending"
-                      : "descending"
-                    : undefined
-                }
-                className={HEADER_CELL}
-              >
-                <button
-                  type="button"
-                  onClick={() => sortBy(key)}
-                  className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] text-[inherit] uppercase"
+            {isArtefact && <th className={HEADER_CELL}>Редкость</th>}
+            {(isArtefact ? [LEVEL_COLUMN, ...COLUMNS] : COLUMNS).map(
+              ({ key, label }) => (
+                <th
+                  key={key}
+                  aria-sort={
+                    sort.key === key
+                      ? sort.isAscending
+                        ? "ascending"
+                        : "descending"
+                      : undefined
+                  }
+                  className={HEADER_CELL}
                 >
-                  {label}
-                  <span aria-hidden className="ml-1 text-muted">
-                    {sort.key === key ? (sort.isAscending ? "↑" : "↓") : ""}
-                  </span>
-                </button>
-              </th>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => sortBy(key)}
+                    className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] tracking-[inherit] text-[inherit] uppercase"
+                  >
+                    {label}
+                    <span aria-hidden className="ml-1 text-muted">
+                      {sort.key === key ? (sort.isAscending ? "↑" : "↓") : ""}
+                    </span>
+                  </button>
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -114,7 +120,7 @@ export function AuctionLots({
               key={i}
               className="border-b border-solid border-line last:border-b-0"
             >
-              {showQuality && (
+              {isArtefact && (
                 <td className="h-9 px-3 text-[13px] whitespace-nowrap">
                   {lot.quality !== null && (
                     <span className="flex items-center gap-2">
@@ -125,13 +131,15 @@ export function AuctionLots({
                         }}
                       />
                       {qualityLabel(lot.quality)}
-                      {lot.level !== null && (
-                        <span className="font-jetbrains-mono text-muted">
-                          +{lot.level}
-                        </span>
-                      )}
                     </span>
                   )}
+                </td>
+              )}
+              {isArtefact && (
+                <td
+                  className={`${CELL} ${lot.level ? "text-ink" : "text-muted"}`}
+                >
+                  +{levelOf(lot)}
                 </td>
               )}
               <td className={`${CELL} font-semibold text-ink`}>
