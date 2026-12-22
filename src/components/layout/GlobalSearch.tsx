@@ -28,6 +28,7 @@ import {
 import { foldText } from "@/lib/fold";
 import { playerPath, RANK_BY_ID } from "@/lib/members/members";
 import type { ClanRank } from "@/lib/stalzone/types";
+import { confirmLeaving } from "@/lib/use-leave-guard";
 import { DESTINATIONS } from "./destinations";
 import { useIsOfficer } from "./officer-store";
 
@@ -168,6 +169,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const results = groups.flatMap(({ results }) => results);
 
   function open(href: string) {
+    if (!confirmLeaving(href)) return;
     onClose();
     router.push(href);
   }

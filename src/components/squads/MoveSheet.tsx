@@ -90,7 +90,8 @@ export function MoveSheet({
             const isCurrent = sameLocation(location, selection.from);
             return (
               <button
-                key={label + count}
+                // Squads can share a name, and even their count.
+                key={location.kind === "squad" ? location.id : location.kind}
                 type="button"
                 disabled={isCurrent || isFull}
                 onClick={() => onMove(location)}

@@ -14,6 +14,11 @@ export async function getLineup(db: Db) {
     .where(eq(lineups.id, CURRENT_LINEUP_ID));
   const stored = row && parseLineup(row.data);
   if (stored) return { lineup: stored, version: row.version };
+  if (row) {
+    console.error(
+      `The stored lineup (version ${row.version}) is not valid: showing the default template`,
+    );
+  }
 
   const { templates, defaultId } = await getTemplateSettings();
   const template = templates.find(({ id }) => id === defaultId) ?? templates[0];

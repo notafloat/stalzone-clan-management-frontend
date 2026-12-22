@@ -12,7 +12,7 @@ import {
   saveKvRules,
   saveTemplateSettings,
 } from "@/lib/settings/store";
-import { applyTemplate } from "@/lib/squads/lineup";
+import { applyTemplate, parseLineup } from "@/lib/squads/lineup";
 import { getLineup, writeLineup } from "@/lib/squads/store";
 
 const ADMIN_PATH = "/admin";
@@ -49,11 +49,9 @@ export async function applyTemplateToLineup(templateId: unknown) {
   const template = templates.find(({ id }) => id === templateId);
   if (!template) return false;
   const { lineup, version } = await getLineup(officer.db);
-  const saved = await writeLineup(
-    officer.db,
-    applyTemplate(lineup, template),
-    version,
-    officer.name,
-  );
+  // Checked like a lineup from the browser: one that can't be read back would be lost.
+  const next = parseLineup(applyTemplate(lineup, template));
+  if (!next) return false;
+  const saved = await writeLineup(officer.db, next, version, officer.name);
   return saved !== null;
 }

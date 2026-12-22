@@ -15,9 +15,15 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedButton } from "@/components/ui/SegmentedButton";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { button, chip, INLINE_FIELD, TEXT_FIELD } from "@/components/ui/styles";
-import { applyTemplate, newSquad, type Lineup } from "@/lib/squads/lineup";
+import {
+  applyTemplate,
+  MAX_SQUADS,
+  newSquad,
+  type Lineup,
+} from "@/lib/squads/lineup";
 import type { SquadTemplate } from "@/lib/settings/settings";
 import { useIsMobile } from "@/lib/use-is-mobile";
+import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { LineupDesktop, LineupMobile } from "./LineupView";
 import { SquadEditor } from "./SquadEditor";
 import type { SquadMember } from "./squad-member";
@@ -26,6 +32,9 @@ const HISTORY_LIMIT = 50;
 const TOAST_MS = 2800;
 
 const TOOL_BUTTON = button("outlined", "small");
+
+const LEAVE_QUESTION =
+  "В отрядах есть несохранённые изменения. Уйти со страницы без сохранения?";
 
 const SAVE_ERRORS: Record<
   Exclude<SaveLineupResult["status"], "saved">,
@@ -54,9 +63,10 @@ export function SquadsView({
   templates: SquadTemplate[];
 }) {
   const [lineup, setLineup] = useState(initialLineup);
+  /** What the server has. Changes made while it saves stay unsaved. */
+  const [savedLineup, setSavedLineup] = useState(initialLineup);
   const [version, setVersion] = useState(initialVersion);
   const [history, setHistory] = useState<Lineup[]>([]);
-  const [isDirty, setIsDirty] = useState(false);
   const [view, setView] = useState<"lineup" | "editor">(
     canEdit ? "editor" : "lineup",
   );
@@ -65,6 +75,8 @@ export function SquadsView({
   const [isSaving, startSaving] = useTransition();
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isMobile = useIsMobile();
+  const isDirty = lineup !== savedLineup;
+  const isEditor = canEdit && view === "editor";
 
   const membersByName = useMemo(
     () => new Map(members.map((member) => [member.name, member])),
@@ -88,7 +100,6 @@ export function SquadsView({
   function commit(next: Lineup) {
     pushHistory(lineup);
     setLineup(next);
-    setIsDirty(true);
   }
 
   const undo = useCallback(() => {
@@ -96,13 +107,17 @@ export function SquadsView({
     if (!previous) return;
     setLineup(previous);
     setHistory(history.slice(0, -1));
-    setIsDirty(true);
   }, [history]);
 
   useEffect(() => {
+    if (!isEditor) return;
     function undoOnShortcut(event: KeyboardEvent) {
+      // By the key's place, as with a Russian layout it types "я". With Shift it is redo.
       const isUndo =
-        (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z";
+        (event.ctrlKey || event.metaKey) &&
+        !event.shiftKey &&
+        !event.altKey &&
+        event.code === "KeyZ";
       const target = event.target as HTMLElement;
       if (isUndo && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) {
         event.preventDefault();
@@ -111,35 +126,27 @@ export function SquadsView({
     }
     window.addEventListener("keydown", undoOnShortcut);
     return () => window.removeEventListener("keydown", undoOnShortcut);
-  }, [undo]);
+  }, [undo, isEditor]);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    function warnBeforeLeaving(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    window.addEventListener("beforeunload", warnBeforeLeaving);
-    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, [isDirty]);
+  useLeaveGuard(isDirty ? LEAVE_QUESTION : null);
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   function save() {
+    const sent = lineup;
     startSaving(async () => {
-      const result = await saveLineup(lineup, version).catch(
+      const result = await saveLineup(sent, version).catch(
         (): SaveLineupResult => ({ status: "unavailable" }),
       );
       if (result.status === "saved") {
         setVersion(result.version);
-        setIsDirty(false);
+        setSavedLineup(sent);
         showToast("Состав сохранён · виден участникам");
       } else {
         showToast(SAVE_ERRORS[result.status]);
       }
     });
   }
-
-  const isEditor = canEdit && view === "editor";
 
   return (
     // The editor needs the room for its columns; the lineup matches the other pages' width.
@@ -156,10 +163,9 @@ export function SquadsView({
               maxLength={80}
               aria-label="Название сбора"
               onFocus={() => pushHistory(lineup)}
-              onChange={(event) => {
-                setLineup({ ...lineup, event: event.target.value });
-                setIsDirty(true);
-              }}
+              onChange={(event) =>
+                setLineup({ ...lineup, event: event.target.value })
+              }
               className={`${INLINE_FIELD} -ml-2 max-w-full px-1.75`}
             />
           ) : (
@@ -186,8 +192,17 @@ export function SquadsView({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              disabled={lineup.squads.length >= MAX_SQUADS}
+              title={
+                lineup.squads.length >= MAX_SQUADS
+                  ? `Отрядов может быть не больше ${MAX_SQUADS}`
+                  : undefined
+              }
               onClick={() =>
-                commit({ ...lineup, squads: [...lineup.squads, newSquad()] })
+                commit({
+                  ...lineup,
+                  squads: [...lineup.squads, newSquad(lineup.squads)],
+                })
               }
               className={button("tonal", "small")}
             >
@@ -280,10 +295,7 @@ export function SquadsView({
             isMobile={isMobile}
             showGear={showGear}
             onCommit={commit}
-            onDraft={(update) => {
-              setLineup(update);
-              setIsDirty(true);
-            }}
+            onDraft={setLineup}
             onBeforeTyping={() => pushHistory(lineup)}
             onToast={showToast}
           />

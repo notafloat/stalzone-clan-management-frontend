@@ -29,14 +29,17 @@ export const NO_REASON: LineupLocation = { kind: "no" };
 const DEFAULT_SQUAD_SIZE = 5;
 const DEFAULT_EVENT = "Сбор";
 
+export const MAX_SQUADS = 30;
+export const MAX_GUESTS = 100;
+
 const LIMITS = {
   event: 80,
   squadName: 40,
   playerName: 40,
   reason: 200,
-  squads: 30,
+  squads: MAX_SQUADS,
   squadSize: 20,
-  guests: 100,
+  guests: MAX_GUESTS,
   absent: 200,
 };
 
@@ -59,9 +62,17 @@ export function sameLocation(a: LineupLocation, b: LineupLocation) {
   return a.kind !== "squad" || a.id === (b as { id: string }).id;
 }
 
-export function newSquad(): Squad {
+/** The first of s1, s2, … that isn't taken, which it then takes. */
+function freeId(taken: Set<string>) {
+  let n = 1;
+  while (taken.has(`s${n}`)) n += 1;
+  taken.add(`s${n}`);
+  return `s${n}`;
+}
+
+export function newSquad(squads: Squad[]): Squad {
   return {
-    id: `s${Date.now()}`,
+    id: freeId(new Set(squads.map(({ id }) => id))),
     name: "Новый отряд",
     size: DEFAULT_SQUAD_SIZE,
     players: [],
@@ -155,20 +166,26 @@ export function movePlayer(
   return { lineup: { ...lineup, squads, absentReason, absentNo } };
 }
 
-/** Squads with the same name keep their players; everyone else returns to the pool. */
+/**
+ * Squads with the same name keep their players; everyone else returns to the pool. A squad is
+ * kept once at most, as a template can repeat a name.
+ */
 export function applyTemplate(lineup: Lineup, template: SquadTemplate): Lineup {
-  const stamp = Date.now();
+  const unused = [...lineup.squads];
+  const kept = template.squads.map(({ name }) => {
+    const index = unused.findIndex((squad) => squad.name === name);
+    return index >= 0 ? unused.splice(index, 1)[0] : undefined;
+  });
+  // A new squad doesn't take the id of one that is dropped here.
+  const taken = new Set(lineup.squads.map(({ id }) => id));
   return {
     ...lineup,
-    squads: template.squads.map(({ name, size }, i) => {
-      const existing = lineup.squads.find((squad) => squad.name === name);
-      return {
-        id: existing?.id ?? `s${stamp}${i}`,
-        name,
-        size,
-        players: existing?.players.slice(0, size) ?? [],
-      };
-    }),
+    squads: template.squads.map(({ name, size }, i) => ({
+      id: kept[i]?.id ?? freeId(taken),
+      name,
+      size,
+      players: kept[i]?.players.slice(0, size) ?? [],
+    })),
   };
 }
 

@@ -15,6 +15,7 @@ import type { PlayerGear } from "@/lib/gear/gear";
 import { CLAN_RANKS, RANK_BY_ID } from "@/lib/members/members";
 import { knownTags } from "@/lib/members/tags";
 import {
+  MAX_GUESTS,
   movePlayer,
   NO_REASON,
   placedPlayers,
@@ -179,6 +180,8 @@ export function SquadEditor({
     name: string,
     from: LineupLocation,
     found: PlayerGear[] = [],
+    /** For a guest in the pool, who can be taken off the list. */
+    onRemove?: () => void,
   ) {
     const member = memberOf(name);
     const rank = member && RANK_BY_ID[member.rank];
@@ -262,6 +265,17 @@ export function SquadEditor({
             </span>
           ))}
         </span>
+        {onRemove && (
+          <span className="mr-0.5 flex-none">
+            <RemoveButton
+              label={`Убрать гостя ${name}`}
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemove();
+              }}
+            />
+          </span>
+        )}
       </div>
     );
   }
@@ -273,8 +287,22 @@ export function SquadEditor({
       onToast(`«${name}» уже есть в списке`);
       return;
     }
+    if (lineup.guests.length >= MAX_GUESTS) {
+      onToast(`Гостей может быть не больше ${MAX_GUESTS}`);
+      return;
+    }
     onCommit({ ...lineup, guests: [...lineup.guests, name] });
     setGuestName("");
+  }
+
+  function removeGuest(name: string) {
+    if (selection?.name === name) setSelection(null);
+    hidePeek();
+    onCommit({
+      ...lineup,
+      guests: lineup.guests.filter((guest) => guest !== name),
+    });
+    onToast(`«${name}» убран из списка · «Отменить» вернёт`);
   }
 
   const selected = selection ? memberOf(selection.name) : undefined;
@@ -317,7 +345,12 @@ export function SquadEditor({
             className={`grid min-h-15 flex-1 auto-rows-max content-start gap-1 overflow-auto px-2.5 pb-2.5 ${isMobile ? "grid-cols-2" : "grid-cols-[minmax(0,1fr)]"}`}
           >
             {visiblePool.map(({ name, found }) =>
-              renderChip(name, POOL, found),
+              renderChip(
+                name,
+                POOL,
+                found,
+                memberOf(name) ? undefined : () => removeGuest(name),
+              ),
             )}
             {visiblePool.length === 0 && (
               <div className="col-span-full px-1 py-3.5 text-center text-body-small text-on-surface-variant">
