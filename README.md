@@ -15,7 +15,7 @@ The Stalzone API only reports the clan's current state, so a scheduled job recor
 5. With the app running, start the job in a second terminal: `npm run tracker`
 6. Open any page while signed in. Loading the roster needs a member's token, so pages read it in the background at most every 5 minutes, and this is how new members get added.
 
-Pages read members from this database, so they load quickly but can be up to one run behind. If the data is more than an hour old, pages go back to the much slower live API, and saving notes or lineups always checks the player's rank live.
+Pages read members from this database, so they load quickly but can be up to one run behind. If the data is more than an hour old, pages go back to the much slower live API, and saving anything always checks the player's rank live.
 
 Locally, nothing is recorded while the app or `npm run tracker` is stopped. To host everything on one free server, see [DEPLOY.md](DEPLOY.md). On other hosting, replace `npm run tracker` with a scheduler that sends `POST /api/cron/track` with the header `Authorization: Bearer <CRON_SECRET>` every 5 minutes.
 
@@ -27,9 +27,9 @@ Members' armour, weapons, melee weapons, containers and artefacts are on `/membe
 
 - **Operations.** The tracker asks for each member's operations once a day and adds the armour and weapons they took. The API shows no other equipment, melee weapons included. Such items stay "не подтверждено" until a person confirms them, because they may have been sold or rebuilt since. Later operations don't undo that.
 - **Screenshots.** The browser reads item titles, upgrade levels and the owner's nickname, and from a container's card its artefacts and what they add up to («Итоговые характеристики»). It downloads about 20 MB of text recognition data on first use, and the images never leave the computer. A screenshot confirms and adds items and raises levels, but never removes or lowers any. Several screenshots of one container add up, unless they contradict what is known: then the newest one counts.
-- **By hand.** Members can change their own gear, officers and above anyone's.
+- **By hand.** Members can change their own gear, and those with access to gear anyone's.
 
-Officers also see it on `/squads` while forming squads.
+Those who form the squads also see it on `/squads`.
 
 Item names, icons and characteristics come from [EXBO's item database](https://github.com/EXBO-Studio/stalzone-database) (Apache 2.0). The tracker reads the list once a day, and the site fetches an item's characteristics at its upgrade level when somebody opens it, so the server needs access to `raw.githubusercontent.com`. What a container's artefacts add up to isn't there: artefacts have random properties that only the game knows.
 
@@ -62,9 +62,13 @@ The database only has artefacts of the white grade, 85–100% of a property's no
 
 An artefact gets one additional property at +5, +10 and +15. Each has its own set of three, and only their order is up to chance; the Rubik picks from 24. The database doesn't have them, so their nominal values in `src/lib/gear/artefact-bonuses.ts` were copied in December 2026 from [the players' wiki](https://stalcraftmeta.com/wiki/artefact), and artefacts added to the game later have to be added there.
 
+## Access
+
+Everyone in the clan can look at the site, notes about players excepted. The leader and colonels can also change everything, and only they decide what the others may change: on `/admin?tab=access` they open functions to a player one by one (squads, clan wars, maps, tags, notes, other players' gear, settings). The list of functions is in `src/lib/members/access.ts`. A player who leaves the clan loses what was opened to them, also if they join again.
+
 ## Tags
 
-Officers and above can put up to three short tags next to a member's nickname: a preset («Бой», «Ралик», «Био», in `src/lib/members/tags.ts`) or their own text. The whole clan sees them, unlike notes.
+Those with access to tags can put up to three short tags next to a member's nickname: a preset («Бой», «Ралик», «Био», in `src/lib/members/tags.ts`) or their own text. The whole clan sees them, unlike notes.
 
 ## Design
 

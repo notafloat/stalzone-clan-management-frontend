@@ -11,7 +11,7 @@ import {
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { showInstallPrompt, useInstallOption } from "@/lib/install-prompt";
 import { playerPath } from "@/lib/members/members";
-import { rememberOfficer } from "./officer-store";
+import { rememberSettingsAccess } from "./settings-access";
 import { useOtherTheme } from "./ThemeToggle";
 
 export function AccountMenu({
@@ -20,20 +20,20 @@ export function AccountMenu({
   rankBadge,
   clanLabel,
   sessionTimeLeft,
-  isOfficer,
+  canOpenSettings,
 }: {
   name: string;
   rankLabel: string;
   rankBadge: string;
   clanLabel: string;
   sessionTimeLeft: string;
-  isOfficer: boolean;
+  canOpenSettings: boolean;
 }) {
   const [showAppleHint, setShowAppleHint] = useState(false);
   const installOption = useInstallOption();
   const otherTheme = useOtherTheme();
 
-  useEffect(() => rememberOfficer(isOfficer), [isOfficer]);
+  useEffect(() => rememberSettingsAccess(canOpenSettings), [canOpenSettings]);
 
   return (
     <Menu
@@ -68,7 +68,7 @@ export function AccountMenu({
         </div>
       }
     >
-      {isOfficer && (
+      {canOpenSettings && (
         <MenuItem icon={SETTINGS} href="/admin">
           Настройки клана
         </MenuItem>

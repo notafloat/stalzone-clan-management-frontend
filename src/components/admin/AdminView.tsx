@@ -13,7 +13,7 @@ import { LocalTime } from "@/components/LocalTime";
 import { RankBadge, RankIcon } from "@/components/members/RankBadge";
 import { FilterChip } from "@/components/ui/FilterChip";
 import { Icon } from "@/components/ui/Icon";
-import { ADD, CHECK, REMOVE } from "@/components/ui/icons";
+import { ADD, REMOVE } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { SaveState } from "@/components/ui/SaveState";
 import { SegmentedButton } from "@/components/ui/SegmentedButton";
@@ -29,12 +29,12 @@ import {
   weekdayDate,
   type KvWar,
 } from "@/lib/kv/kv";
+import type { PlayerAccess } from "@/lib/members/access";
 import {
   ABSENCE_STYLES,
   absenceFlag,
   CLAN_RANKS,
   playerPath,
-  REGION,
   type MemberData,
 } from "@/lib/members/members";
 import { DAY_FORMS, pluralRu } from "@/lib/plural";
@@ -46,6 +46,7 @@ import {
   type TemplateSettings,
 } from "@/lib/settings/settings";
 import { useSaveQueue } from "@/lib/use-save-queue";
+import { AccessTab } from "./AccessTab";
 
 const TABS = [
   { value: "templates", label: "Шаблоны отрядов" },
@@ -108,6 +109,9 @@ export function AdminView({
   initialTemplates,
   eventName,
   wars,
+  access,
+  me,
+  canApplyTemplates,
 }: {
   initialTab?: string;
   members: MemberData[];
@@ -116,27 +120,37 @@ export function AdminView({
   initialTemplates: TemplateSettings;
   eventName: string;
   wars: KvWar[];
+  /** Null for those who may not change it. */
+  access: PlayerAccess[] | null;
+  me: string;
+  /** To the current lineup, which takes access to the squads. */
+  canApplyTemplates: boolean;
 }) {
+  const tabs = TABS.filter(({ value }) => value !== "access" || access);
   const [tab, setTab] = useState<TabId>(
-    TABS.find(({ value }) => value === initialTab)?.value ?? "templates",
+    tabs.find(({ value }) => value === initialTab)?.value ?? "templates",
   );
 
   return (
     <>
       <SegmentedButton
         label="Раздел настроек"
-        options={TABS}
+        options={tabs}
         value={tab}
         onChange={setTab}
       />
       {tab === "templates" && (
-        <TemplatesTab initial={initialTemplates} eventName={eventName} />
+        <TemplatesTab
+          initial={initialTemplates}
+          eventName={eventName}
+          canApply={canApplyTemplates}
+        />
       )}
       {tab === "inactivity" && (
         <InactivityTab initial={initialRules} members={members} />
       )}
       {tab === "kv" && <KvTab initial={initialKvRules} wars={wars} />}
-      {tab === "access" && <AccessTab />}
+      {tab === "access" && access && <AccessTab initial={access} me={me} />}
     </>
   );
 }
@@ -144,9 +158,11 @@ export function AdminView({
 function TemplatesTab({
   initial,
   eventName,
+  canApply,
 }: {
   initial: TemplateSettings;
   eventName: string;
+  canApply: boolean;
 }) {
   const [settings, setSettings] = useState(initial);
   const [selectedId, setSelectedId] = useState(initial.templates[0].id);
@@ -392,21 +408,22 @@ function TemplatesTab({
             >
               Сделать по умолчанию
             </button>
-            <button
-              type="button"
-              onClick={applyToEvent}
-              className={button("filled", "small")}
-            >
-              Применить к сбору
-            </button>
+            {canApply && (
+              <button
+                type="button"
+                onClick={applyToEvent}
+                className={button("filled", "small")}
+              >
+                Применить к сбору
+              </button>
+            )}
           </div>
         </section>
       </div>
       <p className="max-w-190 text-body-small text-on-surface-variant">
         Шаблон по умолчанию используется, пока состав отрядов ещё не сохранён.
-        «Применить к сбору» меняет отряды текущего сбора ({eventName}): игроки
-        из отрядов с теми же названиями остаются на местах, остальные
-        возвращаются в состав.
+        {canApply &&
+          ` «Применить к сбору» меняет отряды текущего сбора (${eventName}): игроки из отрядов с теми же названиями остаются на местах, остальные возвращаются в состав.`}
       </p>
       <SaveState status={status} />
     </>
@@ -675,99 +692,6 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
         </Panel>
       </div>
       <SaveState status={status} />
-    </>
-  );
-}
-
-const PERMISSIONS: { label: string; ranks: number }[] = [
-  { label: "Состав, журнал, отряды, КВ и карты", ranks: CLAN_RANKS.length },
-  { label: "Свой отряд", ranks: CLAN_RANKS.length },
-  { label: "Заметки об игроках", ranks: 3 },
-  { label: "Редактор отрядов", ranks: 3 },
-  { label: "Рисование планов на картах", ranks: 3 },
-  { label: "Отметка явки на КВ", ranks: 3 },
-  { label: "Шаблоны и правила (эта панель)", ranks: 3 },
-];
-
-const SESSION_FACTS = [
-  {
-    key: "Вход",
-    value:
-      "Через аккаунт STALZONE (EXBO, OAuth 2.0). Пароль на сайт не попадает.",
-  },
-  { key: "Сессия", value: "Зашифрованная cookie на 30 дней" },
-  {
-    key: "Проверка звания",
-    value:
-      "Страницы используют данные трекера, а сохранение всегда проверяет звание через STALZONE API",
-  },
-  {
-    key: "Если покинул клан",
-    value: "Доступ закрывается при следующем запуске трекера, раз в 5 минут",
-  },
-  { key: "Сервер", value: `${REGION} · клан [MOZG] Zero Braincells` },
-];
-
-function AccessTab() {
-  const columns = "grid-cols-[minmax(220px,1.8fr)_repeat(7,minmax(80px,1fr))]";
-  return (
-    <>
-      <Panel
-        title="Права по званиям"
-        aside={
-          <span className="text-body-small text-on-surface-variant">
-            звание берётся из игры · только чтение
-          </span>
-        }
-        className=""
-      >
-        <div className="overflow-x-auto">
-          <div className="min-w-205">
-            <div
-              className={`grid h-12 items-center bg-surface-container text-label-medium text-on-surface-variant ${columns}`}
-            >
-              <span className="px-4">Право</span>
-              {CLAN_RANKS.map(({ id, label }) => (
-                <span
-                  key={id}
-                  className="flex items-center justify-center gap-1"
-                >
-                  <RankIcon rank={id} size={16} />
-                  {label}
-                </span>
-              ))}
-            </div>
-            {PERMISSIONS.map(({ label, ranks }) => (
-              <div
-                key={label}
-                className={`${ROW} grid min-h-12 items-center ${columns}`}
-              >
-                <span className="px-4 py-2 text-body-medium">{label}</span>
-                {CLAN_RANKS.map(({ id }, i) => (
-                  <span
-                    key={id}
-                    className={`grid place-items-center ${i < ranks ? "text-success" : "text-outline"}`}
-                  >
-                    <Icon path={i < ranks ? CHECK : REMOVE} size={20} />
-                    <span className="sr-only">{i < ranks ? "да" : "нет"}</span>
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Вход и сессии" className="">
-        {SESSION_FACTS.map(({ key, value }) => (
-          <div
-            key={key}
-            className={`${ROW} grid grid-cols-[minmax(120px,0.7fr)_minmax(0,1.3fr)] gap-3 px-4 py-3 text-body-medium`}
-          >
-            <span className="text-on-surface-variant">{key}</span>
-            <span>{value}</span>
-          </div>
-        ))}
-      </Panel>
     </>
   );
 }

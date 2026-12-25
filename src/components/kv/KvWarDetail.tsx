@@ -510,7 +510,7 @@ export function KvWarDetail({
 
   const cycleHint = "Нажмите на этап: Был → Вышел → Не был.";
   const hint = !canEdit
-    ? "Отметки ставят офицеры."
+    ? "Только просмотр: отметки ставят те, у кого есть доступ."
     : isConfirmed
       ? cycleHint
       : `${cycleHint} При подтверждении всем без отметки поставится «Не был».`;

@@ -16,17 +16,18 @@ import { getDb } from "@/lib/db/client";
 import { getEditablePlayers, getPlayerGear } from "@/lib/gear/store";
 import { logFailure } from "@/lib/log-failure";
 import { getGameStats } from "@/lib/members/game-stats";
+import { NOTE_AUDIENCE } from "@/lib/members/access";
 import {
   allianceLabel,
   ABSENCE_STYLES,
   absenceFlag,
-  isOfficerRank,
   playerPath,
   REGION,
   type MemberData,
 } from "@/lib/members/members";
 import {
   getCurrentMembership,
+  getPermissions,
   getPublicProfile,
   getRoster,
 } from "@/lib/members/roster";
@@ -189,7 +190,7 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
   const rules = await getAbsenceRules();
   const flag = absenceFlag(member, rules);
 
-  const isOfficer = isOfficerRank(clan.member.rank);
+  const permissions = await getPermissions(membership);
   const [activeDays, gear, trackingStart, saved, notes] = await Promise.all([
     db && record
       ? getActivityDays(db, record.uuid).catch(logFailure("load the activity"))
@@ -197,13 +198,13 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
     db && record
       ? Promise.all([
           getPlayerGear(db, record.uuid),
-          getEditablePlayers(db, membership),
+          getEditablePlayers(db, membership.session, permissions),
         ]).catch(logFailure("load the gear"))
       : null,
     getTrackingStart(),
     db ? getLineup(db).catch(logFailure("load the lineup")) : null,
-    // Fetched only after the rank check, so that notes never reach anyone else's browser.
-    db && isOfficer
+    // Fetched only after this check, so that notes never reach anyone else's browser.
+    db && permissions.has("notes")
       ? getMemberNotes(db).catch(logFailure("load the notes"))
       : null,
   ]);
@@ -235,7 +236,7 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
           </span>
         )}
         <PlayerTags tags={member.tags} size="large" />
-        {db && isOfficer && (
+        {db && permissions.has("tags") && (
           <EditTagsButton
             name={name}
             tags={member.tags}
@@ -329,8 +330,8 @@ export async function PlayerProfile({ params }: { params: PlayerParams }) {
           {events && <RankHistory events={events} />}
           {notes && (
             <Panel
-              title="Заметка офицеров"
-              aside={<PanelAsideText>видят офицеры и выше</PanelAsideText>}
+              title="Заметка"
+              aside={<PanelAsideText>{NOTE_AUDIENCE}</PanelAsideText>}
               className=""
             >
               <div className="px-4 pb-4">

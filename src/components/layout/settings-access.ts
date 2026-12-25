@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from "react";
 
-let isOfficer = false;
+let hasAccess = false;
 const listeners = new Set<() => void>();
 
 /**
- * Every page learns the player's rank only after it has opened. What the last one knew is kept,
+ * Every page learns what the player may do only after it has opened. What the last one knew is kept,
  * so that the settings don't blink in the navigation each time.
  */
-export function rememberOfficer(value: boolean) {
-  if (value === isOfficer) return;
-  isOfficer = value;
+export function rememberSettingsAccess(value: boolean) {
+  if (value === hasAccess) return;
+  hasAccess = value;
   for (const listener of listeners) listener();
 }
 
@@ -20,10 +20,10 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Only for what is shown: the server checks the rank itself. */
-export const useIsOfficer = () =>
+/** Only for what is shown: the server checks the access itself. */
+export const useSettingsAccess = () =>
   useSyncExternalStore(
     subscribe,
-    () => isOfficer,
+    () => hasAccess,
     () => false,
   );

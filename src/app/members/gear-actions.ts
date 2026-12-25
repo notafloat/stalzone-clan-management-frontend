@@ -9,7 +9,7 @@ import {
   getGearKinds,
   writeGear,
 } from "@/lib/gear/store";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { getCurrentMembership, getPermissions } from "@/lib/members/roster";
 
 /** Checked live, because the actions below are callable by anyone who can reach the site. */
 async function getEditor() {
@@ -17,7 +17,11 @@ async function getEditor() {
   if (!db) return null;
   const membership = await getCurrentMembership("/members", { live: true });
   const [editable, kinds] = await Promise.all([
-    getEditablePlayers(db, membership),
+    getEditablePlayers(
+      db,
+      membership.session,
+      await getPermissions(membership),
+    ),
     getGearKinds(db),
   ]);
   return {

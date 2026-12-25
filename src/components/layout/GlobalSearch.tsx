@@ -30,7 +30,7 @@ import { playerPath, RANK_BY_ID } from "@/lib/members/members";
 import type { ClanRank } from "@/lib/stalzone/types";
 import { confirmLeaving } from "@/lib/use-leave-guard";
 import { DESTINATIONS } from "./destinations";
-import { useIsOfficer } from "./officer-store";
+import { useSettingsAccess } from "./settings-access";
 
 const MAX_ITEMS = 12;
 const PLACEHOLDER = "Игроки, предметы, разделы";
@@ -89,7 +89,7 @@ export function GlobalSearch() {
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
-  const isOfficer = useIsOfficer();
+  const hasSettingsAccess = useSettingsAccess();
   const dialog = useModalDialog(onClose);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -122,7 +122,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       return words.every((word) => folded.includes(word));
     };
     const pages = DESTINATIONS.filter(
-      ({ forOfficers }) => isOfficer || !forOfficers,
+      ({ needsSettingsAccess }) => hasSettingsAccess || !needsSettingsAccess,
     ).flatMap(({ label: section, icon, pages }) =>
       pages
         .filter(({ label }) => matches(`${label} ${section}`))
@@ -164,7 +164,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           })),
       },
     ].filter(({ results }) => results.length > 0);
-  }, [index, isOfficer, players, wanted]);
+  }, [index, hasSettingsAccess, players, wanted]);
 
   const results = groups.flatMap(({ results }) => results);
 

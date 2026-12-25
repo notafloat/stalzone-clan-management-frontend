@@ -41,8 +41,8 @@ const SAVE_ERRORS: Record<
   string
 > = {
   conflict:
-    "Состав уже изменил другой офицер. Обновите страницу: ваши правки не сохранены",
-  forbidden: "Составы редактируют офицеры и выше",
+    "Состав уже изменил кто-то другой. Обновите страницу: ваши правки не сохранены",
+  forbidden: "У вас нет доступа к редактору отрядов",
   invalid: "Не удалось сохранить: проверьте данные состава",
   unavailable: "База данных недоступна",
 };
@@ -53,6 +53,7 @@ export function SquadsView({
   members,
   me,
   canEdit,
+  canEditTags,
   templates,
 }: {
   initialLineup: Lineup;
@@ -60,6 +61,7 @@ export function SquadsView({
   members: SquadMember[];
   me: string;
   canEdit: boolean;
+  canEditTags: boolean;
   templates: SquadTemplate[];
 }) {
   const [lineup, setLineup] = useState(initialLineup);
@@ -172,7 +174,7 @@ export function SquadsView({
             lineup.event
           )
         }
-        supporting={canEdit ? undefined : "Составы редактируют офицеры и выше"}
+        supporting={canEdit ? undefined : "Только просмотр"}
       >
         {canEdit && (
           <SegmentedButton
@@ -294,6 +296,7 @@ export function SquadsView({
             me={me}
             isMobile={isMobile}
             showGear={showGear}
+            canEditTags={canEditTags}
             onCommit={commit}
             onDraft={setLineup}
             onBeforeTyping={() => pushHistory(lineup)}

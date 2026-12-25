@@ -5,7 +5,7 @@ export type SquadMember = {
   name: string;
   rank: ClanRank;
   tags: string[];
-  /** Only for officers and above, who form the squads. Null if it couldn't be loaded. */
+  /** Only for those who may form the squads. Null if it couldn't be loaded. */
   gear: GearRow | null;
 };
 

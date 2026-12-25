@@ -95,7 +95,7 @@ export async function getMemberships(db: Db): Promise<Membership[]> {
   return memberships;
 }
 
-/** Only for officers and above: the caller must check the rank first. */
+/** Only for those with access to notes: the caller must check it first. */
 export async function getMemberNotes(db: Db) {
   const rows = await db
     .select({

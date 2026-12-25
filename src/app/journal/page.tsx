@@ -4,8 +4,7 @@ import { JournalView } from "@/components/journal/JournalView";
 import { SiteShell } from "@/components/layout/SiteShell";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { getCurrentMembership, getPermissions } from "@/lib/members/roster";
 import { getJournalEvents } from "@/lib/tracker/journal";
 
 export default function JournalPage() {
@@ -24,8 +23,9 @@ export default function JournalPage() {
 
 async function Journal() {
   await connection();
-  const { clan } = await getCurrentMembership("/journal");
-  const canEditNotes = isOfficerRank(clan.member.rank);
+  const membership = await getCurrentMembership("/journal");
+  const permissions = await getPermissions(membership);
+  const canEditNotes = permissions.has("notes");
   const unavailable = (message: string) => (
     <UnavailablePage title="События клана" message={message} />
   );

@@ -14,7 +14,7 @@ export interface MemberData {
   daysInClan: number;
   daysSinceLastLogin: number | null;
   tags: string[];
-  /** Only set for officers and above. */
+  /** Only set for those with access to notes. */
   note?: string;
   noteUpdatedBy?: string;
 }
@@ -80,6 +80,7 @@ export function isAllowedClan(clanId?: string): boolean {
 
 const OFFICER_RANKS: ClanRank[] = ["OFFICER", "COLONEL", "LEADER"];
 
+/** Only for how a rank looks. What a player may do is in `access.ts`. */
 export function isOfficerRank(rank: ClanRank): boolean {
   return OFFICER_RANKS.includes(rank);
 }

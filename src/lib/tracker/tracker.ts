@@ -10,6 +10,7 @@ import {
 import { dayKey } from "@/lib/dates";
 import { updateGear } from "@/lib/gear/sync";
 import { addToOpenWars, removeFromOpenWars } from "@/lib/kv/store";
+import { removeAccess } from "@/lib/members/access-store";
 import { isAllowedClan, RANK_BY_ID, REGION } from "@/lib/members/members";
 import { saveClanInfo } from "@/lib/members/store";
 import { rememberTrackingStart } from "@/lib/settings/store";
@@ -135,7 +136,10 @@ async function trackPlayer(db: Db, uuid: string, now: Date) {
       })
       .where(eq(players.uuid, uuid));
     await saveEvents(tx, uuid, events);
-    if (hasLeft) await removeFromOpenWars(tx, uuid, now);
+    if (hasLeft) {
+      await removeFromOpenWars(tx, uuid, now);
+      await removeAccess(tx, uuid);
+    }
     if (hasNewLogin) await saveActivity(tx, uuid, lastLogin);
     return events.length;
   });

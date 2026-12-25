@@ -70,8 +70,9 @@ type Shared = {
   me: string;
   rules: AbsenceRules;
   now: number;
-  /** Notes and tags, for officers and above. */
-  canEdit: boolean;
+  canEditTags: boolean;
+  /** Also to see them. */
+  canEditNotes: boolean;
   /** `isByKey` if it was the keyboard, and so the sheet should get the focus. */
   onOpen: (name: string, isByKey: boolean) => void;
   onEditTags: (name: string) => void;
@@ -121,7 +122,7 @@ export function MembersTable({
                 onSort={() => onSortChange(toggleSort(sort, column.id))}
               />
             ))}
-            {shared.canEdit && (
+            {shared.canEditNotes && (
               <th scope="col" className={`${HEADER} ${CELLS.note}`}>
                 Заметка
               </th>
@@ -222,7 +223,8 @@ function MemberRow({
   me,
   rules,
   now,
-  canEdit,
+  canEditTags,
+  canEditNotes,
   onOpen,
   onEditTags,
   onEditNote,
@@ -305,7 +307,7 @@ function MemberRow({
           <LocalTime value={row.joinTime} format="date" />
         </div>
       </td>
-      {canEdit && (
+      {canEditNotes && (
         <td className={CELLS.note} onClick={stopPropagation}>
           <NoteField
             key={row.note}
@@ -328,15 +330,15 @@ function MemberRow({
           <MenuItem icon={BACKPACK} href={`${href}#gear`}>
             Снаряжение
           </MenuItem>
-          {canEdit && (
-            <>
-              <MenuItem icon={LABEL} onClick={() => onEditTags(name)}>
-                Пометки
-              </MenuItem>
-              <MenuItem icon={EDIT_NOTE} onClick={() => onEditNote(name)}>
-                Заметка
-              </MenuItem>
-            </>
+          {canEditTags && (
+            <MenuItem icon={LABEL} onClick={() => onEditTags(name)}>
+              Пометки
+            </MenuItem>
+          )}
+          {canEditNotes && (
+            <MenuItem icon={EDIT_NOTE} onClick={() => onEditNote(name)}>
+              Заметка
+            </MenuItem>
           )}
           <MenuItem icon={CONTENT_COPY} onClick={() => onCopyName(name)}>
             Скопировать ник

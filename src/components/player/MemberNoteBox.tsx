@@ -5,7 +5,7 @@ import { saveMemberNote } from "@/app/members/actions";
 import { TEXT_FIELD } from "@/components/ui/styles";
 import { MAX_NOTE_LENGTH } from "@/lib/members/members";
 
-/** Saves when leaving the field. Only ever rendered for officers and above. */
+/** Saves when leaving the field. Only ever rendered for those with access to notes. */
 export function MemberNoteBox({
   name,
   initialValue,

@@ -1,30 +1,24 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db/client";
 import { clanEvents } from "@/lib/db/schema";
-import { isOfficerRank, MAX_NOTE_LENGTH } from "@/lib/members/members";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { MAX_NOTE_LENGTH } from "@/lib/members/members";
+import { getEditorContext } from "@/lib/members/roster";
 
-/** Callable by anyone who can reach the site, so the rank is checked here, live. */
+/** Callable by anyone who can reach the site, so the access is checked here, live. */
 export async function saveEventNote(
   eventId: number,
   note: string,
 ): Promise<boolean> {
-  const db = getDb();
-  if (!db) return false;
-
-  const { clan } = await getCurrentMembership("/journal", {
-    live: true,
-  });
-  if (!isOfficerRank(clan.member.rank)) return false;
+  const editor = await getEditorContext("/journal", "notes");
+  if (!editor) return false;
   if (!Number.isSafeInteger(eventId) || typeof note !== "string") return false;
 
-  const saved = await db
+  const saved = await editor.db
     .update(clanEvents)
     .set({
       note: note.trim().slice(0, MAX_NOTE_LENGTH) || null,
-      noteUpdatedBy: clan.member.name,
+      noteUpdatedBy: editor.name,
       noteUpdatedAt: new Date(),
     })
     .where(eq(clanEvents.id, eventId))

@@ -133,6 +133,7 @@ export function KvView({
   planOrder,
   me,
   canEdit,
+  canEditRules,
   today,
   initialWar,
 }: {
@@ -144,6 +145,8 @@ export function KvView({
   planOrder: string[];
   me: string;
   canEdit: boolean;
+  /** Which days are mandatory. */
+  canEditRules: boolean;
   today: string;
   initialWar?: string;
 }) {
@@ -462,7 +465,7 @@ export function KvView({
             <Link href="/kv/report" className={HEADER_LINK}>
               Отчёт за неделю
             </Link>
-            {canEdit && (
+            {canEditRules && (
               <Link href="/admin?tab=kv" className={HEADER_LINK}>
                 Настроить дни
               </Link>
@@ -540,7 +543,7 @@ export function KvView({
             ·{" "}
             {canEdit
               ? `отмечено ${pendingMarked} из ${pendingTotal}`
-              : "офицеры отмечают явку"}
+              : "явка ещё отмечается"}
           </span>
           <div className="flex-1" />
           <button

@@ -5,9 +5,8 @@ import { daysBetween } from "@/lib/dates";
 import type { Db } from "@/lib/db/client";
 import { gearItems, playerGear, players } from "@/lib/db/schema";
 import { getKvPlayers } from "@/lib/kv/store";
-import { isOfficerRank } from "@/lib/members/members";
+import type { Permission } from "@/lib/members/access";
 import { getMemberTags } from "@/lib/members/store";
-import type { CharacterClanInfo } from "@/lib/stalzone/types";
 import type { GearRow, GearState } from "./clan-gear";
 import { mergeContents, NO_CONTENTS } from "./contents";
 import type { GearChanges, GearEntry } from "./entries";
@@ -81,10 +80,11 @@ export async function getGearKinds(db: Db) {
   return new Map(items.map(({ id, kind }) => [id, kind]));
 }
 
-/** Members may change their own gear, officers and above that of anyone in the clan. */
+/** Members may change their own gear, and that of anyone in the clan if it was opened to them. */
 export const getEditablePlayers = (
   db: Db,
-  { session, clan }: { session: Session; clan: CharacterClanInfo },
+  session: Session,
+  permissions: ReadonlySet<Permission>,
 ) =>
   db
     .select({ uuid: players.uuid, name: players.name })
@@ -92,7 +92,7 @@ export const getEditablePlayers = (
     .where(
       and(
         isNull(players.leftAt),
-        isOfficerRank(clan.member.rank)
+        permissions.has("gear")
           ? undefined
           : eq(players.characterId, session.characterId ?? ""),
       ),

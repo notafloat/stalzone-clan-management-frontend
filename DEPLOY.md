@@ -98,7 +98,7 @@ A backup on the server won't survive losing the server. The backup script can se
 
 The same bot also writes to the chat when the tracker hasn't worked for 30 minutes, and again when it works again: the logins and rank changes of that time are lost for good.
 
-The backups hold everything on the site, officer notes included, so keep the chat private.
+The backups hold everything on the site, private notes included, so keep the chat private.
 
 You can also copy them to your PC:
 

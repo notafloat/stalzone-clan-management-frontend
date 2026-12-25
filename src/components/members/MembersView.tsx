@@ -57,7 +57,9 @@ export function MembersView({
   days,
   me,
   now,
-  canEdit,
+  canEditTags,
+  canEditNotes,
+  canEditRules,
   rules,
 }: {
   members: RosterMember[];
@@ -66,8 +68,11 @@ export function MembersView({
   me: string;
   /** When the page was made, so that the server and the browser agree. */
   now: number;
-  /** Notes and tags, for officers and above. */
-  canEdit: boolean;
+  canEditTags: boolean;
+  /** Also to see them. */
+  canEditNotes: boolean;
+  /** When a member counts as absent. */
+  canEditRules: boolean;
   rules: AbsenceRules;
 }) {
   const searchParams = useSearchParams();
@@ -164,7 +169,8 @@ export function MembersView({
           me={me}
           rules={rules}
           now={now}
-          canEdit={canEdit}
+          canEditTags={canEditTags}
+          canEditNotes={canEditNotes}
           onOpen={open}
           onEditTags={setTaggedName}
           onEditNote={(name) => {
@@ -204,13 +210,14 @@ export function MembersView({
             days={days}
             rules={rules}
             now={now}
-            canEdit={canEdit}
+            canEditTags={canEditTags}
+            canEditNotes={canEditNotes}
             startsWithNote={noteName === player.name}
             onEditTags={() => setTaggedName(player.name)}
           />
         )}
       </div>
-      <Legend rules={rules} canEditRules={canEdit} />
+      <Legend rules={rules} canEditRules={canEditRules} />
       {tagged && (
         <TagDialog
           name={tagged.name}

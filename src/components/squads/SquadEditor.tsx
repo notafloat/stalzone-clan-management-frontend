@@ -60,6 +60,7 @@ export function SquadEditor({
   me,
   isMobile,
   showGear,
+  canEditTags,
   onCommit,
   onDraft,
   onBeforeTyping,
@@ -72,6 +73,7 @@ export function SquadEditor({
   isMobile: boolean;
   /** Puts everyone's best armour and weapon under their nicknames. */
   showGear: boolean;
+  canEditTags: boolean;
   /** A finished change: can be undone. */
   onCommit: (next: Lineup) => void;
   /** A change while typing: `onBeforeTyping` already saved the undo point. */
@@ -612,7 +614,7 @@ export function SquadEditor({
                 Сделать лидером
               </button>
             )}
-            {selected && (
+            {selected && canEditTags && (
               <button
                 type="button"
                 onClick={() => setTagged(selected)}
@@ -637,7 +639,9 @@ export function SquadEditor({
           selection={selection}
           member={selected}
           lineup={lineup}
-          onEditTags={() => setTagged(selected ?? null)}
+          onEditTags={
+            canEditTags ? () => setTagged(selected ?? null) : undefined
+          }
           onMove={(target) => move(selection.name, selection.from, target)}
           onMakeLeader={onMakeLeader}
           onClose={() => setSelection(null)}

@@ -7,32 +7,32 @@ import {
   getMaps,
   writePlan,
 } from "@/lib/maps/store";
-import { getOfficerContext } from "@/lib/members/roster";
+import { getEditorContext } from "@/lib/members/roster";
 
 const MAPS_PATH = "/maps";
 
-/** These are callable by anyone who can reach the site, so each one checks the rank live. */
+/** These are callable by anyone who can reach the site, so each one checks the access live. */
 export async function saveMapPlan(plan: unknown, expectedVersion: unknown) {
-  const officer = await getOfficerContext(MAPS_PATH);
-  if (!officer) return null;
-  const parsed = parsePlan(plan, await getMaps(officer.db));
+  const editor = await getEditorContext(MAPS_PATH, "maps");
+  if (!editor) return null;
+  const parsed = parsePlan(plan, await getMaps(editor.db));
   if (!parsed) return null;
   if (!Number.isInteger(expectedVersion) || (expectedVersion as number) < 0) {
     return null;
   }
-  return writePlan(officer.db, parsed, expectedVersion as number, officer.name);
+  return writePlan(editor.db, parsed, expectedVersion as number, editor.name);
 }
 
 export async function deleteUploadedMap(id: unknown) {
-  const officer = await getOfficerContext(MAPS_PATH);
-  if (!officer || !isPlanId(id)) return false;
-  await deleteCustomMap(officer.db, id);
+  const editor = await getEditorContext(MAPS_PATH, "maps");
+  if (!editor || !isPlanId(id)) return false;
+  await deleteCustomMap(editor.db, id);
   return true;
 }
 
 export async function deleteMapPlan(id: unknown) {
-  const officer = await getOfficerContext(MAPS_PATH);
-  if (!officer || !isPlanId(id)) return false;
-  await deletePlan(officer.db, id);
+  const editor = await getEditorContext(MAPS_PATH, "maps");
+  if (!editor || !isPlanId(id)) return false;
+  await deletePlan(editor.db, id);
   return true;
 }

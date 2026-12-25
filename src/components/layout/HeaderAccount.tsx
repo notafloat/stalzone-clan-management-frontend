@@ -1,8 +1,12 @@
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { formatTimeLeft } from "@/lib/dates";
-import { isOfficerRank, RANK_BY_ID, REGION } from "@/lib/members/members";
-import { getDataUpdatedAt, loadMembership } from "@/lib/members/roster";
+import { RANK_BY_ID, REGION } from "@/lib/members/members";
+import {
+  getDataUpdatedAt,
+  getPermissions,
+  loadMembership,
+} from "@/lib/members/roster";
 import { AccountMenu } from "./AccountMenu";
 import { SyncButton } from "./SyncButton";
 import { ThemeToggle } from "./ThemeToggle";
@@ -20,6 +24,7 @@ export async function HeaderAccount() {
   if (!clan) return <ThemeToggle />;
 
   const { info, member } = clan;
+  const permissions = await getPermissions({ session, clan });
   const rank = RANK_BY_ID[member.rank];
   return (
     <>
@@ -33,7 +38,7 @@ export async function HeaderAccount() {
         sessionTimeLeft={formatTimeLeft(
           session.exp * 1000 - new Date().getTime(),
         )}
-        isOfficer={isOfficerRank(member.rank)}
+        canOpenSettings={permissions.has("settings")}
       />
     </>
   );

@@ -5,8 +5,7 @@ import { MapsView } from "@/components/maps/MapsView";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
 import { getMaps, getPlans } from "@/lib/maps/store";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { getCurrentMembership, getPermissions } from "@/lib/members/roster";
 import { getLineup } from "@/lib/squads/store";
 
 const MAPS_PATH = "/maps";
@@ -33,7 +32,8 @@ export default function MapsPage({
 
 async function Maps({ searchParams }: { searchParams: MapsSearchParams }) {
   await connection();
-  const { clan } = await getCurrentMembership(MAPS_PATH);
+  const membership = await getCurrentMembership(MAPS_PATH);
+  const permissions = await getPermissions(membership);
   const unavailable = (message: string) => (
     <UnavailablePage title="Планы на картах" message={message} />
   );
@@ -61,8 +61,8 @@ async function Maps({ searchParams }: { searchParams: MapsSearchParams }) {
       initialPlans={plans}
       initialPlanId={plan}
       squads={lineup.squads}
-      me={clan.member.name}
-      canEdit={isOfficerRank(clan.member.rank)}
+      me={membership.clan.member.name}
+      canEdit={permissions.has("maps")}
     />
   );
 }

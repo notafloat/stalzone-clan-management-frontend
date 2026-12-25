@@ -6,8 +6,7 @@ import { UnavailablePage } from "@/components/UnavailablePage";
 import { dayKey } from "@/lib/dates";
 import { getDb } from "@/lib/db/client";
 import { getKvData, getKvPlayers, getKvStats } from "@/lib/kv/store";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { getCurrentMembership, getPermissions } from "@/lib/members/roster";
 import { getKvRules } from "@/lib/settings/store";
 import { getLineup } from "@/lib/squads/store";
 
@@ -33,7 +32,8 @@ export default function KvPage({
 
 async function Kv({ searchParams }: { searchParams: KvSearchParams }) {
   await connection();
-  const { clan } = await getCurrentMembership("/kv");
+  const membership = await getCurrentMembership("/kv");
+  const permissions = await getPermissions(membership);
   const unavailable = (message: string) => (
     <UnavailablePage title="Активность на КВ" message={message} />
   );
@@ -65,8 +65,9 @@ async function Kv({ searchParams }: { searchParams: KvSearchParams }) {
       players={players}
       rules={rules}
       planOrder={lineup.squads.map(({ name }) => name)}
-      me={clan.member.name}
-      canEdit={isOfficerRank(clan.member.rank)}
+      me={membership.clan.member.name}
+      canEdit={permissions.has("kv")}
+      canEditRules={permissions.has("settings")}
       today={dayKey(new Date())}
       initialWar={war}
     />

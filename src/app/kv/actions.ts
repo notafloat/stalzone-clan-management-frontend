@@ -18,7 +18,7 @@ import {
   warExists,
   type MarkUpdate,
 } from "@/lib/kv/store";
-import { getOfficerContext } from "@/lib/members/roster";
+import { getEditorContext } from "@/lib/members/roster";
 import { getKvRules } from "@/lib/settings/store";
 import { getLineup } from "@/lib/squads/store";
 
@@ -35,12 +35,12 @@ function parseUpdates(value: unknown): Record<string, MarkUpdate> | null {
   return updates;
 }
 
-/** These are callable by anyone who can reach the site, so each one checks the rank live. */
+/** These are callable by anyone who can reach the site, so each one checks the access live. */
 export async function saveKvMarks(date: unknown, marks: unknown) {
-  const officer = await getOfficerContext(KV_PATH);
+  const editor = await getEditorContext(KV_PATH, "kv");
   const updates = parseUpdates(marks);
-  if (!officer || !isWarDate(date) || !updates) return false;
-  await saveMarks(officer.db, date, updates, officer.name);
+  if (!editor || !isWarDate(date) || !updates) return false;
+  await saveMarks(editor.db, date, updates, editor.name);
   return true;
 }
 
@@ -50,8 +50,8 @@ export async function saveKvStats(
   stage: unknown,
   rows: unknown,
 ) {
-  const officer = await getOfficerContext(KV_PATH);
-  if (!officer || !isWarDate(date) || !isStage(stage)) return false;
+  const editor = await getEditorContext(KV_PATH, "kv");
+  if (!editor || !isWarDate(date) || !isStage(stage)) return false;
   if (typeof rows !== "object" || rows === null) return false;
   const parsed: Record<string, BattleStats> = {};
   for (const [uuid, stats] of Object.entries(rows)) {
@@ -59,41 +59,41 @@ export async function saveKvStats(
     if (!valid || typeof uuid !== "string") return false;
     parsed[uuid] = valid;
   }
-  await saveStats(officer.db, date, stage, parsed, officer.name);
+  await saveStats(editor.db, date, stage, parsed, editor.name);
   return true;
 }
 
 export async function confirmKvWar(date: unknown) {
-  const officer = await getOfficerContext(KV_PATH);
-  if (!officer || !isWarDate(date)) return null;
-  return confirmWar(officer.db, date, officer.name);
+  const editor = await getEditorContext(KV_PATH, "kv");
+  if (!editor || !isWarDate(date)) return null;
+  return confirmWar(editor.db, date, editor.name);
 }
 
 export type CreateWarResult = "created" | "exists" | "forbidden" | "invalid";
 
 export async function createKvWar(date?: unknown): Promise<CreateWarResult> {
-  const officer = await getOfficerContext(KV_PATH);
-  if (!officer) return "forbidden";
+  const editor = await getEditorContext(KV_PATH, "kv");
+  if (!editor) return "forbidden";
   const warDate = date ?? dayKey(new Date());
   if (!isWarDate(warDate)) return "invalid";
-  if (await warExists(officer.db, warDate)) return "exists";
+  if (await warExists(editor.db, warDate)) return "exists";
   const [{ lineup }, rules] = await Promise.all([
-    getLineup(officer.db),
+    getLineup(editor.db),
     getKvRules(),
   ]);
   const created = await createWar(
-    officer.db,
+    editor.db,
     warDate,
     lineup,
     rules.mandatory.includes(weekdayOf(warDate)),
-    officer.name,
+    editor.name,
   );
   return created ? "created" : "exists";
 }
 
 export async function deleteKvWar(date: unknown) {
-  const officer = await getOfficerContext(KV_PATH);
-  if (!officer || !isWarDate(date)) return false;
-  await deleteWar(officer.db, date);
+  const editor = await getEditorContext(KV_PATH, "kv");
+  if (!editor || !isWarDate(date)) return false;
+  await deleteWar(editor.db, date);
   return true;
 }

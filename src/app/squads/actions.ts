@@ -1,8 +1,7 @@
 "use server";
 
 import { getDb } from "@/lib/db/client";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership } from "@/lib/members/roster";
+import { getEditorContext } from "@/lib/members/roster";
 import { parseLineup } from "@/lib/squads/lineup";
 import { writeLineup } from "@/lib/squads/store";
 
@@ -10,18 +9,14 @@ export type SaveLineupResult =
   | { status: "saved"; version: number }
   | { status: "conflict" | "forbidden" | "invalid" | "unavailable" };
 
-/** Callable by anyone who can reach the site, so rank and data are both checked here. */
+/** Callable by anyone who can reach the site, so access and data are both checked here. */
 export async function saveLineup(
   data: unknown,
   expectedVersion: number,
 ): Promise<SaveLineupResult> {
-  const db = getDb();
-  if (!db) return { status: "unavailable" };
-
-  const { clan } = await getCurrentMembership("/squads", {
-    live: true,
-  });
-  if (!isOfficerRank(clan.member.rank)) return { status: "forbidden" };
+  if (!getDb()) return { status: "unavailable" };
+  const editor = await getEditorContext("/squads", "squads");
+  if (!editor) return { status: "forbidden" };
 
   const lineup = parseLineup(data);
   if (!lineup || !Number.isSafeInteger(expectedVersion)) {
@@ -29,10 +24,10 @@ export async function saveLineup(
   }
 
   const version = await writeLineup(
-    db,
+    editor.db,
     lineup,
     expectedVersion,
-    clan.member.name,
+    editor.name,
   );
   return version === null
     ? { status: "conflict" }

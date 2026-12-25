@@ -3,7 +3,7 @@
 export const MAX_TAGS = 3;
 export const MAX_TAG_LENGTH = 16;
 
-/** Offered for everyone. Officers can also write their own. */
+/** Offered for everyone. Others can be written by hand. */
 const PRESET_TAGS = [
   { label: "Бой", className: "bg-error-container text-on-error-container" },
   { label: "Ралик", className: "bg-info-container text-on-info-container" },

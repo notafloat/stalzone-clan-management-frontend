@@ -28,7 +28,8 @@ export function MoveSheet({
   /** Undefined for guests. */
   member?: SquadMember;
   lineup: Lineup;
-  onEditTags: () => void;
+  /** Only for those with access to tags. */
+  onEditTags?: () => void;
   onMove: (target: LineupLocation) => void;
   /** For a player in a squad who doesn't lead it. */
   onMakeLeader?: () => void;
@@ -75,16 +76,18 @@ export function MoveSheet({
         </div>
       </SheetHeader>
       <div className="flex flex-col gap-4 px-4 pb-4">
-        {member && (
+        {member && (member.tags.length > 0 || onEditTags) && (
           <div className="flex flex-wrap items-center gap-2">
             <PlayerTags tags={member.tags} />
-            <button
-              type="button"
-              onClick={onEditTags}
-              className={button("outlined", "small")}
-            >
-              Пометки
-            </button>
+            {onEditTags && (
+              <button
+                type="button"
+                onClick={onEditTags}
+                className={button("outlined", "small")}
+              >
+                Пометки
+              </button>
+            )}
           </div>
         )}
         {member?.gear && <GearSummary row={member.gear} />}

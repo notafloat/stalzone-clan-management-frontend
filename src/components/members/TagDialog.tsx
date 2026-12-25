@@ -13,7 +13,7 @@ import {
   withTag,
 } from "@/lib/members/tags";
 
-/** Only ever rendered for officers and above. */
+/** Only ever rendered for those with access to tags. */
 export function TagDialog({
   name,
   tags,

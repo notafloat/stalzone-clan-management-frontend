@@ -12,10 +12,10 @@ import { getAttendanceSince } from "@/lib/kv/store";
 import { logFailure } from "@/lib/log-failure";
 import { dayStatuses, lastDays } from "@/lib/members/activity";
 import { shiftDay } from "@/lib/members/clan-stats";
-import { isOfficerRank } from "@/lib/members/members";
 import {
   getCurrentMembership,
   getDataUpdatedAt,
+  getPermissions,
   getRoster,
 } from "@/lib/members/roster";
 import type { RosterMember } from "@/lib/members/roster-sort";
@@ -58,7 +58,7 @@ async function Members({
 }
 
 async function Roster() {
-  const [{ clan }, members, updatedAt, rules, trackingStart] =
+  const [membership, members, updatedAt, rules, trackingStart] =
     await Promise.all([
       getCurrentMembership(MEMBERS_PATH),
       getRoster(MEMBERS_PATH),
@@ -71,11 +71,14 @@ async function Roster() {
   const today = dayKey(now);
   const days = lastDays(today, ACTIVITY_DAYS);
   const db = getDb();
-  const canEdit = Boolean(db) && isOfficerRank(clan.member.rank);
+  const permissions = await getPermissions(membership);
+  const canEditNotes = Boolean(db) && permissions.has("notes");
   const [notes, activeDays, attendance] = db
     ? await Promise.all([
-        // Fetched only after the rank check, so that notes never reach anyone else's browser.
-        canEdit ? getMemberNotes(db).catch(logFailure("load the notes")) : null,
+        // Fetched only after this check, so that notes never reach anyone else's browser.
+        canEditNotes
+          ? getMemberNotes(db).catch(logFailure("load the notes"))
+          : null,
         getActivitySince(db, days[0]).catch(logFailure("load the activity")),
         getAttendanceSince(db, shiftDay(today, -ATTENDANCE_DAYS)).catch(
           logFailure("load the attendance"),
@@ -115,9 +118,11 @@ async function Roster() {
           };
         })}
         days={days}
-        me={clan.member.name}
+        me={membership.clan.member.name}
         now={now.getTime()}
-        canEdit={canEdit}
+        canEditTags={Boolean(db) && permissions.has("tags")}
+        canEditNotes={canEditNotes}
+        canEditRules={Boolean(db) && permissions.has("settings")}
         rules={rules}
       />
     </>
@@ -126,12 +131,12 @@ async function Roster() {
 
 async function Gear() {
   const membership = await getCurrentMembership(`${MEMBERS_PATH}?view=gear`);
-  const { clan } = membership;
+  const permissions = await getPermissions(membership);
   const db = getDb();
   const loaded = db
     ? await Promise.all([
         getClanGear(db),
-        getEditablePlayers(db, membership),
+        getEditablePlayers(db, membership.session, permissions),
         getDataUpdatedAt(),
       ]).catch(logFailure("load the clan's gear"))
     : null;
@@ -158,9 +163,9 @@ async function Gear() {
       />
       <GearView
         rows={rows}
-        me={clan.member.name}
+        me={membership.clan.member.name}
         editable={editable}
-        canEditTags={isOfficerRank(clan.member.rank)}
+        canEditTags={permissions.has("tags")}
       />
     </>
   );

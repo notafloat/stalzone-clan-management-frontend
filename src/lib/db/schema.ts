@@ -19,6 +19,7 @@ import type { ArtefactEntry, GearKind, GearSource } from "../gear/gear";
 import type { Totals } from "../gear/properties";
 import type { AbsenceKind, StageMark } from "../kv/kv";
 import type { MapPlan } from "../maps/maps";
+import type { Permission } from "../members/access";
 import type { Lineup } from "../squads/lineup";
 import type { ClanInfo } from "../stalzone/types";
 
@@ -37,7 +38,7 @@ export const players = pgTable(
     leftAt: timestampTz("left_at"),
     /** Set after a live check, so later page loads can find the player without the API. */
     characterId: text("character_id"),
-    /** Only officers and above may read or change these. */
+    /** Only for those with access to notes. */
     note: text("note"),
     noteUpdatedBy: text("note_updated_by"),
     noteUpdatedAt: timestampTz("note_updated_at"),
@@ -53,7 +54,21 @@ export const players = pgTable(
   ],
 );
 
-/** What officers wrote next to a player's nickname. Everyone in the clan sees it, unlike notes. */
+/** What the leader or a colonel opened to a player. They need no rows themselves. */
+export const playerAccess = pgTable(
+  "player_access",
+  {
+    playerUuid: text("player_uuid")
+      .notNull()
+      .references(() => players.uuid),
+    permission: text("permission").$type<Permission>().notNull(),
+    grantedBy: text("granted_by").notNull(),
+    grantedAt: timestampTz("granted_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.playerUuid, table.permission] })],
+);
+
+/** Short texts next to a player's nickname. Everyone in the clan sees them, unlike notes. */
 export const playerTags = pgTable("player_tags", {
   playerUuid: text("player_uuid")
     .primaryKey()
@@ -87,7 +102,7 @@ export const clanEvents = pgTable(
     toValue: text("to_value"),
     /** Exact for "joined"; otherwise when the tracker noticed, up to one run late. */
     occurredAt: timestampTz("occurred_at").notNull(),
-    /** Only officers and above may read or change these. */
+    /** Only for those with access to notes. */
     note: text("note"),
     noteUpdatedBy: text("note_updated_by"),
     noteUpdatedAt: timestampTz("note_updated_at"),
@@ -102,7 +117,7 @@ export const clanEvents = pgTable(
   ],
 );
 
-/** The clan's one current lineup. `version` stops officers overwriting each other's saves. */
+/** The clan's one current lineup. `version` stops people overwriting each other's saves. */
 export const lineups = pgTable("lineups", {
   id: integer("id").primaryKey(),
   data: jsonb("data").$type<Lineup>().notNull(),
@@ -133,7 +148,7 @@ export const mapPlans = pgTable("map_plans", {
   updatedAt: timestampTz("updated_at").notNull().defaultNow(),
 });
 
-/** Clan-wide settings that officers change on the admin page. */
+/** Clan-wide settings, changed on the admin page. */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull(),

@@ -13,7 +13,7 @@ import {
   type Destination,
 } from "./destinations";
 import { rememberVisit, useListHref, useSectionPage } from "./last-visit";
-import { useIsOfficer } from "./officer-store";
+import { useSettingsAccess } from "./settings-access";
 
 function NavigationLink({
   href,
@@ -103,14 +103,16 @@ function RailPageLink({
 
 function useDestinations() {
   const pathname = usePathname();
-  const isOfficer = useIsOfficer();
+  const hasSettingsAccess = useSettingsAccess();
   const current = destinationOf(pathname);
   return {
     pathname,
     current,
     destinations: DESTINATIONS.filter(
       (destination) =>
-        isOfficer || !destination.forOfficers || destination === current,
+        hasSettingsAccess ||
+        !destination.needsSettingsAccess ||
+        destination === current,
     ),
   };
 }

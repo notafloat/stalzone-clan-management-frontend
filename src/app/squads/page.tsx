@@ -5,8 +5,11 @@ import { SquadsView } from "@/components/squads/SquadsView";
 import { UnavailablePage } from "@/components/UnavailablePage";
 import { getDb } from "@/lib/db/client";
 import { getClanGear } from "@/lib/gear/store";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership, getRoster } from "@/lib/members/roster";
+import {
+  getCurrentMembership,
+  getPermissions,
+  getRoster,
+} from "@/lib/members/roster";
 import { getTemplateSettings } from "@/lib/settings/store";
 import { getLineup } from "@/lib/squads/store";
 
@@ -28,7 +31,7 @@ export default function SquadsPage() {
 
 async function Squads() {
   await connection();
-  const [{ clan }, members] = await Promise.all([
+  const [membership, members] = await Promise.all([
     getCurrentMembership(SQUADS_PATH),
     getRoster(SQUADS_PATH, { lastLogins: false }),
   ]);
@@ -45,7 +48,8 @@ async function Squads() {
     return null;
   });
   if (!saved) return unavailable("Отряды временно недоступны.");
-  const canEdit = isOfficerRank(clan.member.rank);
+  const permissions = await getPermissions(membership);
+  const canEdit = permissions.has("squads");
   const [{ templates }, gear] = await Promise.all([
     getTemplateSettings(),
     canEdit
@@ -67,8 +71,9 @@ async function Squads() {
         tags,
         gear: gearByName.get(name) ?? null,
       }))}
-      me={clan.member.name}
+      me={membership.clan.member.name}
       canEdit={canEdit}
+      canEditTags={permissions.has("tags")}
       templates={templates}
     />
   );

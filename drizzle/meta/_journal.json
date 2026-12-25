@@ -127,6 +127,13 @@
       "when": 1797668648227,
       "tag": "0017_rapid_magneto",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798236092369,
+      "tag": "0018_brief_silver_samurai",
+      "breakpoints": true
     }
   ]
 }

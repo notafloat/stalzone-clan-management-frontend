@@ -63,7 +63,7 @@ type RowProps = {
   row: GearRow;
   isMe: boolean;
   onOpen: (item: PlayerGear) => void;
-  /** Only for officers and above. */
+  /** Only for those with access to tags. */
   onEditTags?: () => void;
 };
 

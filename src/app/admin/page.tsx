@@ -8,8 +8,13 @@ import { EmptyCard } from "@/components/UnavailablePage";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { getDb } from "@/lib/db/client";
 import { getKvData } from "@/lib/kv/store";
-import { isOfficerRank } from "@/lib/members/members";
-import { getCurrentMembership, getRoster } from "@/lib/members/roster";
+import { hasFullAccess } from "@/lib/members/access";
+import { getAccessList } from "@/lib/members/access-store";
+import {
+  getCurrentMembership,
+  getPermissions,
+  getRoster,
+} from "@/lib/members/roster";
 import {
   getAbsenceRules,
   getKvRules,
@@ -30,7 +35,7 @@ export default function AdminPage({
     <SiteShell width="max-w-300">
       <PageHeader
         title="Настройки клана"
-        supporting="Доступ: Лидер, Полковник, Офицер"
+        supporting="Шаблоны отрядов и правила клана"
       />
       <Suspense
         fallback={
@@ -45,16 +50,18 @@ export default function AdminPage({
 
 async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
   await connection();
-  const { clan } = await getCurrentMembership(ADMIN_PATH);
+  const membership = await getCurrentMembership(ADMIN_PATH);
+  const permissions = await getPermissions(membership);
+  const { name, rank } = membership.clan.member;
 
   // Settings are only loaded after this check, so they never reach anyone else's browser.
-  if (!isOfficerRank(clan.member.rank)) {
+  if (!permissions.has("settings")) {
     return (
       <section className="max-w-140 rounded-md bg-surface-container-low p-6">
         <h2 className="text-title-medium">Нет доступа</h2>
         <p className="mt-2 mb-4 text-body-medium text-on-surface-variant">
-          Админ-панель доступна званиям Лидер, Полковник и Офицер. Звание
-          берётся из игры.
+          Настройки открыты лидеру, полковникам и тем, кому они дали доступ.
+          Звание берётся из игры.
         </p>
         <Link href="/clan" className={button("tonal")}>
           На страницу клана
@@ -75,6 +82,7 @@ async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
     templateSettings,
     { lineup },
     { wars },
+    access,
     { tab },
   ] = await Promise.all([
     getRoster(ADMIN_PATH),
@@ -83,6 +91,7 @@ async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
     getTemplateSettings(),
     getLineup(db),
     getKvData(db),
+    hasFullAccess(rank) ? getAccessList(db) : null,
     searchParams,
   ]);
 
@@ -95,6 +104,9 @@ async function Admin({ searchParams }: { searchParams: AdminSearchParams }) {
       initialTemplates={templateSettings}
       eventName={lineup.event}
       wars={wars}
+      access={access}
+      me={name}
+      canApplyTemplates={permissions.has("squads")}
     />
   );
 }

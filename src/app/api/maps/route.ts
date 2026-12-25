@@ -3,7 +3,7 @@ import { APP_URL } from "@/lib/env";
 import { prepareMapImage } from "@/lib/maps/image";
 import { MAX_MAP_FILE_BYTES, MAX_MAP_NAME_LENGTH } from "@/lib/maps/maps";
 import { addCustomMap, countCustomMaps } from "@/lib/maps/store";
-import { getOfficerContext } from "@/lib/members/roster";
+import { getEditorContext } from "@/lib/members/roster";
 
 const MAX_CUSTOM_MAPS = 30;
 /** Room for the form's other fields around the file. */
@@ -17,8 +17,8 @@ export async function POST(req: NextRequest) {
   if (req.headers.get("origin") !== new URL(APP_URL).origin) {
     return refuse("forbidden", 403);
   }
-  const officer = await getOfficerContext("/maps");
-  if (!officer) return refuse("forbidden", 403);
+  const editor = await getEditorContext("/maps", "maps");
+  if (!editor) return refuse("forbidden", 403);
 
   if (Number(req.headers.get("content-length")) > MAX_REQUEST_BYTES) {
     return refuse("too_large", 413);
@@ -33,12 +33,12 @@ export async function POST(req: NextRequest) {
   if (!(file instanceof File)) return refuse("bad_image", 400);
   if (file.size > MAX_MAP_FILE_BYTES) return refuse("too_large", 413);
 
-  if ((await countCustomMaps(officer.db)) >= MAX_CUSTOM_MAPS) {
+  if ((await countCustomMaps(editor.db)) >= MAX_CUSTOM_MAPS) {
     return refuse("too_many", 409);
   }
   const image = await prepareMapImage(Buffer.from(await file.arrayBuffer()));
   if (!image) return refuse("bad_image", 400);
 
-  const map = await addCustomMap(officer.db, name, image, officer.name);
+  const map = await addCustomMap(editor.db, name, image, editor.name);
   return NextResponse.json({ map }, { status: 201 });
 }

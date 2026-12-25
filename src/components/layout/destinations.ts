@@ -33,7 +33,8 @@ export type Destination = {
   icon: string;
   activeIcon: string;
   pages: Page[];
-  forOfficers?: boolean;
+  /** Only shown to those who may open the settings. */
+  needsSettingsAccess?: boolean;
 };
 
 /**
@@ -131,7 +132,7 @@ export const DESTINATIONS: Destination[] = [
     icon: SETTINGS,
     activeIcon: SETTINGS_FILLED,
     pages: [{ href: "/admin", label: "Настройки клана" }],
-    forOfficers: true,
+    needsSettingsAccess: true,
   },
 ];
 

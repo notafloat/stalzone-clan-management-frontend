@@ -25,13 +25,9 @@ import type {
   ClanRank,
 } from "@/lib/stalzone/types";
 import { recordRoster } from "@/lib/tracker/tracker";
-import {
-  isAllowedClan,
-  isOfficerRank,
-  RANK_BY_ID,
-  REGION,
-  type MemberData,
-} from "./members";
+import { ALL_PERMISSIONS, hasFullAccess, type Permission } from "./access";
+import { getGrants } from "./access-store";
+import { isAllowedClan, RANK_BY_ID, REGION, type MemberData } from "./members";
 import {
   getFreshTrackedAt,
   getMemberTags,
@@ -124,12 +120,47 @@ export async function getCurrentMembership(
   return { session, clan };
 }
 
-/** For saving: null unless the player is an officer or above right now. */
-export async function getOfficerContext(returnTo: string) {
+type Membership = Awaited<ReturnType<typeof getCurrentMembership>>;
+
+const loadGrants = cache(async (characterId: string) => {
+  const db = getDb();
+  const grants = db
+    ? await getGrants(db, characterId).catch(logFailure("read the access"))
+    : null;
+  return grants ?? [];
+});
+
+/** What the player may do beyond looking. Nothing is open to them if that can't be read. */
+export async function getPermissions({
+  session,
+  clan,
+}: Membership): Promise<ReadonlySet<Permission>> {
+  if (hasFullAccess(clan.member.rank)) return new Set(ALL_PERMISSIONS);
+  return new Set(
+    session.characterId ? await loadGrants(session.characterId) : [],
+  );
+}
+
+/** For saving: null unless the player has this permission right now. */
+export async function getEditorContext(
+  returnTo: string,
+  permission: Permission,
+) {
+  const db = getDb();
+  if (!db) return null;
+  const membership = await getCurrentMembership(returnTo, { live: true });
+  const permissions = await getPermissions(membership);
+  return permissions.has(permission)
+    ? { db, name: membership.clan.member.name }
+    : null;
+}
+
+/** For changing what others may do: null unless the player is the leader or a colonel right now. */
+export async function getManagerContext(returnTo: string) {
   const db = getDb();
   if (!db) return null;
   const { clan } = await getCurrentMembership(returnTo, { live: true });
-  return isOfficerRank(clan.member.rank)
+  return hasFullAccess(clan.member.rank)
     ? { db, name: clan.member.name }
     : null;
 }

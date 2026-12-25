@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CHEVRON_LEFT, CHEVRON_RIGHT, LABEL } from "@/components/ui/icons";
 import { ModalSheet, SheetHeader } from "@/components/ui/ModalSheet";
 import { button, chip, ICON_BUTTON } from "@/components/ui/styles";
+import { NOTE_AUDIENCE } from "@/lib/members/access";
 import { countActive } from "@/lib/members/activity";
 import type { GameStats } from "@/lib/members/game-stats";
 import { playerPath, RANK_BY_ID } from "@/lib/members/members";
@@ -27,8 +28,9 @@ type DetailsProps = {
   days: string[];
   rules: AbsenceRules;
   now: number;
-  /** Notes and tags, for officers and above. */
-  canEdit: boolean;
+  canEditTags: boolean;
+  /** Also to see them. */
+  canEditNotes: boolean;
   /** Whether the sheet was opened to write a note. */
   startsWithNote: boolean;
   onEditTags: () => void;
@@ -133,7 +135,8 @@ function Details({
   days,
   rules,
   now,
-  canEdit,
+  canEditTags,
+  canEditNotes,
   startsWithNote,
   onEditTags,
 }: DetailsProps) {
@@ -158,10 +161,10 @@ function Details({
             </div>
           </div>
         </div>
-        {(tags.length > 0 || canEdit) && (
+        {(tags.length > 0 || canEditTags) && (
           <div className="flex flex-wrap items-center gap-2">
             <PlayerTags tags={tags} size="large" />
-            {canEdit && (
+            {canEditTags && (
               <button
                 type="button"
                 onClick={onEditTags}
@@ -224,8 +227,8 @@ function Details({
         )}
       </Section>
 
-      {canEdit && (
-        <Section title="Заметка офицеров">
+      {canEditNotes && (
+        <Section title="Заметка" aside={NOTE_AUDIENCE}>
           <div ref={noteRef}>
             <MemberNoteBox
               key={player.note}

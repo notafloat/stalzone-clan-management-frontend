@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LABEL } from "@/components/ui/icons";
 import { chip } from "@/components/ui/styles";
 
-/** Only ever rendered for officers and above. */
+/** Only ever rendered for those with access to tags. */
 export function EditTagsButton(props: {
   name: string;
   tags: string[];
