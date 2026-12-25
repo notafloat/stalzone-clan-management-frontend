@@ -21,6 +21,7 @@ export function MoveSheet({
   lineup,
   onEditTags,
   onMove,
+  onMakeLeader,
   onClose,
 }: {
   selection: Selection;
@@ -29,6 +30,8 @@ export function MoveSheet({
   lineup: Lineup;
   onEditTags: () => void;
   onMove: (target: LineupLocation) => void;
+  /** For a player in a squad who doesn't lead it. */
+  onMakeLeader?: () => void;
   onClose: () => void;
 }) {
   const targets: {
@@ -85,6 +88,15 @@ export function MoveSheet({
           </div>
         )}
         {member?.gear && <GearSummary row={member.gear} />}
+        {onMakeLeader && (
+          <button
+            type="button"
+            onClick={onMakeLeader}
+            className={button("tonal", "small")}
+          >
+            Сделать лидером отряда
+          </button>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {targets.map(({ label, count, location, isFull }) => {
             const isCurrent = sameLocation(location, selection.from);

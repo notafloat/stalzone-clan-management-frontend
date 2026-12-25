@@ -1,4 +1,6 @@
 import { PlayerTags } from "@/components/members/PlayerTags";
+import { Icon } from "@/components/ui/Icon";
+import { STAR_FILLED } from "@/components/ui/icons";
 import { RANK_BY_ID } from "@/lib/members/members";
 import type { Lineup, Squad } from "@/lib/squads/lineup";
 import type { FindMember } from "./squad-member";
@@ -27,12 +29,21 @@ const PLACE = "flex-none font-mono text-body-small text-on-surface-variant";
 function PlayerName({
   name,
   memberOf,
+  isLeader = false,
 }: {
   name: string;
   memberOf: FindMember;
+  /** The first in a squad leads it. */
+  isLeader?: boolean;
 }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1">
+      {isLeader && (
+        <span title="Лидер отряда" className="inline-flex">
+          <Icon path={STAR_FILLED} size={14} />
+          <span className="sr-only">Лидер отряда</span>
+        </span>
+      )}
       <span className="max-w-full truncate">{name}</span>
       <PlayerTags tags={memberOf(name)?.tags ?? []} />
     </span>
@@ -66,7 +77,11 @@ export function LineupDesktop({ lineup, me, memberOf }: Props) {
                   className={`${CARD_ROW} ${player === me ? "bg-mine font-bold" : ""}`}
                 >
                   <span className={`w-3.5 ${PLACE}`}>{i + 1}</span>
-                  <PlayerName name={player} memberOf={memberOf} />
+                  <PlayerName
+                    name={player}
+                    memberOf={memberOf}
+                    isLeader={i === 0}
+                  />
                 </div>
               ))}
             </section>
@@ -189,7 +204,11 @@ function MySquad({ lineup, me, memberOf }: Props) {
             <span
               className={`min-w-0 flex-1 text-body-large ${player === me ? "font-bold" : "font-medium"}`}
             >
-              <PlayerName name={player} memberOf={memberOf} />
+              <PlayerName
+                name={player}
+                memberOf={memberOf}
+                isLeader={i === 0}
+              />
             </span>
             <span className="text-label-medium text-on-surface-variant">
               {player === me ? "вы" : member ? "" : "гость"}
@@ -226,7 +245,11 @@ export function LineupMobile(props: Props) {
                 className={`${NAME_CELL} ${player === me ? "font-bold" : ""}`}
               >
                 <span className={PLACE}>{i + 1}</span>
-                <PlayerName name={player} memberOf={memberOf} />
+                <PlayerName
+                  name={player}
+                  memberOf={memberOf}
+                  isLeader={i === 0}
+                />
               </span>
             ))}
           </div>

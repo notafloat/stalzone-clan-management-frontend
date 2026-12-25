@@ -5,16 +5,18 @@ import { GearName } from "@/components/gear/GearChips";
 import { PlayerTags } from "@/components/members/PlayerTags";
 import { TagDialog } from "@/components/members/TagDialog";
 import { Icon } from "@/components/ui/Icon";
-import { ADD } from "@/components/ui/icons";
+import { ADD, STAR_FILLED } from "@/components/ui/icons";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { SearchField } from "@/components/ui/SearchField";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { ICON_BUTTON, INLINE_FIELD, TEXT_FIELD } from "@/components/ui/styles";
 import { foldText } from "@/lib/fold";
-import type { PlayerGear } from "@/lib/gear/gear";
+import { gradeColor, type PlayerGear } from "@/lib/gear/gear";
 import { CLAN_RANKS, RANK_BY_ID } from "@/lib/members/members";
 import { knownTags } from "@/lib/members/tags";
 import {
+  leaderOf,
+  makeLeader,
   MAX_GUESTS,
   movePlayer,
   NO_REASON,
@@ -40,7 +42,10 @@ const BAR_BUTTON =
 const COUNT = "flex-none rounded-full px-2 py-0.5 font-mono text-label-medium";
 
 const HELP =
-  "Перетаскивайте ники мышью. Без мыши: кликните ник, затем кликните отряд. Двойной клик по нику вернёт его в состав. Название отряда можно переименовать. Чтобы поменять игроков местами, перетащите ник прямо на игрока в полном отряде. Наведите на ник, чтобы посмотреть снаряжение: «?» стоит у предметов, которые никто не подтвердил. Пометки меняются после клика по нику.";
+  "Перетаскивайте ники мышью. Без мыши: кликните ник, затем кликните отряд. Двойной клик по нику вернёт его в состав. Название отряда можно переименовать. Чтобы поменять игроков местами, перетащите ник прямо на игрока в полном отряде. Первый в отряде — его лидер, он отмечен звёздочкой и полоской цвета легендарки: чтобы назначить другого, перетащите его на лидера или кликните ник и нажмите «Сделать лидером». Наведите на ник, чтобы посмотреть снаряжение: «?» стоит у предметов, которые никто не подтвердил. Пометки меняются после клика по нику.";
+
+/** The leader's stripe has the game's legendary colour in place of the rank's. */
+const LEADER_COLOR = gradeColor("yellow");
 
 /** The best of each, as gear is sorted best first. */
 const bestItems = (gear: PlayerGear[]) =>
@@ -193,11 +198,16 @@ export function SquadEditor({
           : [];
     const isSelected =
       selection?.name === name && sameLocation(selection.from, from);
+    const isLeader = isSquadLeader(name, from);
     return (
       <div
         key={name}
         draggable={!isMobile}
-        title={member ? undefined : "Не в клане"}
+        title={
+          [isLeader && "Лидер отряда", !member && "Не в клане"]
+            .filter(Boolean)
+            .join(" · ") || undefined
+        }
         data-player={name}
         onPointerEnter={(event) => {
           if (member && event.pointerType === "mouse" && !dragged) {
@@ -248,10 +258,15 @@ export function SquadEditor({
       >
         <span
           className="w-1 flex-none self-stretch"
-          style={{ backgroundColor: rank?.color ?? "transparent" }}
+          style={{
+            backgroundColor: isLeader
+              ? LEADER_COLOR
+              : (rank?.color ?? "transparent"),
+          }}
         />
         <span className="min-w-0 flex-1 py-1 pr-2 pl-2.25">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {isLeader && <Icon path={STAR_FILLED} size={14} />}
             <span className="max-w-full truncate">{name}</span>
             {member && <PlayerTags tags={member.tags} />}
           </span>
@@ -295,6 +310,23 @@ export function SquadEditor({
     setGuestName("");
   }
 
+  function isSquadLeader(name: string, from: LineupLocation) {
+    if (from.kind !== "squad") return false;
+    const squad = lineup.squads.find(({ id }) => id === from.id);
+    return squad !== undefined && leaderOf(squad) === name;
+  }
+
+  /** For a selected player in a squad who doesn't lead it. */
+  function leaderAction(chosen: Selection) {
+    const { from, name } = chosen;
+    if (from.kind !== "squad" || isSquadLeader(name, from)) return undefined;
+    return () => {
+      onCommit(makeLeader(lineup, from.id, name));
+      setSelection(null);
+      onToast(`${name} — лидер отряда`);
+    };
+  }
+
   function removeGuest(name: string) {
     if (selection?.name === name) setSelection(null);
     hidePeek();
@@ -306,6 +338,7 @@ export function SquadEditor({
   }
 
   const selected = selection ? memberOf(selection.name) : undefined;
+  const onMakeLeader = selection ? leaderAction(selection) : undefined;
   const pool = dropZone("pool", POOL);
   const reasonBox = dropZone("reason", REASON);
   const noBox = dropZone("no", NO_REASON);
@@ -553,6 +586,13 @@ export function SquadEditor({
               <span className="size-2.5 rounded-full border border-dashed border-outline" />
               не в клане
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-xs"
+                style={{ backgroundColor: LEADER_COLOR }}
+              />
+              лидер отряда
+            </span>
           </div>
         </div>
       </div>
@@ -563,6 +603,15 @@ export function SquadEditor({
             Выбран <b>{selection.name}</b> — кликните отряд или список
           </span>
           <span className="-mr-2 flex flex-none gap-1">
+            {onMakeLeader && (
+              <button
+                type="button"
+                onClick={onMakeLeader}
+                className={BAR_BUTTON}
+              >
+                Сделать лидером
+              </button>
+            )}
             {selected && (
               <button
                 type="button"
@@ -590,6 +639,7 @@ export function SquadEditor({
           lineup={lineup}
           onEditTags={() => setTagged(selected ?? null)}
           onMove={(target) => move(selection.name, selection.from, target)}
+          onMakeLeader={onMakeLeader}
           onClose={() => setSelection(null)}
         />
       )}

@@ -166,6 +166,24 @@ export function movePlayer(
   return { lineup: { ...lineup, squads, absentReason, absentNo } };
 }
 
+/** The first player of a squad leads it. */
+export const leaderOf = (squad: Squad): string | undefined => squad.players[0];
+
+/** Puts `name` first in the squad, the others keeping their order. */
+export function makeLeader(lineup: Lineup, squadId: string, name: string) {
+  return {
+    ...lineup,
+    squads: lineup.squads.map((squad) =>
+      squad.id === squadId && squad.players.includes(name)
+        ? {
+            ...squad,
+            players: [name, ...squad.players.filter((other) => other !== name)],
+          }
+        : squad,
+    ),
+  };
+}
+
 /**
  * Squads with the same name keep their players; everyone else returns to the pool. A squad is
  * kept once at most, as a template can repeat a name.
