@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
+import { dayKey } from "@/lib/dates";
 import type { Db } from "@/lib/db/client";
-import { kvMarks, kvStats, kvWars, players } from "@/lib/db/schema";
+import { clanEvents, kvMarks, kvStats, kvWars, players } from "@/lib/db/schema";
 import { RANK_BY_ID } from "@/lib/members/members";
 import type { Lineup } from "@/lib/squads/lineup";
 import type { BattleStats } from "./match-names";
@@ -16,6 +17,89 @@ import {
 import { buildReport } from "./report";
 
 const UNKNOWN_RANK_ORDER = 99;
+
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/** A stay in the clan in server days, `to` being null while it lasts. Both days count. */
+type Stay = { from: string; to: string | null };
+
+/**
+ * The members' stays, from the joins and leaves the tracker saw, so a member who left and came
+ * back has two. The player's own row stands in for anyone the log doesn't cover.
+ */
+async function getStays(db: Db, uuids: string[]) {
+  const stays = new Map<string, Stay[]>();
+  if (uuids.length === 0) return stays;
+  const [events, rows] = await Promise.all([
+    db
+      .select({
+        uuid: clanEvents.playerUuid,
+        type: clanEvents.type,
+        at: clanEvents.occurredAt,
+      })
+      .from(clanEvents)
+      .where(
+        and(
+          inArray(clanEvents.playerUuid, uuids),
+          inArray(clanEvents.type, ["joined", "left"]),
+        ),
+      )
+      .orderBy(asc(clanEvents.occurredAt), asc(clanEvents.id)),
+    db
+      .select({
+        uuid: players.uuid,
+        joinedAt: players.joinedAt,
+        leftAt: players.leftAt,
+      })
+      .from(players)
+      .where(inArray(players.uuid, uuids)),
+  ]);
+  for (const { uuid, type, at } of events) {
+    const list = stays.get(uuid) ?? [];
+    if (type === "joined") {
+      list.push({ from: dayKey(at), to: null });
+    } else {
+      const last = list.at(-1);
+      if (last && last.to === null) last.to = dayKey(at);
+    }
+    stays.set(uuid, list);
+  }
+  for (const { uuid, joinedAt, leftAt } of rows) {
+    const list = stays.get(uuid) ?? [];
+    // A member who is in the clan now has a stay that lasts.
+    if (!leftAt && !list.some(({ to }) => to === null)) {
+      list.push({ from: dayKey(joinedAt), to: null });
+    }
+    if (leftAt && list.length === 0) {
+      list.push({ from: dayKey(joinedAt), to: dayKey(leftAt) });
+    }
+    stays.set(uuid, list);
+  }
+  return stays;
+}
+
+const wasInClan = (stays: Stay[] | undefined, date: string) =>
+  stays?.some(({ from, to }) => from <= date && (to === null || to >= date)) ??
+  false;
+
+/** Current members who were in the clan on that day; for a day still to come, all of them. */
+export async function getKvPlayersOn(db: Db, date: string) {
+  const roster = await getKvPlayers(db);
+  const stays = await getStays(
+    db,
+    roster.map(({ uuid }) => uuid),
+  );
+  return roster.filter(({ uuid }) => wasInClan(stays.get(uuid), date));
+}
+
+/** For a war that is over, and for a member who joins after the war was made. */
+const UNPLANNED: KvMark = {
+  plan: "",
+  stages: [null, null, null],
+  absence: "",
+  reason: "",
+  why: "",
+};
 
 export type KvPlayer = { uuid: string; name: string; rank: ClanRank };
 
@@ -167,7 +251,10 @@ function firstMark(name: string, lineup: Lineup): KvMark {
   };
 }
 
-/** False if that date already has a war. */
+/**
+ * False if that date already has a war. Only who was in the clan that day is in it, and today's
+ * lineup is only copied into a war that isn't over.
+ */
 export async function createWar(
   db: Db,
   date: string,
@@ -175,7 +262,8 @@ export async function createWar(
   mandatory: boolean,
   createdBy: string,
 ): Promise<boolean> {
-  const roster = await getKvPlayers(db);
+  const roster = await getKvPlayersOn(db, date);
+  const isOver = date < dayKey(new Date());
   return db.transaction(async (tx) => {
     const created = await tx
       .insert(kvWars)
@@ -189,12 +277,51 @@ export async function createWar(
           warDate: date,
           playerUuid: uuid,
           updatedBy: createdBy,
-          ...firstMark(name, lineup),
+          ...(isOver ? UNPLANNED : firstMark(name, lineup)),
         })),
       );
     }
     return true;
   });
+}
+
+/** A member who joins goes into the wars that aren't confirmed yet, from the day they joined. */
+export async function addToOpenWars(tx: Tx, uuid: string, joinedAt: Date) {
+  const open = await tx
+    .select({ date: kvWars.date })
+    .from(kvWars)
+    .where(
+      and(eq(kvWars.confirmed, false), gte(kvWars.date, dayKey(joinedAt))),
+    );
+  if (open.length === 0) return;
+  await tx
+    .insert(kvMarks)
+    .values(
+      open.map(({ date }) => ({
+        warDate: date,
+        playerUuid: uuid,
+        updatedBy: "tracker",
+        ...UNPLANNED,
+      })),
+    )
+    .onConflictDoNothing();
+}
+
+/**
+ * A member who leaves comes out of the wars that aren't confirmed yet and are after the day
+ * they left: confirming would mark them absent with no reason, which would show if they came back.
+ */
+export async function removeFromOpenWars(tx: Tx, uuid: string, leftAt: Date) {
+  const later = tx
+    .select({ date: kvWars.date })
+    .from(kvWars)
+    .where(and(eq(kvWars.confirmed, false), gt(kvWars.date, dayKey(leftAt))));
+  await tx
+    .delete(kvStats)
+    .where(and(eq(kvStats.playerUuid, uuid), inArray(kvStats.warDate, later)));
+  await tx
+    .delete(kvMarks)
+    .where(and(eq(kvMarks.playerUuid, uuid), inArray(kvMarks.warDate, later)));
 }
 
 export async function deleteWar(db: Db, date: string) {
