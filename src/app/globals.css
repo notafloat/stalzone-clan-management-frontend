@@ -1,46 +1,47 @@
 @import "tailwindcss";
 
 /*
- * Material Design 3 colour roles, dark first. They are tones of Google's HCT palettes, with the
- * lime of the clan's icon (#d4ef6a) as the source: primary keeps its chroma, secondary has 16,
- * tertiary is 60° further round with 24, and the surfaces have 5 (4 in the light theme).
+ * Material Design 3 colour roles, dark first. They are tones of Google's HCT palettes, with acid
+ * pink (#ff1fa5) as the source: primary keeps its chroma, secondary has 16, tertiary is 60°
+ * further round with 24, and the surfaces have 5. `src/lib/color-scheme.ts` makes them, also from
+ * another colour if a member chooses one.
  */
 :root {
   color-scheme: dark;
 
-  --md-sys-color-primary: #b8d250;
-  --md-sys-color-on-primary: #2a3400;
-  --md-sys-color-primary-container: #3f4c00;
-  --md-sys-color-on-primary-container: #d3ee69;
-  --md-sys-color-secondary: #c5caa8;
-  --md-sys-color-on-secondary: #2e331b;
-  --md-sys-color-secondary-container: #444930;
-  --md-sys-color-on-secondary-container: #e1e6c3;
-  --md-sys-color-tertiary: #a1d0c4;
-  --md-sys-color-on-tertiary: #04372f;
-  --md-sys-color-tertiary-container: #214e46;
-  --md-sys-color-on-tertiary-container: #bdece0;
+  --md-sys-color-primary: #ff66b3;
+  --md-sys-color-on-primary: #63003d;
+  --md-sys-color-primary-container: #8c0057;
+  --md-sys-color-on-primary-container: #ffd8e6;
+  --md-sys-color-secondary: #e1bdca;
+  --md-sys-color-on-secondary: #412a33;
+  --md-sys-color-secondary-container: #593f4a;
+  --md-sys-color-on-secondary-container: #fed9e6;
+  --md-sys-color-tertiary: #f1bb97;
+  --md-sys-color-on-tertiary: #49280f;
+  --md-sys-color-tertiary-container: #633e23;
+  --md-sys-color-on-tertiary-container: #ffdcc6;
   --md-sys-color-error: #ffb4ab;
   --md-sys-color-on-error: #690005;
   --md-sys-color-error-container: #93000a;
   --md-sys-color-on-error-container: #ffdad6;
 
-  --md-sys-color-surface: #13140e;
-  --md-sys-color-surface-container-lowest: #0e0f09;
-  --md-sys-color-surface-container-low: #1b1c16;
-  --md-sys-color-surface-container: #1f201a;
-  --md-sys-color-surface-container-high: #2a2a24;
-  --md-sys-color-surface-container-highest: #35352e;
-  --md-sys-color-on-surface: #e4e3d9;
-  --md-sys-color-on-surface-variant: #c7c8b8;
-  --md-sys-color-outline: #919283;
-  --md-sys-color-outline-variant: #46483c;
-  --md-sys-color-inverse-surface: #e4e3d9;
-  --md-sys-color-inverse-on-surface: #30312a;
-  --md-sys-color-inverse-primary: #546500;
-  /* The clan's badge, which looks the same in both themes. */
-  --md-sys-color-primary-fixed: #d3ee69;
-  --md-sys-color-on-primary-fixed: #181e00;
+  --md-sys-color-surface: #181214;
+  --md-sys-color-surface-container-lowest: #120d0f;
+  --md-sys-color-surface-container-low: #201a1c;
+  --md-sys-color-surface-container: #251e20;
+  --md-sys-color-surface-container-high: #2f282a;
+  --md-sys-color-surface-container-highest: #3a3335;
+  --md-sys-color-on-surface: #eddfe2;
+  --md-sys-color-on-surface-variant: #d4c2c7;
+  --md-sys-color-outline: #9d8c91;
+  --md-sys-color-outline-variant: #504348;
+  --md-sys-color-inverse-surface: #eddfe2;
+  --md-sys-color-inverse-on-surface: #362e31;
+  --md-sys-color-inverse-primary: #b60074;
+  /* The clan's badge: the source colour itself, in both themes. */
+  --md-sys-color-primary-fixed: #ff1fa5;
+  --md-sys-color-on-primary-fixed: #33001d;
 
   /* Custom colours: a member's status, whether something is good or needs a look, and one for tags. */
   --md-sys-color-success: #88d990;
@@ -87,36 +88,36 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --md-sys-color-primary: #546500;
+  --md-sys-color-primary: #b60074;
   --md-sys-color-on-primary: #ffffff;
-  --md-sys-color-primary-container: #d3ee69;
-  --md-sys-color-on-primary-container: #3f4c00;
-  --md-sys-color-secondary: #5c6146;
+  --md-sys-color-primary-container: #ffd8e6;
+  --md-sys-color-on-primary-container: #8c0057;
+  --md-sys-color-secondary: #735761;
   --md-sys-color-on-secondary: #ffffff;
-  --md-sys-color-secondary-container: #e1e6c3;
-  --md-sys-color-on-secondary-container: #444930;
-  --md-sys-color-tertiary: #3a665d;
+  --md-sys-color-secondary-container: #fed9e6;
+  --md-sys-color-on-secondary-container: #593f4a;
+  --md-sys-color-tertiary: #7e5538;
   --md-sys-color-on-tertiary: #ffffff;
-  --md-sys-color-tertiary-container: #bdece0;
-  --md-sys-color-on-tertiary-container: #214e46;
+  --md-sys-color-tertiary-container: #ffdcc6;
+  --md-sys-color-on-tertiary-container: #633e23;
   --md-sys-color-error: #ba1a1a;
   --md-sys-color-on-error: #ffffff;
   --md-sys-color-error-container: #ffdad6;
   --md-sys-color-on-error-container: #93000a;
 
-  --md-sys-color-surface: #fafaf3;
+  --md-sys-color-surface: #fff8f8;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #f4f4ed;
-  --md-sys-color-surface-container: #eeeee7;
-  --md-sys-color-surface-container-high: #e8e9e2;
-  --md-sys-color-surface-container-highest: #e3e3dc;
-  --md-sys-color-on-surface: #1a1c18;
-  --md-sys-color-on-surface-variant: #46483c;
-  --md-sys-color-outline: #707165;
-  --md-sys-color-outline-variant: #c7c8b8;
-  --md-sys-color-inverse-surface: #2f312c;
-  --md-sys-color-inverse-on-surface: #f1f1ea;
-  --md-sys-color-inverse-primary: #b8d250;
+  --md-sys-color-surface-container-low: #fef0f3;
+  --md-sys-color-surface-container: #f8ebed;
+  --md-sys-color-surface-container-high: #f2e5e8;
+  --md-sys-color-surface-container-highest: #eddfe2;
+  --md-sys-color-on-surface: #201a1c;
+  --md-sys-color-on-surface-variant: #504348;
+  --md-sys-color-outline: #7b6c70;
+  --md-sys-color-outline-variant: #d4c2c7;
+  --md-sys-color-inverse-surface: #362e31;
+  --md-sys-color-inverse-on-surface: #fbedf0;
+  --md-sys-color-inverse-primary: #ff66b3;
 
   --md-sys-color-success: #1a6c31;
   --md-sys-color-success-container: #a3f5aa;

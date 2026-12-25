@@ -1,4 +1,4 @@
-/** The clan's tag in the colours of the site's icon. */
+/** The clan's tag in the colour that the site's colours are made from. */
 export function ClanBadge({ className = "" }: { className?: string }) {
   return (
     <span

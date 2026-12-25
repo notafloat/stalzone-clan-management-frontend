@@ -75,6 +75,7 @@ Those with access to tags can put up to three short tags next to a member's nick
 The site follows Material Design 3, dark first. The colour roles, type and shape scales are tokens in `src/app/globals.css`, and the shared controls are in `src/components/ui/`.
 
 - **Colour:** name the role and not the colour (`bg-surface-container-low`, `text-on-surface-variant`). Panels are told apart by their surface and not by shadows, and text on a `*-container` is the matching `on-*-container`. What is selected has `secondary-container`.
+- **Colour scheme:** each member can choose another source colour («Цвета сайта» in the account menu), and `src/lib/color-scheme.ts` makes the roles from it with Google's Material Color Utilities. It is kept in the browser together with the theme. Colours with a meaning (ranks, statuses, charts) stay the same, so a new role that should follow the source colour has to be added there as well.
 - **Type:** the M3 names (`text-title-medium`, `text-body-small`). Numbers, dates and counts are in `font-mono`.
 - **Windows:** `medium:` from 600 px, `expanded:` from 840 px and `large:` from 1200 px. Navigation is a bar at the bottom below 600 px, with a section's pages as tabs under the top app bar, and a rail above it, with every page in it and lines between the sections. Both are in `src/components/layout/destinations.ts`.
 - **Interaction:** `state-layer` gives hover, focus and pressed states, so no `hover:bg-*`.

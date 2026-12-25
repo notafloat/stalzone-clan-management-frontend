@@ -13,6 +13,7 @@
     "tracker": "node --env-file=.env.local scripts/tracker.mjs"
   },
   "dependencies": {
+    "@material/material-color-utilities": "0.4.0",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.2.15",
     "next": "16.4.6",
