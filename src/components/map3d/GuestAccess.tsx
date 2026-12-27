@@ -12,6 +12,7 @@ import {
 import { LocalTime } from "@/components/LocalTime";
 import { RemoveButton } from "@/components/ui/RemoveButton";
 import { button, TEXT_FIELD } from "@/components/ui/styles";
+import { useConfirm } from "@/components/ui/use-confirm";
 import {
   GUEST_TERMS,
   MAX_LINK_NAME,
@@ -164,6 +165,7 @@ function LinkCard({
 >) {
   const { id, name, url, isOpen, createdBy, createdAt } = link;
   const [isCopied, setIsCopied] = useState(false);
+  const [ask, confirmDialog] = useConfirm();
   const guests = link.guests.toSorted(
     (a, b) => ORDER.indexOf(a.state) - ORDER.indexOf(b.state),
   );
@@ -178,9 +180,9 @@ function LinkCard({
     }
   }
 
-  function remove() {
+  async function remove() {
     const text = `Удалить лобби «${name}»? Ссылка перестанет работать, и все, кто пришёл по ней, потеряют доступ. Вернуть это нельзя.`;
-    if (window.confirm(text)) void change(() => removeGuestLink(id));
+    if (await ask(text, "Удалить")) await change(() => removeGuestLink(id));
   }
 
   return (
@@ -188,6 +190,7 @@ function LinkCard({
       aria-label={`Лобби «${name}»`}
       className="flex flex-col gap-3 rounded-md bg-surface-container-high p-4"
     >
+      {confirmDialog}
       <div>
         <h3 className="text-title-medium wrap-anywhere">{name}</h3>
         <p className={HINT}>

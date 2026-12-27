@@ -20,6 +20,7 @@ import {
   GRENADES,
   grenadeOf,
   isRound,
+  overLimit,
   whyNotPlaced,
   type CameraView,
   type GrenadeKind,
@@ -121,7 +122,8 @@ export type EngineEvents = {
   /** The player wants to see what the enemies see, or no longer. */
   onEnemyView: () => void;
   onMode: (mode: Mode) => void;
-  onLock: (isLocked: boolean) => void;
+  /** `isLent`: the mouse is free only while Alt is held. */
+  onLock: (isLocked: boolean, isLent: boolean) => void;
   onWheel: (view: WheelView | null) => void;
   onScene: (scene: SceneState) => void;
   onWeapon: (weapon: WeaponState | null) => void;
@@ -277,8 +279,10 @@ export class MapEngine {
   private hold: { thing: Thing; timer: number } | null = null;
   /** In hand, to be put elsewhere. */
   private moving: Placed | null = null;
-  /** Since when Alt is down, and if it was that what let the mouse go. */
-  private alt: { since: number; wasLocked: boolean } | null = null;
+  /** Alt lends the cursor for as long as it's down. */
+  private isAltHeld = false;
+  /** Alt was let go before the browser had even freed the mouse. */
+  private isLockDue = false;
   private isWarnedOfCtrl = false;
 
   /** Something that stops shots and looks is different now. */
@@ -984,6 +988,8 @@ export class MapEngine {
   }
 
   lock() {
+    // A dialog needs the cursor, too.
+    if (this.isAltHeld || document.querySelector("dialog:modal")) return;
     if (this.watched || (this.mode !== "fly" && this.mode !== "walk")) return;
     // Some browsers answer with a promise. Right after Esc they refuse for a second.
     Promise.resolve(this.canvas.requestPointerLock()).catch(() => {
@@ -2078,12 +2084,22 @@ export class MapEngine {
     if (refusal) return this.events.onNotice(refusal);
     const place = this.placeAhead(kind);
     if (!place) return this.events.onNotice("Здесь некуда поставить");
-    this.putUp({
+    const placed = {
       id: this.moving?.id ?? newId(),
       kind,
       at: place.toArray() as Vec3,
       turn: this.placeTurn(kind),
-    });
+    };
+    const over = overLimit([...this.others(), { ...placed, by: "" }]).find(
+      ({ id }) => id === kind,
+    );
+    if (over && !this.moving) {
+      const { label, limit, count } = over;
+      this.events.onNotice(
+        `${label}: уже ${count}, а в игре можно не больше ${limit}`,
+      );
+    }
+    this.putUp(placed);
     if (this.moving) this.setTool(null);
   }
 
@@ -2491,7 +2507,9 @@ export class MapEngine {
       "blur",
       () => {
         this.letGoOfKeys();
-        this.alt = null;
+        // Alt+Tab: it's let go in another window.
+        this.isAltHeld = false;
+        this.events.onLock(this.isLocked, false);
       },
       { signal },
     );
@@ -2502,8 +2520,13 @@ export class MapEngine {
         if (isLocked) {
           this.pointer = null;
           this.refusals = 0;
+          // Or Space would press the button that was clicked last.
+          canvas.focus({ preventScroll: true });
         } else this.letGoOfKeys();
-        this.events.onLock(isLocked);
+        this.events.onLock(isLocked, this.isAltHeld);
+        if (isLocked && this.isAltHeld) this.unlock();
+        if (!isLocked && this.isLockDue) this.lock();
+        this.isLockDue = false;
       },
       { signal },
     );
@@ -2737,13 +2760,12 @@ export class MapEngine {
     const { code } = event;
     this.keys.delete(code);
     if (code.startsWith("Control")) this.letGoOfCrouch();
-    if (code === "AltLeft" && this.alt) {
+    if (code === "AltLeft" && this.isAltHeld) {
       event.preventDefault();
-      // Held, it lends the cursor. A short press swaps until the next one.
-      const { since, wasLocked } = this.alt;
-      const isHeld = performance.now() - since > HOLD_MS;
-      this.alt = null;
-      if (!wasLocked || isHeld) this.lock();
+      this.isAltHeld = false;
+      this.events.onLock(this.isLocked, false);
+      if (this.isLocked) this.isLockDue = true;
+      else this.lock();
     }
     if (code === "KeyG" && this.dropThrow()) return this.throwAtOnce();
     const wheel = WHEEL_KEYS[code];
@@ -2777,7 +2799,8 @@ export class MapEngine {
       // Otherwise it opens the menu of the browser.
       event.preventDefault();
       if (event.repeat) return;
-      this.alt = { since: performance.now(), wasLocked: this.isLocked };
+      this.isAltHeld = true;
+      this.isLockDue = false;
       this.unlock();
       return;
     }

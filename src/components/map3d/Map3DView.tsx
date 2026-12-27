@@ -25,14 +25,17 @@ import {
   RECORD,
   STOP,
   TUNE,
+  WARNING,
 } from "@/components/ui/icons";
 import { SegmentedButton } from "@/components/ui/SegmentedButton";
 import { button, chip, ICON_BUTTON } from "@/components/ui/styles";
+import { useConfirm } from "@/components/ui/use-confirm";
 import {
   countPlaced,
   GRENADES,
   isInstant,
   isRound,
+  overLimit,
   parseLayout,
   stanceOfEnemy,
   STRUCTURES,
@@ -105,12 +108,12 @@ const MODE_HINTS: Record<Mode, { mouse: string; touch: string }> = {
   },
   fly: {
     mouse:
-      "WASD — лететь, Space и Q — вверх и вниз, Shift — быстрее. C — постройки, G — гранаты, B — враги, зажатая правая кнопка на объекте — действия, Alt — курсор.",
+      "WASD — лететь, Space и Q — вверх и вниз, Shift — быстрее. C — постройки, G — гранаты, B — враги, зажатая правая кнопка на объекте — действия, зажатый Alt — курсор.",
     touch: "Слева — движение, по экрану — обзор.",
   },
   walk: {
     mouse:
-      "WASD — идти, Shift — бег, Space — прыжок, уступ или лестница, Ctrl — присед, Z — лечь, F — трос, H — вид со стороны. 4 — граната, 5 — автомат, 6 — подствольник, G — бросить сразу, зажатая — выбор. C — постройки, B — враги, зажатая правая кнопка на объекте — действия, Tab — метка, Alt — курсор.",
+      "WASD — идти, Shift — бег, Space — прыжок, уступ или лестница, Ctrl — присед, Z — лечь, F — трос, H — вид со стороны. 4 — граната, 5 — автомат, 6 — подствольник, G — бросить сразу, зажатая — выбор. C — постройки, B — враги, зажатая правая кнопка на объекте — действия, Tab — метка, зажатый Alt — курсор.",
     touch: "Слева — движение, по экрану — обзор.",
   },
 };
@@ -290,6 +293,7 @@ function useEngine({
   const [tool, setTool] = useState<Tool | null>(null);
   const [placed, setPlaced] = useState<Placed[]>([]);
   const [isLocked, setIsLocked] = useState(false);
+  const [isCursorLent, setIsCursorLent] = useState(false);
   const [wheel, setWheel] = useState<WheelView | null>(null);
   const [scene, setScene] = useState<SceneState>(NO_SCENE);
   const [weapon, setWeapon] = useState<WeaponState | null>(null);
@@ -340,7 +344,10 @@ function useEngine({
             setMode(next);
           },
           onEnemyView: () => switchEnemyView(shownMode),
-          onLock: setIsLocked,
+          onLock(isLocked, isLent) {
+            setIsLocked(isLocked);
+            setIsCursorLent(isLent);
+          },
           onWheel: setWheel,
           onScene: setScene,
           onWeapon: setWeapon,
@@ -392,6 +399,7 @@ function useEngine({
     tool,
     placed,
     isLocked,
+    isCursorLent,
     wheel,
     scene,
     weapon,
@@ -449,6 +457,7 @@ export function Map3DView({
   const [panel, setPanel] = useState<"people" | "settings" | "saves" | null>(
     null,
   );
+  const [ask, confirmDialog] = useConfirm();
   const [saves, setSaves] = useState(initialSaves);
   const [isBusy, setIsBusy] = useState(false);
   const [openPlan, setOpenPlan] = useState<SaveInfo | null>(null);
@@ -480,6 +489,7 @@ export function Map3DView({
     tool,
     placed,
     isLocked,
+    isCursorLent,
     wheel,
     scene,
     weapon,
@@ -538,10 +548,17 @@ export function Map3DView({
     setIsRecording(true);
   }
 
-  function closeReplay() {
+  async function closeReplay() {
     const isLost = replay && !replay.save && canEdit && saves;
-    if (isLost && !confirm("Закрыть запись, не сохраняя?")) return;
+    if (isLost && !(await ask("Закрыть запись, не сохраняя?", "Закрыть"))) {
+      return;
+    }
     setReplay(null);
+  }
+
+  async function clearPlaced() {
+    const count = `${placed.length} ${pluralRu(placed.length, ["объект", "объекта", "объектов"])}`;
+    if (await ask(`Убрать ${count}?`, "Убрать")) engine?.clearPlaced();
   }
 
   function openReplay(recording: Recording, save: SaveInfo) {
@@ -610,12 +627,12 @@ export function Map3DView({
     });
   }
 
-  function openSave(save: SaveInfo) {
+  async function openSave(save: SaveInfo) {
     if (!engine) return;
     const isPlan = save.kind === "plan";
     if (isPlan && placed.length > 0 && openPlan?.id !== save.id) {
       const text = `План «${save.name}» заменит всё, что стоит на карте${room ? " у всех в комнате" : ""}. Открыть?`;
-      if (!confirm(text)) return;
+      if (!(await ask(text, "Открыть"))) return;
     }
     const failure = "Не удалось открыть. Проверьте связь с сайтом";
     void run(async () => {
@@ -698,6 +715,7 @@ export function Map3DView({
   const isLooking = (mode === "fly" || mode === "walk") && !watched;
   const viewMetres = settings.viewMetres[settings.viewStep];
   const range = engine?.cutRange;
+  const extra = overLimit(placed);
   /** The wheels have these, but there are none on a touch screen. What is chosen always shows. */
   const isInRow = (id: Tool) => isTouch || tool === id;
   const hasWeapons = mode === "walk" && !isTouch && !replay;
@@ -938,7 +956,9 @@ export function Map3DView({
             onClick={() => engine.lock()}
             className={`${button("filled")} pointer-events-auto shadow-level3`}
           >
-            Нажмите на карту или Alt, чтобы управлять
+            {isCursorLent
+              ? "Отпустите Alt, чтобы управлять"
+              : "Нажмите на карту, чтобы управлять"}
           </button>
         )}
         {lead && (lead.isMe || !watched) && (
@@ -1044,6 +1064,15 @@ export function Map3DView({
               ? describeTool(tool, mode, placed)
               : MODE_HINTS[mode][isTouch ? "touch" : "mouse"]}
           </p>
+          {extra.length > 0 && !replay && (
+            <p className="flex items-center gap-1.5 text-body-small text-warning">
+              <Icon path={WARNING} size={16} />
+              Больше, чем можно в игре:{" "}
+              {extra
+                .map(({ short, count, limit }) => `${short} ${count}/${limit}`)
+                .join(", ")}
+            </p>
+          )}
           <ScrollRow>
             {mode === "top" && toolButton("stand", "Встать сюда")}
             {toolButton("ping", "Метка")}
@@ -1086,10 +1115,7 @@ export function Map3DView({
                 {placed.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      const count = `${placed.length} ${pluralRu(placed.length, ["объект", "объекта", "объектов"])}`;
-                      if (confirm(`Убрать ${count}?`)) engine?.clearPlaced();
-                    }}
+                    onClick={clearPlaced}
                     className={chip(false)}
                   >
                     <Icon path={DELETE} size={18} />
@@ -1103,6 +1129,7 @@ export function Map3DView({
       </div>
 
       {wheel && <ToolWheelView view={wheel} placed={placed} />}
+      {confirmDialog}
 
       {panel === "saves" && (
         <SavesSheet

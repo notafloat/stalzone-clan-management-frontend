@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ModalSheet, SheetHeader } from "@/components/ui/ModalSheet";
 import { button, TEXT_FIELD } from "@/components/ui/styles";
+import { useConfirm } from "@/components/ui/use-confirm";
 import { dayKey, formatInZone, SERVER_TIME_ZONE } from "@/lib/dates";
 import { MAX_PLAN_NAME_LENGTH } from "@/lib/map3d/field";
 import type { SaveInfo } from "@/lib/map3d/saves";
@@ -73,8 +74,16 @@ function SaveList({
   onOpen: (save: SaveInfo) => void;
   onDelete: (save: SaveInfo) => void;
 }) {
+  const [ask, confirmDialog] = useConfirm();
+
+  async function remove(save: SaveInfo) {
+    const text = `Удалить «${save.name}» для всего клана?`;
+    if (await ask(text, "Удалить")) onDelete(save);
+  }
+
   return (
     <section className="flex flex-col gap-2">
+      {confirmDialog}
       <h3 className="text-title-small">{title}</h3>
       {saves.length === 0 && (
         <p className="text-body-medium text-on-surface-variant">{empty}</p>
@@ -108,11 +117,7 @@ function SaveList({
               <button
                 type="button"
                 disabled={isBusy}
-                onClick={() => {
-                  if (confirm(`Удалить «${save.name}» для всего клана?`)) {
-                    onDelete(save);
-                  }
-                }}
+                onClick={() => remove(save)}
                 className={`${button("text", "small")} text-error`}
               >
                 Удалить

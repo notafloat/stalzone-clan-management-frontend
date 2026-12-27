@@ -30,8 +30,9 @@ const GUN = "#26282b";
 export const MAX_ENEMIES = 20;
 
 /**
- * The names, the sizes and how many a clan may have at once are the game's. The boxes are only a
- * sketch: for the wheel, and for the map while the real models aren't there.
+ * The names, the sizes and how many a clan may have at once are the game's. Here more can stand,
+ * with a warning. Only for enemies the limit holds, as each of them has to look around. The boxes
+ * are only a sketch: for the wheel, and for the map while the real models aren't there.
  */
 export const STRUCTURES = [
   {
@@ -445,7 +446,8 @@ export type ToBrowser =
   | { t: "view"; view: CameraView }
   | { t: "refused"; text: string; id?: string };
 
-export const MAX_PLACED = 200;
+/** So that neither the rooms service nor a browser chokes on them. */
+export const MAX_PLACED = 1000;
 export const MAX_PLAN_NAME_LENGTH = 60;
 const MAX_COORDINATE = 5000;
 const MAX_SPEED = 100;
@@ -617,11 +619,18 @@ export function parseMessage(text: string): ToServer | null {
 
 /** Why one more can't be put up, or null if it can. */
 export function whyNotPlaced(placed: readonly Placed[], kind: StructureKind) {
-  const { limit, label } = structureOf(kind);
-  if (limit !== null && countPlaced(placed, kind) >= limit) {
-    return `${label}: можно поставить не больше ${limit}`;
+  if (stanceOfEnemy(kind) && countPlaced(placed, kind) >= MAX_ENEMIES) {
+    return `Врагов можно поставить не больше ${MAX_ENEMIES}`;
   }
   return placed.length >= MAX_PLACED
     ? `На карте не больше ${MAX_PLACED} построек и врагов`
     : null;
 }
+
+/** The structures of which more stand than the game allows. */
+export const overLimit = (placed: readonly Placed[]) =>
+  STRUCTURES.flatMap(({ id, label, short, limit }) => {
+    if (limit === null || stanceOfEnemy(id)) return [];
+    const count = countPlaced(placed, id);
+    return count > limit ? [{ id, label, short, limit, count }] : [];
+  });

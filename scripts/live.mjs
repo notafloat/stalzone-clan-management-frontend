@@ -6,7 +6,6 @@ import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import {
   grenadeOf,
-  MAX_PLACED,
   parseMessage,
   whyNotPlaced,
 } from "../src/lib/map3d/field.ts";
@@ -16,8 +15,10 @@ const MAX_CONNECTIONS = 80;
 const MAX_CONNECTIONS_PER_PLAYER = 3;
 const MAX_MESSAGE_BYTES = 2048;
 /** A saved plan with all its structures comes in one message, but not one after another. */
-const MAX_LAYOUT_BYTES = 64 * 1024;
+const MAX_LAYOUT_BYTES = 256 * 1024;
 const LAYOUT_EVERY_MS = 2000;
+/** In a room at once. */
+const MAX_THROWN = 200;
 const MAX_MESSAGES_PER_SECOND = 40;
 const POSES_EVERY_MS = 100;
 const HEARTBEAT_MS = 30_000;
@@ -156,7 +157,7 @@ const handlers = {
   },
   throw(room, person, { thrown }) {
     thrownNow(room);
-    if (room.thrown.length >= MAX_PLACED) return;
+    if (room.thrown.length >= MAX_THROWN) return;
     const mine = { ...thrown, by: person.name };
     room.thrown.push({ thrown: mine, at: Date.now() });
     tellRoom(room, { t: "throw", thrown: mine }, person.socket);
