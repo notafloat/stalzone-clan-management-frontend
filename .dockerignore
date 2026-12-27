@@ -2,6 +2,7 @@
 .next
 node_modules
 backups
+map3d
 .env*
 *.md
 *.tsbuildinfo

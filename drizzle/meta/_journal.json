@@ -134,6 +134,13 @@
       "when": 1798236092369,
       "tag": "0018_brief_silver_samurai",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798323653286,
+      "tag": "0019_cuddly_amazoness",
+      "breakpoints": true
     }
   ]
 }

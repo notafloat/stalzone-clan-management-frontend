@@ -19,6 +19,8 @@ import {
   SETTINGS_FILLED,
   SWORDS,
   SWORDS_FILLED,
+  VIEW_IN_AR,
+  VIEW_IN_AR_FILLED,
 } from "@/components/ui/icons";
 
 export type Page = {
@@ -87,6 +89,15 @@ export const DESTINATIONS: Destination[] = [
         href: "/maps",
         label: "Карты",
         rail: { label: "Карты", icon: MAP, activeIcon: MAP_FILLED },
+      },
+      {
+        href: "/maps/3d",
+        label: "3D-карта",
+        rail: {
+          label: "3D-карта",
+          icon: VIEW_IN_AR,
+          activeIcon: VIEW_IN_AR_FILLED,
+        },
       },
     ],
   },

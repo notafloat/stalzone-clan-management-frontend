@@ -25,5 +25,9 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/scripts/tracker.mjs ./scripts/tracker.mjs
+# The build only takes along what the site itself uses.
+COPY --from=builder --chown=node:node /app/scripts/live.mjs ./scripts/live.mjs
+COPY --from=builder --chown=node:node /app/src/lib/map3d/field.ts ./src/lib/map3d/field.ts
+COPY --from=builder --chown=node:node /app/node_modules/ws ./node_modules/ws
 USER node
 CMD ["node", "server.js"]

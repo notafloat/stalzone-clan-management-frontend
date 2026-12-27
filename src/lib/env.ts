@@ -15,3 +15,5 @@ export const DATABASE_URL = process.env.DATABASE_URL;
 export const DATABASE_POOL_SIZE = Number(process.env.DATABASE_POOL_SIZE) || 10;
 export const DEV_RANK = process.env.DEV_RANK;
 export const CRON_SECRET = process.env.CRON_SECRET;
+/** Where the files of the 3D map are, see "3D map" in README.md. */
+export const MAP3D_DIR = process.env.MAP3D_DIR ?? "map3d";

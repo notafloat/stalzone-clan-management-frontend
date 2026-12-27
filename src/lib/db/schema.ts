@@ -19,6 +19,7 @@ import type { ArtefactEntry, GearKind, GearSource } from "../gear/gear";
 import type { Totals } from "../gear/properties";
 import type { AbsenceKind, StageMark } from "../kv/kv";
 import type { MapPlan } from "../maps/maps";
+import type { SaveData, SaveKind } from "../map3d/saves";
 import type { Permission } from "../members/access";
 import type { Lineup } from "../squads/lineup";
 import type { ClanInfo } from "../stalzone/types";
@@ -142,6 +143,18 @@ export const customMaps = pgTable("custom_maps", {
 export const mapPlans = pgTable("map_plans", {
   id: text("id").primaryKey(),
   data: jsonb("data").$type<MapPlan>().notNull(),
+  version: integer("version").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  createdAt: timestampTz("created_at").notNull().defaultNow(),
+  updatedAt: timestampTz("updated_at").notNull().defaultNow(),
+});
+
+/** Plans on the 3D map, and recordings of what happened on it. */
+export const map3dSaves = pgTable("map3d_saves", {
+  id: text("id").primaryKey(),
+  kind: text("kind").$type<SaveKind>().notNull(),
+  name: text("name").notNull(),
+  data: jsonb("data").$type<SaveData>().notNull(),
   version: integer("version").notNull(),
   updatedBy: text("updated_by").notNull(),
   createdAt: timestampTz("created_at").notNull().defaultNow(),

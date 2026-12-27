@@ -123,6 +123,16 @@ docker compose -f compose.prod.yaml up -d --build
 
 Migrations run automatically on every start. A build that fails leaves the running site as it was.
 
+## The 3D map
+
+Its files aren't in git, so they are uploaded once, and again only when the map changes. Without them `/maps/3d` says that there is no map yet. Make them on your PC (see "3D map" in README.md), then in Git Bash:
+
+```sh
+SERVER=ubuntu@SERVER_IP KEY=~/.ssh/your.key deploy/upload-map3d.sh
+```
+
+They take about 125 MB in `~/mozg/map3d`. The `live` service connects those who are on the map together; Caddy passes `/live` on to it.
+
 ## If only VM.Standard.E2.1.Micro is available
 
 First check that A1 is really unavailable: choose the aarch64 Ubuntu image, then look under Change shape → Ampere. Otherwise use Micro with the x86_64 Ubuntu image.

@@ -38,6 +38,9 @@ yarn-error.log*
 # database backups
 /backups
 
+# the 3D map: it belongs to the game, and this repository is public
+/map3d
+
 # vercel
 .vercel
 

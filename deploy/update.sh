@@ -74,8 +74,15 @@ step "Uploading the images (about 360 MB)"
 docker save mozg-app:latest mozg-migrate:latest | gzip | remote "gunzip | docker load"
 
 step "Starting"
+caddyfile="deploy/Caddyfile"
+caddy_before="$(remote "cd ~/mozg && sha256sum $caddyfile" || true)"
 git archive --format=tar HEAD | remote "tar -x -C ~/mozg"
-remote "cd ~/mozg && $compose up -d --no-build"
+# Docker would make this folder as root, and nothing could be uploaded to it later.
+remote "cd ~/mozg && mkdir -p map3d && $compose up -d --no-build"
+if [ "$(remote "cd ~/mozg && sha256sum $caddyfile")" != "$caddy_before" ]; then
+  # Caddy reads its settings only when it starts.
+  remote "cd ~/mozg && $compose restart caddy"
+fi
 
 check
 echo

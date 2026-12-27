@@ -44,6 +44,10 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?}
       CRON_SECRET: ${CRON_SECRET:?}
       DATABASE_URL: *database-url
+      MAP3D_DIR: /map3d
+    volumes:
+      # The files of the 3D map, which aren't in git: see DEPLOY.md.
+      - ./map3d:/map3d:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -62,6 +66,19 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
     depends_on:
       - app
+
+  # Those who are on the 3D map together. The rest of the site works without it.
+  live:
+    image: mozg-app
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    command: ["node", "--max-old-space-size=96", "scripts/live.mjs"]
+    environment:
+      APP_URL: https://${DOMAIN:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+    mem_limit: 160m
 
   caddy:
     image: caddy:2

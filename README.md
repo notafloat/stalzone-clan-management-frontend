@@ -62,6 +62,33 @@ The database only has artefacts of the white grade, 85–100% of a property's no
 
 An artefact gets one additional property at +5, +10 and +15. Each has its own set of three, and only their order is up to chance; the Rubik picks from 24. The database doesn't have them, so their nominal values in `src/lib/gear/artefact-bonuses.ts` were copied in December 2026 from [the players' wiki](https://stalcraftmeta.com/wiki/artefact), and artefacts added to the game later have to be added there.
 
+## 3D map
+
+`/maps/3d` shows a map of the game in 3D: from above, in free flight, and on foot (keys 1, 2 and 3). It is an alpha. The map has 7,681 of the game's objects (cars, sandbags, doors, trees, furniture) where the game has them. About 2,000 more, mostly small ones, could not be identified and are missing, and so may be some trees along the streets. The page says so.
+
+The map isn't in git, because it belongs to the game and this repository is public. To make its files from a `.glb` exported from the game (about 3 minutes, and 3 GB of memory):
+
+```bash
+npm run map3d -- path/to/map.glb
+```
+
+The structures that players put up are models of the game too. Their `.glb` has a node for each, named as in `scripts/build-map3d-structures.mjs`. Without it the map shows plain boxes:
+
+```bash
+npm run map3d:structures -- path/to/structures.glb
+```
+
+Both go to `map3d/`, or wherever `MAP3D_DIR` says, and only members of the clan can load them. On a server they are uploaded separately, see [DEPLOY.md](DEPLOY.md). The script joins the thousands of parts of the export into about 120 tiles with one array of textures, each in a full and a light version. The objects are a few hundred models put up thousands of times: they are simplified by about two centimetres and go into tiles of their own. The browser loads the light one of the whole map first (about 15 MB) and then the full ones near the player, and keeps them for good, as their names come from their content.
+
+- **Movement** follows the game's own settings file, `moving.txt`: 0.95 of a walking speed of 4.317 m/s, 1.95 times that at a run, 0.4 crouching and 0.2 lying down. That 4.317 is Minecraft's, which the game grew out of, and is an assumption. Everyone can add the bonuses of their build, in percent and with the names from the game. The bonus to running adds to the one to moving, which is an assumption too.
+- **View distance** has the game's four steps by name. The game doesn't say how many metres they are, so `src/lib/map3d/settings.ts` has a guess that everyone can correct for themselves.
+- **Structures and grenades** are in `src/lib/map3d/field.ts`. The radius and time of grenades are from EXBO's item database, and the limits of gabions and barricades from [a patch note](https://vk.ru/@stalcraft_official-patchnout-01102025-hah245561) and [a players' guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3463310394). The sizes of structures are those of the models. The ropes and pegs of the tent stop nobody. How far a grenade flies, and from how far one can build on foot (4 m), are guesses.
+- **Ropes** are in `src/lib/map3d/ropes.ts`: five between buildings and five upright ones. On foot, F takes hold of the one in reach. It goes to the other end by itself, or, from the middle, the way the player looks. F or Space lets go. The game doesn't say how fast that is, so the speed is a guess that everyone can correct in the settings.
+- **Together:** those who join the clan's room or a squad's see each other, and what anyone puts up, throws or points at. A small service keeps the rooms in memory: `npm run live` in another terminal (Node.js 22.18 or newer). The site gives each browser a pass for it, signed with `SESSION_SECRET`. A room is cleared 12 hours after the last player leaves, and when the service restarts. Alone, what a player puts up stays in their browser.
+- **Leading:** one player in a room can lead, and the others see through their camera, with their ruler and sight, until they take their own camera back. In the clan's room that needs access to maps, in a squad's anyone can.
+- **Ruler and sight** ask the map's own geometry. The ruler checks each pair of stances (standing, crouching, lying) with several rays to the body. The sight paints what can be seen from a place: green where the ground is visible, yellow where only the head of someone standing there would be. Glass, grates, leaves and whatever is missing on the map don't block either of them. A closed door does, though players walk through it, as the map can't open it.
+- **Plans and recordings** are in the table `map3d_saves`, up to 200 of them. The whole clan can open them, and those with access to maps save and delete them. A plan is the structures. A recording is where everyone in the room went, four times a second for up to 15 minutes, with what they put up and threw. Only the one who opened a recording sees it play.
+
 ## Access
 
 Everyone in the clan can look at the site, notes about players excepted. The leader and colonels can also change everything, and only they decide what the others may change: on `/admin?tab=access` they open functions to a player one by one (squads, clan wars, maps, tags, notes, other players' gear, settings). The list of functions is in `src/lib/members/access.ts`. A player who leaves the clan loses what was opened to them, also if they join again.
