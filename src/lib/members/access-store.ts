@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
-import { playerAccess, players } from "@/lib/db/schema";
+import { map3dLinks, playerAccess, players } from "@/lib/db/schema";
 import type { ClanRank } from "@/lib/stalzone/types";
 import {
   ALL_PERMISSIONS,
@@ -100,6 +100,23 @@ export const writeAccess = (
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
-/** For a player who left: they don't get it back by joining again. */
-export const removeAccess = (tx: Tx, playerUuid: string) =>
-  tx.delete(playerAccess).where(eq(playerAccess.playerUuid, playerUuid));
+/**
+ * For a player who left: they don't get it back by joining again. Their lobbies close too, or they
+ * could stay on the 3D map as a guest of their own.
+ */
+export async function removeAccess(tx: Tx, playerUuid: string) {
+  await tx.delete(playerAccess).where(eq(playerAccess.playerUuid, playerUuid));
+  const theirCharacter = tx
+    .select({ id: players.characterId })
+    .from(players)
+    .where(eq(players.uuid, playerUuid));
+  await tx
+    .update(map3dLinks)
+    .set({ closedAt: new Date() })
+    .where(
+      and(
+        inArray(map3dLinks.ownerId, theirCharacter),
+        isNull(map3dLinks.closedAt),
+      ),
+    );
+}

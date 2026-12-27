@@ -19,6 +19,7 @@ import type { ArtefactEntry, GearKind, GearSource } from "../gear/gear";
 import type { Totals } from "../gear/properties";
 import type { AbsenceKind, StageMark } from "../kv/kv";
 import type { MapPlan } from "../maps/maps";
+import type { GuestDecision } from "../map3d/guests";
 import type { SaveData, SaveKind } from "../map3d/saves";
 import type { Permission } from "../members/access";
 import type { Lineup } from "../squads/lineup";
@@ -160,6 +161,42 @@ export const map3dSaves = pgTable("map3d_saves", {
   createdAt: timestampTz("created_at").notNull().defaultNow(),
   updatedAt: timestampTz("updated_at").notNull().defaultNow(),
 });
+
+/** Whoever opens one can ask to be let onto the 3D map without an account. */
+export const map3dLinks = pgTable("map3d_links", {
+  id: text("id").primaryKey(),
+  /** What the address has. Everyone in the clan may know the id, but not this. */
+  token: text("token").notNull().unique(),
+  name: text("name").notNull(),
+  /** Nobody comes in by a closed one, whoever was let in by it included. */
+  closedAt: timestampTz("closed_at"),
+  /** The character of the one who made it, as names change. */
+  ownerId: text("owner_id"),
+  createdBy: text("created_by").notNull(),
+  createdAt: timestampTz("created_at").notNull().defaultNow(),
+});
+
+export const map3dGuests = pgTable(
+  "map3d_guests",
+  {
+    id: text("id").primaryKey(),
+    linkId: text("link_id")
+      .notNull()
+      .references(() => map3dLinks.id, { onDelete: "cascade" }),
+    /** Of the secret that only the guest's browser has. */
+    secretHash: text("secret_hash").notNull(),
+    name: text("name").notNull(),
+    decision: text("decision")
+      .$type<GuestDecision>()
+      .notNull()
+      .default("waiting"),
+    /** Null for somebody admitted: for good. */
+    expiresAt: timestampTz("expires_at"),
+    decidedBy: text("decided_by"),
+    requestedAt: timestampTz("requested_at").notNull().defaultNow(),
+  },
+  (table) => [index("map3d_guests_link_id_idx").on(table.linkId)],
+);
 
 /** Clan-wide settings, changed on the admin page. */
 export const settings = pgTable("settings", {

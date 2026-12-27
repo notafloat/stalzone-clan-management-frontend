@@ -1,6 +1,6 @@
 import { Group, Ray, Vector3 } from "three";
 import { STANCES, type Stance, type Vec3 } from "@/lib/map3d/field";
-import { FlightLine } from "./gear";
+import { PathLine } from "./gear";
 import { HEIGHTS } from "./walker";
 import type { Hit } from "./world";
 
@@ -40,8 +40,8 @@ export class Ruler {
   report: RulerReport | null = null;
   private from: End | null = null;
   private to: End | null = null;
-  private readonly free = new FlightLine(GREEN);
-  private readonly blocked = new FlightLine(RED);
+  private readonly free = new PathLine(GREEN);
+  private readonly blocked = new PathLine(RED);
 
   constructor() {
     this.group.add(this.free.group, this.blocked.group);

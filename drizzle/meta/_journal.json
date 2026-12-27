@@ -141,6 +141,20 @@
       "when": 1798323653286,
       "tag": "0019_cuddly_amazoness",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798370935001,
+      "tag": "0020_dizzy_charles_xavier",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798374404336,
+      "tag": "0021_slippery_dragon_man",
+      "breakpoints": true
     }
   ]
 }

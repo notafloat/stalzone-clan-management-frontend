@@ -1,7 +1,7 @@
 import { Group, Vector3 } from "three";
 import { poseAt, type Recording } from "@/lib/map3d/recording";
 import { grenadeOf } from "@/lib/map3d/field";
-import { Effects } from "./effects";
+import { Effects, type FloorUnder } from "./effects";
 import { Structures, type StructureLooks } from "./gear";
 import { People } from "./people";
 
@@ -12,7 +12,7 @@ export class Replay {
   readonly group = new Group();
   readonly structures: Structures;
   readonly people = new People();
-  readonly effects = new Effects();
+  readonly effects: Effects;
   time = 0;
   speed = 1;
   isPlaying = true;
@@ -24,8 +24,10 @@ export class Replay {
   constructor(
     readonly recording: Recording,
     looks: StructureLooks,
+    floorUnder: FloorUnder,
   ) {
     this.structures = new Structures(looks);
+    this.effects = new Effects(floorUnder);
     this.group.add(
       this.structures.group,
       this.effects.group,
@@ -76,7 +78,10 @@ export class Replay {
       }
       if (message.t === "put") this.structures.add(message.placed);
       if (message.t === "remove") {
-        for (const id of message.ids) this.structures.remove(id);
+        for (const id of message.ids) {
+          this.structures.remove(id);
+          this.effects.remove(id);
+        }
       }
       if (message.t === "loaded") this.structures.replaceAll(message.placed);
       hasBuilt ||= ["put", "remove", "loaded"].includes(message.t);

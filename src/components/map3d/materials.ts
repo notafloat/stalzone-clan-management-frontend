@@ -5,11 +5,14 @@ import {
   GLSL3,
   RawShaderMaterial,
   Vector3,
+  Vector4,
   type CubeTexture,
   type DataArrayTexture,
   type Texture,
 } from "three";
+import { MAX_ENEMIES } from "@/lib/map3d/field";
 import type { PartKind } from "@/lib/map3d/manifest";
+import { UP_DOWN_SLOPE } from "./enemies";
 
 /** Where nothing is drawn, and what far things fade into. */
 export const SKY = new Color("#a9b4bd");
@@ -39,6 +42,7 @@ void main() {
 
 const FRAGMENT = /* glsl */ `
 precision highp float;
+precision highp sampler2D;
 precision highp sampler2DArray;
 precision highp samplerCube;
 uniform vec3 uCamera;
@@ -52,6 +56,19 @@ uniform float uCut;
 uniform samplerCube uSight;
 uniform vec3 uSightAt;
 uniform float uSightFar;
+/** Which way, and the cosine of how far to each side. */
+uniform vec3 uSightSector;
+#ifdef WATCHED
+/** What each enemy sees, as distances, in rows. */
+uniform sampler2D uWatch;
+uniform float uWatchRows;
+uniform int uWatchCount;
+/** The last number is zero while there is nothing to go by. */
+uniform vec4 uWatchAt[MAX_WATCHING];
+/** Which way, and how far to a side at one metre ahead. */
+uniform vec3 uWatchWay[MAX_WATCHING];
+uniform float uWatchFar;
+#endif
 #ifdef GROUND
 uniform sampler2D uGround;
 #else
@@ -78,6 +95,24 @@ bool isSeen(vec3 point) {
   float away = length(look);
   vec3 parts = texture(uSight, look).rgb;
   float first = dot(parts, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * uSightFar;
+  return away < first + 0.08 + away * 0.004;
+}
+#endif
+
+#ifdef WATCHED
+bool isWatched(int i, vec3 point) {
+  vec3 look = point - uWatchAt[i].xyz;
+  vec3 way = uWatchWay[i];
+  float ahead = dot(look.xz, way.xy);
+  float away = length(look);
+  if (ahead < 0.05 || away > uWatchFar) return false;
+  float side = look.z * way.x - look.x * way.y;
+  vec2 place = vec2(side / way.z, look.y / UP_DOWN_SLOPE) / ahead;
+  if (max(abs(place.x), abs(place.y)) > 0.998) return false;
+  vec2 tile = vec2(float(i % int(uWatchRows)), float(i / int(uWatchRows)));
+  vec3 parts =
+    textureLod(uWatch, (tile + place * 0.5 + 0.5) / uWatchRows, 0.0).rgb;
+  float first = dot(parts, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * uWatchFar;
   return away < first + 0.08 + away * 0.004;
 }
 #endif
@@ -126,14 +161,38 @@ void main() {
   if (length(fromEye) < uSightFar) {
     // On a floor somebody can stand, so what counts is their feet and their head.
     bool isFloor = normal.y > 0.5;
+    vec2 flatWay = fromEye.xz / max(length(fromEye.xz), 0.001);
+    float ahead = dot(fromEye.xz, uSightSector.xy);
+    bool isInSector = uSightSector.z < -1.0
+      || (dot(flatWay, uSightSector.xy) > uSightSector.z
+        && abs(fromEye.y) < ahead * UP_DOWN_SLOPE);
     bool isPlain = isFloor
       ? isSeen(vWorld + vec3(0.0, 0.25, 0.0))
       : dot(normal, fromEye) < 0.0 && isSeen(vWorld + normal * 0.2);
     bool isHeadOnly = isFloor && !isPlain && isSeen(vWorld + vec3(0.0, 1.6, 0.0));
-    if (isPlain) colour = mix(colour, vec3(0.08, 0.8, 0.22), 0.42);
+    if (!isInSector) colour *= 0.4;
+    else if (isPlain) colour = mix(colour, vec3(0.08, 0.8, 0.22), 0.42);
     else if (isHeadOnly) colour = mix(colour, vec3(1.0, 0.6, 0.02), 0.45);
     else colour *= 0.4;
   }
+#endif
+
+#ifdef WATCHED
+  bool isStoodOn = normal.y > 0.5;
+  bool isInView = false;
+  bool isHeadInView = false;
+  for (int i = 0; i < uWatchCount && !isInView; i++) {
+    if (uWatchAt[i].w < 0.5) continue;
+    if (isStoodOn) {
+      isInView = isWatched(i, vWorld + vec3(0.0, 0.25, 0.0));
+      isHeadInView =
+        isHeadInView || isWatched(i, vWorld + vec3(0.0, 1.6, 0.0));
+    } else if (dot(normal, vWorld - uWatchAt[i].xyz) < 0.0) {
+      isInView = isWatched(i, vWorld + normal * 0.2);
+    }
+  }
+  if (isInView) colour = mix(colour, vec3(1.0, 0.06, 0.03), 0.38);
+  else if (isHeadInView) colour = mix(colour, vec3(1.0, 0.6, 0.02), 0.38);
 #endif
 
   float fromCamera = distance(vWorld, uCamera);
@@ -175,6 +234,17 @@ export function createUniforms(unitsPerUv: number) {
     uSight: { value: null as CubeTexture | null },
     uSightAt: { value: new Vector3() },
     uSightFar: { value: 1 },
+    uSightSector: { value: new Vector3(0, -1, -2) },
+    uWatch: { value: null as Texture | null },
+    uWatchRows: { value: 1 },
+    uWatchCount: { value: 0 },
+    uWatchAt: {
+      value: Array.from({ length: MAX_ENEMIES }, () => new Vector4()),
+    },
+    uWatchWay: {
+      value: Array.from({ length: MAX_ENEMIES }, () => new Vector3()),
+    },
+    uWatchFar: { value: 1 },
     uLayers: { value: null as DataArrayTexture | null },
     uGround: { value: null as Texture | null },
     uUvScale: { value: 1 / unitsPerUv },
@@ -209,7 +279,11 @@ function createMaterial(
       ...uniforms,
       ...(name === "ground" && { uUvScale: { value: 1 / 32_000 } }),
     },
-    defines: define ? { [define]: "" } : {},
+    defines: {
+      UP_DOWN_SLOPE: UP_DOWN_SLOPE.toFixed(4),
+      MAX_WATCHING: MAX_ENEMIES,
+      ...(define && { [define]: "" }),
+    } as Record<string, string | number>,
     side: sideOf(name),
     transparent: isGlass,
     depthWrite: !isGlass,
@@ -223,6 +297,14 @@ export function createMaterials(uniforms: MapUniforms) {
     cutout: createMaterial(uniforms, "cutout", "CUTOUT"),
     glass: createMaterial(uniforms, "glass", "GLASS"),
   };
+  function mark(name: "SIGHT" | "WATCHED", isOn: boolean) {
+    for (const material of Object.values(materials)) {
+      if (isOn === name in material.defines) continue;
+      if (isOn) material.defines[name] = "";
+      else delete material.defines[name];
+      material.needsUpdate = true;
+    }
+  }
   return {
     ...materials,
     of: (kind: PartKind | "ground") => materials[MATERIAL_OF[kind]],
@@ -240,14 +322,9 @@ export function createMaterials(uniforms: MapUniforms) {
       }
     },
     /** Marks what is seen from a place. */
-    setSight(isOn: boolean) {
-      for (const material of Object.values(materials)) {
-        if (isOn === "SIGHT" in material.defines) continue;
-        if (isOn) material.defines.SIGHT = "";
-        else delete material.defines.SIGHT;
-        material.needsUpdate = true;
-      }
-    },
+    setSight: (isOn: boolean) => mark("SIGHT", isOn),
+    /** Marks what the enemies see. */
+    setWatched: (isOn: boolean) => mark("WATCHED", isOn),
     dispose() {
       for (const material of Object.values(materials)) material.dispose();
     },

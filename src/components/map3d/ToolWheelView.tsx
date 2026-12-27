@@ -1,12 +1,34 @@
 import {
   countPlaced,
   GRENADES,
+  isInstant,
   STRUCTURES,
   type Box,
   type Placed,
   type StructureKind,
 } from "@/lib/map3d/field";
-import { WHEEL_HOLE, WHEEL_RADIUS, WHEELS, type WheelView } from "./tool-wheel";
+import { formatZooms, scopeOf, type ScopeId } from "@/lib/map3d/weapons";
+import { Icon } from "@/components/ui/Icon";
+import {
+  CONTENT_COPY,
+  DELETE,
+  HOME_PIN,
+  OPEN_WITH,
+  PERSON,
+  REDO,
+  SYNC,
+  UNDO,
+  VISIBILITY,
+} from "@/components/ui/icons";
+import { enemyAfter, type Action } from "./actions";
+import {
+  isAction,
+  isScope,
+  WHEEL_HOLE,
+  WHEEL_RADIUS,
+  type Choice,
+  type WheelView,
+} from "./tool-wheel";
 import type { Tool } from "./tools";
 
 const SIZE = WHEEL_RADIUS * 2;
@@ -63,7 +85,53 @@ function StructurePicture({ kind }: { kind: StructureKind }) {
   );
 }
 
-function describe(tool: Tool, placed: readonly Placed[]) {
+const ACTIONS: Record<Action, { label: string; path?: string }> = {
+  "act-move": { label: "Переставить", path: OPEN_WITH },
+  "act-left": { label: "Влево 45°", path: UNDO },
+  "act-right": { label: "Вправо 45°", path: REDO },
+  "act-face": { label: "Лицом ко мне", path: PERSON },
+  "act-stand": { label: "Стоя" },
+  "act-crouch": { label: "Присед" },
+  "act-prone": { label: "Лёжа" },
+  "act-see": { label: "Его обзор", path: VISIBILITY },
+  "act-copy": { label: "Ещё такую", path: CONTENT_COPY },
+  "act-remove": { label: "Убрать", path: DELETE },
+  "act-again": { label: "Повторить", path: SYNC },
+  "act-origin": { label: "К месту броска", path: HOME_PIN },
+};
+
+function describeAction(action: Action) {
+  const { label, path } = ACTIONS[action];
+  const enemy = enemyAfter(action);
+  return {
+    label,
+    detail: "",
+    isFull: false,
+    picture: path ? (
+      <Icon path={path} size={26} className="mb-0.5" />
+    ) : (
+      enemy && <StructurePicture kind={enemy} />
+    ),
+  };
+}
+
+function describeScope(id: ScopeId) {
+  const { label, look, zooms } = scopeOf(id);
+  return {
+    label,
+    detail: look === "iron" ? "" : formatZooms(zooms),
+    isFull: false,
+    picture: null,
+  };
+}
+
+function describe(choice: Choice, placed: readonly Placed[]) {
+  if (isAction(choice)) return describeAction(choice);
+  if (isScope(choice)) return describeScope(choice);
+  return describeTool(choice, placed);
+}
+
+function describeTool(tool: Tool, placed: readonly Placed[]) {
   const structure = STRUCTURES.find(({ id }) => id === tool);
   if (structure) {
     const { id, limit, short } = structure;
@@ -80,7 +148,7 @@ function describe(tool: Tool, placed: readonly Placed[]) {
   const { id, label, radius, seconds, colour } = grenade;
   return {
     label,
-    detail: id === "thunder" ? `${radius} м` : `${radius} м · ${seconds} с`,
+    detail: isInstant(id) ? `${radius} м` : `${radius} м · ${seconds} с`,
     isFull: false,
     picture: (
       <span
@@ -96,13 +164,12 @@ function describe(tool: Tool, placed: readonly Placed[]) {
  * The same tools are buttons under the map.
  */
 export function ToolWheelView({
-  view: { kind, at, chosen },
+  view: { kind, title, choices, at, chosen },
   placed,
 }: {
   view: WheelView;
   placed: readonly Placed[];
 }) {
-  const { title, tools } = WHEELS[kind];
   const picked = chosen && describe(chosen, placed);
   return (
     <div
@@ -115,12 +182,12 @@ export function ToolWheelView({
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="absolute inset-0 overflow-visible"
       >
-        {tools.map((tool, index) => (
+        {choices.map((choice, index) => (
           <path
-            key={tool}
-            d={slicePath(index, tools.length)}
+            key={choice}
+            d={slicePath(index, choices.length)}
             className={
-              tool === chosen
+              choice === chosen
                 ? "fill-primary-container"
                 : "fill-surface-container/92"
             }
@@ -133,15 +200,17 @@ export function ToolWheelView({
           className="fill-surface-container/92"
         />
       </svg>
-      {tools.map((tool, index) => {
-        const item = describe(tool, placed);
+      {choices.map((choice, index) => {
+        const item = describe(choice, placed);
         if (!item) return null;
-        const angle = (index / tools.length) * Math.PI * 2;
+        const angle = (index / choices.length) * Math.PI * 2;
         return (
           <div
-            key={tool}
+            key={choice}
             className={`absolute flex w-24 -translate-1/2 flex-col items-center text-center ${
-              tool === chosen ? "text-on-primary-container" : "text-on-surface"
+              choice === chosen
+                ? "text-on-primary-container"
+                : "text-on-surface"
             }`}
             style={{
               left: WHEEL_RADIUS + Math.sin(angle) * LABEL_AT,
@@ -150,11 +219,13 @@ export function ToolWheelView({
           >
             {item.picture}
             <span className="text-label-large">{item.label}</span>
-            <span
-              className={`font-mono text-label-small ${item.isFull ? "text-error" : "opacity-75"}`}
-            >
-              {item.detail}
-            </span>
+            {item.detail && (
+              <span
+                className={`font-mono text-label-small ${item.isFull ? "text-error" : "opacity-75"}`}
+              >
+                {item.detail}
+              </span>
+            )}
           </div>
         );
       })}

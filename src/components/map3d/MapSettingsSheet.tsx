@@ -11,6 +11,7 @@ import {
   VIEW_STEPS,
   type MapSettings,
 } from "@/lib/map3d/settings";
+import { formatZooms, GUN, SCOPES } from "@/lib/map3d/weapons";
 
 const formatNumber = (value: number) =>
   value.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
@@ -205,16 +206,111 @@ export function MapSettingsSheet({
 
         <section className={SECTION}>
           <h3 className="text-title-small">Гранаты</h3>
-          <Slider
-            label="Сила броска"
-            unit="м/с"
-            value={settings.throwSpeed}
-            limits={LIMITS.throwSpeed}
-            onChange={(throwSpeed) => onChange({ throwSpeed })}
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 text-body-medium">
+            <input
+              type="checkbox"
+              checked={settings.showsThrowLine}
+              onChange={(event) =>
+                onChange({ showsThrowLine: event.target.checked })
+              }
+              className="size-5 flex-none cursor-pointer accent-primary"
+            />
+            Показывать траекторию броска
+          </label>
+          <SegmentedButton
+            label="Чьи гранаты"
+            options={[
+              { value: "allies", label: "Свои" },
+              { value: "enemies", label: "Вражеские" },
+            ]}
+            value={settings.seenBy}
+            onChange={(seenBy) => onChange({ seenBy })}
           />
           <p className={HINT}>
-            Радиус и время действия — из базы предметов игры. Дальность броска
-            подобрана на глаз.
+            В игре «Напалм», «Подорожник» и «Вонючка» выглядят по-разному у
+            своих и у врагов. Здесь можно посмотреть на те и другие.
+          </p>
+        </section>
+
+        <section className={SECTION}>
+          <h3 className="text-title-small">Оружие</h3>
+          <div
+            role="group"
+            aria-label="Прицел"
+            className="flex flex-wrap gap-2"
+          >
+            {SCOPES.map(({ id, label, look, zooms }) => (
+              <FilterChip
+                key={id}
+                isSelected={id === settings.scope}
+                onClick={() => onChange({ scope: id })}
+              >
+                {label}
+                {look !== "iron" && ` ${formatZooms(zooms)}`}
+              </FilterChip>
+            ))}
+          </div>
+          <Slider
+            label="Скорость подствольной гранаты"
+            unit="м/с"
+            value={settings.roundSpeed}
+            limits={LIMITS.roundSpeed}
+            onChange={(roundSpeed) => onChange({ roundSpeed })}
+          />
+          <p className={HINT}>
+            {GUN.label} — клавиша 5, прицелы на прогулке — T. Темп, разброс,
+            отдача и кратность взяты из базы предметов игры. Скорости
+            подствольной гранаты там нет: сравните, куда она падает в игре, и
+            поправьте ползунком.
+          </p>
+        </section>
+
+        <section className={SECTION}>
+          <h3 className="text-title-small">Враги</h3>
+          <SegmentedButton
+            label="Когда враги стреляют"
+            options={[
+              { value: "seen", label: "Видят цель" },
+              { value: "always", label: "Всегда" },
+              { value: "off", label: "Никогда" },
+            ]}
+            value={settings.enemyFire}
+            onChange={(enemyFire) => onChange({ enemyFire })}
+          />
+          <SegmentedButton
+            label="Где показывать обзор врагов"
+            options={[
+              { value: "map", label: "Сверху и в полёте" },
+              { value: "everywhere", label: "Везде" },
+              { value: "off", label: "Нет" },
+            ]}
+            value={settings.enemyView}
+            onChange={(enemyView) => onChange({ enemyView })}
+          />
+          <Slider
+            label="Угол обзора врага"
+            unit="°"
+            value={settings.enemySector}
+            limits={LIMITS.enemySector}
+            onChange={(enemySector) => onChange({ enemySector })}
+          />
+          <label className="flex min-h-10 cursor-pointer items-center gap-3 text-body-medium">
+            <input
+              type="checkbox"
+              checked={settings.hasShotSound}
+              onChange={(event) =>
+                onChange({ hasShotSound: event.target.checked })
+              }
+              className="size-5 flex-none cursor-pointer accent-primary"
+            />
+            Звук выстрелов
+          </label>
+          <p className={HINT}>
+            Красным — всё, что враг видит напрямую из головы, жёлтым — места,
+            где он увидит только голову стоящего. Туда он и стреляет: «Видят
+            цель» — когда там кто-то есть, «Всегда» — простреливает постоянно.
+            Видит он не дальше вашей дальности прорисовки и не шире 110°, как и
+            в игре. «Завеса» его закрывает, но цветом это не отмечается.
           </p>
         </section>
 

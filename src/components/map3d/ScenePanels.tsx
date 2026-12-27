@@ -185,6 +185,7 @@ export function RulerPanel({
 
 export function SightPanel({
   stance,
+  isEnemy,
   metres,
   fold,
   onStance,
@@ -192,15 +193,18 @@ export function SightPanel({
   onClose,
 }: {
   stance: Stance;
+  /** Then it is where the enemy looks, and only they can be turned. */
+  isEnemy: boolean;
   metres: number;
   fold?: Fold;
   onStance: (stance: Stance) => void;
   onHere: () => void;
   onClose: () => void;
 }) {
+  const title = isEnemy ? "Обзор врага" : "Обзор с позиции";
   const header = (
     <PanelHeader
-      title="Обзор с позиции"
+      title={title}
       fold={fold}
       closeLabel="Убрать обзор"
       onClose={onClose}
@@ -208,25 +212,27 @@ export function SightPanel({
   );
   if (fold && !fold.isOpen) {
     return (
-      <section aria-label="Обзор с позиции" className={panelLook(fold)}>
+      <section aria-label={title} className={panelLook(fold)}>
         {header}
       </section>
     );
   }
   return (
-    <section aria-label="Обзор с позиции" className={panelLook(fold)}>
+    <section aria-label={title} className={panelLook(fold)}>
       {header}
-      <div className="flex flex-wrap gap-1.5">
-        {STANCES.map((option) => (
-          <FilterChip
-            key={option}
-            isSelected={option === stance}
-            onClick={() => onStance(option)}
-          >
-            {STANCE_NAMES[option]}
-          </FilterChip>
-        ))}
-      </div>
+      {!isEnemy && (
+        <div className="flex flex-wrap gap-1.5">
+          {STANCES.map((option) => (
+            <FilterChip
+              key={option}
+              isSelected={option === stance}
+              onClick={() => onStance(option)}
+            >
+              {STANCE_NAMES[option]}
+            </FilterChip>
+          ))}
+        </div>
+      )}
       <ul className="m-0 flex list-none flex-col gap-1 p-0 text-body-small">
         {[
           ["#2fbf5c", "видно целиком"],

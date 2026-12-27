@@ -108,34 +108,44 @@ function setLead(room, id) {
   tellRoom(room, { t: "lead", id });
 }
 
+/** Why they can't change or remove it, or null if they can. */
+const whyNotTheirs = ({ by }, person) =>
+  by === person.name || person.canClear
+    ? null
+    : `Это поставил ${by}: менять и убирать может он сам или те, у кого есть доступ к картам`;
+
 const handlers = {
   pose(room, person, { pose }) {
     person.pose = pose;
     room.moved.add(person.id);
   },
   put(room, person, { placed }) {
-    const refusal = room.placed.some(({ id }) => id === placed.id)
-      ? "Эта постройка уже стоит"
-      : whyNotPlaced(room.placed, placed.kind);
+    // Something that already stands is moved, turned or changed this way.
+    const before = room.placed.find(({ id }) => id === placed.id);
+    const others = room.placed.filter((other) => other !== before);
+    const refusal =
+      (before && whyNotTheirs(before, person)) ??
+      whyNotPlaced(others, placed.kind);
     if (refusal) {
       send(person, { t: "refused", text: refusal, id: placed.id });
       return;
     }
-    const mine = { ...placed, by: person.name };
-    room.placed.push(mine);
+    const mine = { ...placed, by: before?.by ?? person.name };
+    room.placed = [...others, mine];
     tellRoom(room, { t: "put", placed: mine });
   },
   remove(room, person, { id }) {
-    const placed = room.placed.find((other) => other.id === id);
-    if (!placed) return;
-    if (placed.by !== person.name && !person.canClear) {
-      send(person, {
-        t: "refused",
-        text: `Это поставил ${placed.by}: убрать может он сам или те, у кого есть доступ к картам`,
-      });
+    const thing =
+      room.placed.find((other) => other.id === id) ??
+      room.thrown.find(({ thrown }) => thrown.id === id)?.thrown;
+    if (!thing) return;
+    const refusal = whyNotTheirs(thing, person);
+    if (refusal) {
+      send(person, { t: "refused", text: refusal });
       return;
     }
-    room.placed = room.placed.filter((other) => other !== placed);
+    room.placed = room.placed.filter((other) => other !== thing);
+    room.thrown = room.thrown.filter(({ thrown }) => thrown !== thing);
     tellRoom(room, { t: "remove", ids: [id] });
   },
   clear(room, person) {
@@ -153,6 +163,9 @@ const handlers = {
   },
   ping(room, person, { at }) {
     tellRoom(room, { t: "ping", at, by: person.name });
+  },
+  shot(room, person, shot) {
+    tellRoom(room, shot, person.socket);
   },
   load(room, person, { layout }) {
     if (!person.canClear) {
@@ -250,7 +263,10 @@ function join(socket, claims) {
 
   socket.isAlive = true;
   socket.on("pong", () => (socket.isAlive = true));
-  socket.endsAt = Date.now() + MAX_CONNECTION_MS;
+  socket.endsAt = Math.min(
+    Date.now() + MAX_CONNECTION_MS,
+    claims.endsAt ?? Infinity,
+  );
 }
 
 const http = createServer((_req, res) => {

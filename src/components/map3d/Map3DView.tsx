@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import {
   changeMapSave,
   createMapSave,
@@ -25,7 +31,10 @@ import { button, chip, ICON_BUTTON } from "@/components/ui/styles";
 import {
   countPlaced,
   GRENADES,
+  isInstant,
+  isRound,
   parseLayout,
+  stanceOfEnemy,
   STRUCTURES,
   type Person,
   type Placed,
@@ -43,12 +52,16 @@ import type { NewSave, SaveInfo } from "@/lib/map3d/saves";
 import {
   gameCoordinates,
   MODES,
+  showsEnemyView,
+  toggleEnemyView,
   type MapSettings,
   type Mode,
 } from "@/lib/map3d/settings";
+import { GUN } from "@/lib/map3d/weapons";
 import { pluralRu } from "@/lib/plural";
 import { useMediaQuery } from "@/lib/use-media-query";
-import type { MapEngine, SceneState } from "./engine";
+import type { WeaponState } from "./arsenal";
+import type { Hud, MapEngine, SceneState } from "./engine";
 import { LiveConnection, type LiveStatus } from "./live";
 import { MapSettingsSheet } from "./MapSettingsSheet";
 import { SavesSheet } from "./SavesSheet";
@@ -72,6 +85,7 @@ import type { WheelView } from "./tool-wheel";
 import { ToolWheelView } from "./ToolWheelView";
 import { colourOf, keyOf, type Tool } from "./tools";
 import { TouchControls } from "./TouchControls";
+import { WeaponOverlay } from "./WeaponOverlay";
 
 export type RoomOption = { id: string; label: string };
 
@@ -86,20 +100,25 @@ const NO_SCENE: SceneState = {
 const MODE_HINTS: Record<Mode, { mouse: string; touch: string }> = {
   top: {
     mouse:
-      "Тяните карту мышью, колесо — масштаб, Q и E — поворот. Двойной клик — встать туда и пойти. C — постройки, G — гранаты.",
+      "Тяните карту мышью, колесо — масштаб, Q и E — поворот. Двойной клик — встать туда и пойти. C — постройки, G — гранаты, B — враги, зажатая правая кнопка на объекте — действия с ним.",
     touch: "Тяните одним пальцем, двумя — масштаб и поворот.",
   },
   fly: {
     mouse:
-      "WASD — лететь, Space и Q — вверх и вниз, Shift — быстрее. C — постройки, G — гранаты, Alt — курсор.",
+      "WASD — лететь, Space и Q — вверх и вниз, Shift — быстрее. C — постройки, G — гранаты, B — враги, зажатая правая кнопка на объекте — действия, Alt — курсор.",
     touch: "Слева — движение, по экрану — обзор.",
   },
   walk: {
     mouse:
-      "WASD — идти, Shift — бег, Space — прыжок или встать, Ctrl — присед, Z — лечь, F — трос. C — постройки, G — гранаты, Tab — метка, Alt — курсор.",
+      "WASD — идти, Shift — бег, Space — прыжок, уступ или лестница, Ctrl — присед, Z — лечь, F — трос, H — вид со стороны. 4 — граната, 5 — автомат, 6 — подствольник, G — бросить сразу, зажатая — выбор. C — постройки, B — враги, зажатая правая кнопка на объекте — действия, Tab — метка, Alt — курсор.",
     touch: "Слева — движение, по экрану — обзор.",
   },
 };
+
+function switchEnemyView(mode: Mode) {
+  const { enemyView } = readMapSettings();
+  saveMapSettings({ enemyView: toggleEnemyView(enemyView, mode) });
+}
 
 /** On the whole screen Ctrl+W can go to the map instead of closing the tab. Not in all browsers. */
 function keepShortcuts() {
@@ -120,15 +139,24 @@ function describeTool(tool: Tool, mode: Mode, placed: readonly Placed[]) {
     const { label, limit } = structure;
     const count = countPlaced(placed, structure.id);
     const turn = mode === "top" ? "R — повернуть" : "R или колесо — повернуть";
+    if (stanceOfEnemy(structure.id)) {
+      return `${label}: врагов ${count} из ${limit}. ${turn}. Стреляет по всему, что видит. O и клик по врагу — его обзор, I — скрыть обзор врагов`;
+    }
     return `${label}: ${count}${limit === null ? "" : ` из ${limit}`}. ${turn}. В игре может ставиться иначе`;
   }
   const grenade = GRENADES.find(({ id }) => id === tool);
   if (grenade) {
-    const { label, radius, seconds, target } = grenade;
-    const time = grenade.id === "thunder" ? "мгновенно" : `${seconds} с`;
-    return `«${label}»: радиус ${radius} м, ${time}, цель — ${target.toLowerCase()}`;
+    const { id, label, radius, seconds, target } = grenade;
+    const time = isInstant(id) ? "мгновенно" : `${seconds} с`;
+    const about = `${isRound(id) ? label : `«${label}»`}: радиус ${radius} м, ${time}, цель — ${target.toLowerCase()}`;
+    if (mode !== "walk") return about;
+    return isRound(id)
+      ? `${about}. Левая кнопка — выстрел, правая — прицелиться, G — другой заряд, 6 — убрать`
+      : `${about}. Зажмите левую кнопку, чтобы прицелиться, отпустите — бросок, 4 — убрать`;
   }
   switch (tool) {
+    case "gun":
+      return `${GUN.label}: левая кнопка — огонь, правая — прицелиться, R — перезарядить, T — прицелы, колесо — кратность, 5 — убрать`;
     case "stand":
       return "Нажмите, где встать";
     case "ping":
@@ -136,9 +164,9 @@ function describeTool(tool: Tool, mode: Mode, placed: readonly Placed[]) {
     case "ruler":
       return "Нажмите, откуда стреляют, а потом цель. Покажу расстояние и есть ли прострел";
     case "sight":
-      return "Нажмите на позицию: подсвечу всё, что с неё видно";
+      return "Нажмите на позицию: подсвечу всё, что с неё видно. На врага — что видит он";
     case "remove":
-      return "Нажмите на постройку, чтобы убрать её";
+      return "Нажмите на постройку или врага, чтобы убрать";
   }
 }
 
@@ -176,11 +204,17 @@ function HudPanel({
   );
 }
 
+const GRIP_HINTS: Record<NonNullable<Hud["grip"]>, string> = {
+  rope: "F или Space — отпустить трос",
+  hang: "Space — залезть или прыгнуть назад, A и D — вдоль уступа, S — отпустить",
+  ladder: "W и S — вверх и вниз, Space — отпустить лестницу",
+};
+
 /** While the map comes, and while there is no floor to stand on yet. */
 function Progress({ store }: { store: HudStore }) {
   const hud = useHud(store);
   const isLoading = !hud || hud.loaded < hud.total;
-  if (!isLoading && !hud.isWaiting && !hud.isOnRope) return null;
+  if (!isLoading && !hud.isWaiting && !hud.grip) return null;
   const share = hud ? percent(hud.loaded, hud.total) : 0;
   return (
     <div
@@ -189,8 +223,8 @@ function Progress({ store }: { store: HudStore }) {
     >
       {hud?.isWaiting
         ? "Карта под ногами загружается — ходить пока нельзя"
-        : hud?.isOnRope
-          ? "F или Space — отпустить трос"
+        : hud?.grip
+          ? GRIP_HINTS[hud.grip]
           : hud
             ? `Загружаю карту: ${share}%`
             : "Загружаю карту…"}
@@ -258,6 +292,7 @@ function useEngine({
   const [isLocked, setIsLocked] = useState(false);
   const [wheel, setWheel] = useState<WheelView | null>(null);
   const [scene, setScene] = useState<SceneState>(NO_SCENE);
+  const [weapon, setWeapon] = useState<WeaponState | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [status, setStatus] = useState<LiveStatus>("off");
   const [people, setPeople] = useState<Person[]>([]);
@@ -266,6 +301,7 @@ function useEngine({
     let isGone = false;
     let engine: MapEngine | null = null;
     let live: LiveConnection | null = null;
+    let shownMode: Mode = "top";
 
     function handleMessage(message: ToBrowser) {
       engine?.receive(message);
@@ -299,10 +335,16 @@ function useEngine({
           },
           onNotice,
           onTool: setTool,
-          onMode: setMode,
+          onMode(next) {
+            shownMode = next;
+            setMode(next);
+          },
+          onEnemyView: () => switchEnemyView(shownMode),
           onLock: setIsLocked,
           onWheel: setWheel,
           onScene: setScene,
+          onWeapon: setWeapon,
+          onScope: (scope) => saveMapSettings({ scope }),
           onRecorded,
           onLoadError(code) {
             setProblem(
@@ -352,6 +394,7 @@ function useEngine({
     isLocked,
     wheel,
     scene,
+    weapon,
     problem,
     status,
     people,
@@ -368,11 +411,21 @@ export type Map3DViewProps = {
   settings: MapSettings;
   /** Which room the player is in. It outlives a change of quality. */
   roomRef: RefObject<string | null>;
+  /** The same, for what is on the screen. */
+  room: string | null;
+  onRoom: (room: string | null) => void;
+  /** Gets a way to go to a room from outside the map. */
+  enterRef: RefObject<((room: string) => void) | null>;
+  /** How many wait in the lobbies, and where to let them in. */
+  waiting: number;
+  lobby: ReactNode;
   me: string;
   /** Null without a database. */
   saves: SaveInfo[] | null;
   /** May save plans and recordings, and open plans for everyone. */
   canEdit: boolean;
+  /** Somebody from outside: nothing of the clan's is shown to them. */
+  isGuest?: boolean;
 };
 
 export function Map3DView({
@@ -380,13 +433,18 @@ export function Map3DView({
   rooms,
   settings,
   roomRef,
+  room,
+  onRoom: setRoom,
+  enterRef,
+  waiting,
+  lobby,
   me,
   saves: initialSaves,
   canEdit,
+  isGuest,
 }: Map3DViewProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<{ text: string } | null>(null);
-  const [room, setRoom] = useState<string | null>(null);
   const [cut, setCut] = useState<number | null>(null);
   const [panel, setPanel] = useState<"people" | "settings" | "saves" | null>(
     null,
@@ -424,6 +482,7 @@ export function Map3DView({
     isLocked,
     wheel,
     scene,
+    weapon,
     problem,
     status,
     people,
@@ -606,6 +665,16 @@ export function Map3DView({
     }
   }
 
+  useEffect(() => {
+    enterRef.current = (next) => {
+      if (next !== roomRef.current) changeRoom(next);
+      setPanel("people");
+    };
+    return () => {
+      enterRef.current = null;
+    };
+  });
+
   function changeCut(height: number | null) {
     setCut(height);
     engine?.setCut(height);
@@ -631,6 +700,9 @@ export function Map3DView({
   const range = engine?.cutRange;
   /** The wheels have these, but there are none on a touch screen. What is chosen always shows. */
   const isInRow = (id: Tool) => isTouch || tool === id;
+  const hasWeapons = mode === "walk" && !isTouch && !replay;
+  const isRoundOut =
+    tool !== null && GRENADES.some(({ id }) => id === tool && isRound(id));
   const toolButton = (id: Tool, label: string, detail?: string) => {
     const key = keyOf(id);
     return (
@@ -671,7 +743,8 @@ export function Map3DView({
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       />
-      {isLocked && (
+      {weapon && <WeaponOverlay weapon={weapon} />}
+      {isLocked && !weapon?.isAimed && (
         <span
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-1/2 size-1.5 -translate-1/2 rounded-full bg-white shadow-[0_0_0_1.5px_rgb(0_0_0/0.6)]"
@@ -727,12 +800,13 @@ export function Map3DView({
             !(isTouch && unfolded === "ruler" && scene.ruler) && (
               <SightPanel
                 fold={foldOf("sight")}
-                stance={scene.sight}
+                stance={scene.sight.stance}
+                isEnemy={scene.sight.isEnemy}
                 metres={Math.min(viewMetres, 300)}
                 onStance={(stance) => engine?.look(stance)}
                 onHere={() => {
                   engine?.clearSight();
-                  engine?.look(scene.sight!);
+                  engine?.look(scene.sight!.stance);
                 }}
                 onClose={() => engine?.clearSight()}
               />
@@ -757,17 +831,27 @@ export function Map3DView({
                   {people.length + 1}
                 </span>
               )}
+              {waiting > 0 && (
+                <span
+                  title={`Ждут в лобби: ${waiting}`}
+                  className="absolute right-0.5 bottom-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 font-mono text-label-small text-on-error"
+                >
+                  {waiting}
+                </span>
+              )}
             </button>
-            <button
-              type="button"
-              title="Планы и записи"
-              aria-label="Планы и записи"
-              disabled={!engine}
-              onClick={() => setPanel("saves")}
-              className={`${ICON_BUTTON} size-10`}
-            >
-              <Icon path={FOLDER} />
-            </button>
+            {!isGuest && (
+              <button
+                type="button"
+                title="Планы и записи"
+                aria-label="Планы и записи"
+                disabled={!engine}
+                onClick={() => setPanel("saves")}
+                className={`${ICON_BUTTON} size-10`}
+              >
+                <Icon path={FOLDER} />
+              </button>
+            )}
             {!replay && (
               <RecordButton
                 store={hud}
@@ -813,10 +897,13 @@ export function Map3DView({
             <PeoplePanel
               rooms={rooms}
               room={room}
+              lobby={lobby}
               status={status}
               people={people}
               lead={lead}
-              canLead={canEdit || (room !== null && room !== CLAN_ROOM)}
+              canLead={
+                !isGuest && (canEdit || (room !== null && room !== CLAN_ROOM))
+              }
               onLead={() => engine?.toggleLead()}
               onRoom={changeRoom}
               onGoTo={(id) => engine?.goTo(id)}
@@ -962,6 +1049,22 @@ export function Map3DView({
             {toolButton("ping", "Метка")}
             {toolButton("ruler", "Линейка")}
             {toolButton("sight", "Обзор")}
+            {placed.some(({ kind }) => stanceOfEnemy(kind)) && (
+              <button
+                type="button"
+                aria-pressed={showsEnemyView(settings.enemyView, mode)}
+                title="Показать или скрыть, что видят враги"
+                onClick={() => switchEnemyView(mode)}
+                className={chip(showsEnemyView(settings.enemyView, mode))}
+              >
+                {!isTouch && (
+                  <span className="font-mono text-label-medium opacity-60">
+                    I
+                  </span>
+                )}
+                Обзор врагов
+              </button>
+            )}
             {!replay && (
               <>
                 {STRUCTURES.filter(({ id }) => isInRow(id)).map(
@@ -974,15 +1077,17 @@ export function Map3DView({
                         : `${countPlaced(placed, id)}/${limit}`,
                     ),
                 )}
-                {GRENADES.filter(({ id }) => isInRow(id)).map(({ id, label }) =>
-                  toolButton(id, label),
-                )}
+                {hasWeapons && toolButton("gun", GUN.label)}
+                {hasWeapons && !isRoundOut && toolButton("vog", "Подствольник")}
+                {GRENADES.filter(({ id }) =>
+                  isRound(id) ? tool === id : isInRow(id),
+                ).map(({ id, label }) => toolButton(id, label))}
                 {placed.length > 0 && toolButton("remove", "Убрать")}
                 {placed.length > 0 && (
                   <button
                     type="button"
                     onClick={() => {
-                      const count = `${placed.length} ${pluralRu(placed.length, ["постройку", "постройки", "построек"])}`;
+                      const count = `${placed.length} ${pluralRu(placed.length, ["объект", "объекта", "объектов"])}`;
                       if (confirm(`Убрать ${count}?`)) engine?.clearPlaced();
                     }}
                     className={chip(false)}
@@ -1028,15 +1133,16 @@ export function Map3DView({
 }
 
 const STATUS_TEXT: Record<LiveStatus, string> = {
-  off: "Сейчас вас никто не видит, а постройки хранятся только в этом браузере.",
+  off: "Сейчас вас никто не видит, а постройки и враги хранятся только в этом браузере.",
   connecting: "Подключаюсь…",
-  on: "Вас видят. Постройки, гранаты и метки общие.",
+  on: "Вас видят. Постройки, враги, гранаты и метки общие.",
   lost: "Нет связи с остальными, пробую снова…",
 };
 
 function PeoplePanel({
   rooms,
   room,
+  lobby,
   status,
   people,
   lead,
@@ -1048,6 +1154,7 @@ function PeoplePanel({
 }: {
   rooms: RoomOption[];
   room: string | null;
+  lobby: ReactNode;
   status: LiveStatus;
   people: Person[];
   lead: SceneState["lead"];
@@ -1073,6 +1180,7 @@ function PeoplePanel({
           <Icon path={CLOSE} size={20} />
         </button>
       </div>
+      {lobby}
       <div className="flex flex-wrap gap-2">
         <FilterChip isSelected={room === null} onClick={() => onRoom(null)}>
           Один

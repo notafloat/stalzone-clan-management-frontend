@@ -19,13 +19,12 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MeshBVH } from "three-mesh-bvh";
 import {
-  FUSE_SECONDS,
+  stanceOfEnemy,
   STRUCTURES,
   structureOf,
   type Box,
   type Placed,
   type StructureKind,
-  type Vec3,
 } from "@/lib/map3d/field";
 import {
   mapFilePath,
@@ -33,11 +32,9 @@ import {
   type StructureModel,
   type StructureModels,
 } from "@/lib/map3d/manifest";
-import { castRay, type Collider, type Hit } from "./world";
+import { castRay, type Collider } from "./world";
 
 const UP = new Vector3(0, 1, 0);
-const GRENADE_GRAVITY = 16;
-const GRENADE_STEP = 1 / 40;
 /** The pictures of the game are dark: its light is brighter than the one here. */
 const MODEL_LIGHT = 2.2;
 
@@ -68,7 +65,11 @@ function boxesOf(kind: StructureKind) {
       return box;
     }),
   );
-  return prepare(geometry);
+  // A box has six sides of two triangles, in the order of the list.
+  const solid = Array.from(geometry.getIndex()!.array).filter(
+    (_, i) => !boxes[Math.floor(i / 36)].isAir,
+  );
+  return prepare(geometry, new BufferAttribute(new Uint32Array(solid), 1));
 }
 
 async function fetchMapFile({ file }: MapFile) {
@@ -200,12 +201,19 @@ export class StructureLooks {
   }
 }
 
+/** Of the boxes an enemy is made of. */
+const HEAD_BOX = 3;
+/** How far past the middle of an enemy one may point. */
+const ENEMY_REACH = 0.4;
+
 type Standing = { placed: Placed; mesh: Mesh; collider: Collider };
 
 /** What has been put up on the map. */
 export class Structures {
   readonly group = new Group();
   private readonly standing = new Map<string, Standing>();
+  /** Taken in hand to be put elsewhere: until then it is nowhere. */
+  private lifted: string | null = null;
   private readonly ghostMaterial = new MeshBasicMaterial({
     transparent: true,
     opacity: 0.55,
@@ -222,6 +230,17 @@ export class Structures {
     this.group.add(this.ghost);
   }
 
+  lift(id: string | null) {
+    this.lifted = id;
+  }
+
+  private get present() {
+    return [...this.standing.values()].filter(
+      ({ placed }) => placed.id !== this.lifted,
+    );
+  }
+
+  /** With what is in hand, as it still counts and is saved. */
   get all(): Placed[] {
     return [...this.standing.values()].map(({ placed }) => placed);
   }
@@ -266,17 +285,66 @@ export class Structures {
   }
 
   get colliders(): Collider[] {
-    return [...this.standing.values()].map(({ collider }) => collider);
+    return this.present.map(({ collider }) => collider);
+  }
+
+  /** Those that stop looks and bullets: nobody hides behind an enemy. */
+  get covers(): Collider[] {
+    return this.present
+      .filter(({ placed }) => !stanceOfEnemy(placed.kind))
+      .map(({ collider }) => collider);
+  }
+
+  get enemies() {
+    return this.present.filter(({ placed }) => stanceOfEnemy(placed.kind));
   }
 
   /** The first one on the way, unless something of the map is before it. */
   find(ray: Ray, far: number) {
     let found: { placed: Placed; distance: number } | null = null;
-    for (const { placed, collider } of this.standing.values()) {
+    for (const { placed, collider } of this.present) {
       const hit = castRay([collider], ray, found?.distance ?? far);
       if (hit) found = { placed, distance: hit.distance };
+      else if (stanceOfEnemy(placed.kind)) {
+        // Between the legs or past an elbow it is them all the same.
+        const { min, max } = collider.box;
+        const middle = collider.box.getCenter(new Vector3());
+        const near = new Vector3();
+        const off = ray.distanceSqToSegment(
+          middle.clone().setY(min.y),
+          middle.clone().setY(max.y),
+          near,
+        );
+        const distance = near.distanceTo(ray.origin);
+        const isFirst = distance < (found?.distance ?? far);
+        if (off < ENEMY_REACH ** 2 && isFirst) found = { placed, distance };
+      }
     }
     return found?.placed ?? null;
+  }
+
+  /** The first enemy a bullet goes into, the way they are turned now. */
+  hitEnemy(ray: Ray, far: number) {
+    let first: { placed: Placed; point: Vector3; isHead: boolean } | null =
+      null;
+    let reach = far;
+    for (const { placed, mesh, collider } of this.enemies) {
+      mesh.updateMatrixWorld();
+      const matrix = mesh.matrixWorld;
+      const inverse = matrix.clone().invert();
+      const box = mesh.geometry.boundingBox!.clone().applyMatrix4(matrix);
+      const hit = castRay([{ ...collider, matrix, inverse, box }], ray, reach);
+      if (!hit) continue;
+      reach = hit.distance;
+      const boxes: readonly Box[] = structureOf(placed.kind).boxes;
+      const head = boxes[HEAD_BOX];
+      const place = hit.point.clone().applyMatrix4(inverse);
+      const isHead = place
+        .toArray()
+        .every((at, i) => Math.abs(at - head.at[i]) <= head.size[i] / 2 + 0.01);
+      first = { placed, point: hit.point, isHead };
+    }
+    return first;
   }
 
   showGhost(
@@ -298,8 +366,9 @@ export class Structures {
 
   /** Beyond the limit of sight they aren't drawn, as in the game. */
   showWithin(centre: Vector3, limit: number) {
-    for (const { mesh } of this.standing.values()) {
-      mesh.visible = mesh.position.distanceTo(centre) <= limit;
+    for (const { placed, mesh } of this.standing.values()) {
+      const isHere = placed.id !== this.lifted;
+      mesh.visible = isHere && mesh.position.distanceTo(centre) <= limit;
     }
   }
 
@@ -311,51 +380,8 @@ export class Structures {
 export const isStructureKind = (kind: string): kind is StructureKind =>
   STRUCTURES.some(({ id }) => id === kind);
 
-/** Where a thrown grenade is after a time, until it touches something. */
-export const flightPoint = (
-  from: Vec3,
-  velocity: Vec3,
-  seconds: number,
-  target: Vector3,
-) =>
-  target.set(
-    from[0] + velocity[0] * seconds,
-    from[1] + velocity[1] * seconds - (GRENADE_GRAVITY * seconds ** 2) / 2,
-    from[2] + velocity[2] * seconds,
-  );
-
-export type Flight = { points: Vector3[]; end: Vector3; seconds: number };
-
-export function simulateThrow(
-  from: Vector3,
-  velocity: Vector3,
-  cast: (ray: Ray, far: number) => Hit | null,
-): Flight {
-  const start = from.toArray();
-  const speed = velocity.toArray();
-  const points = [from.clone()];
-  const ray = new Ray();
-  let last = from.clone();
-  for (let time = GRENADE_STEP; time <= FUSE_SECONDS; time += GRENADE_STEP) {
-    const next = flightPoint(start, speed, time, new Vector3());
-    const length = next.distanceTo(last);
-    ray.origin.copy(last);
-    ray.direction.subVectors(next, last).normalize();
-    const hit = cast(ray, length);
-    if (hit) {
-      // A little off the surface, or what comes out of it would be inside.
-      const end = hit.point.addScaledVector(hit.normal, 0.05);
-      points.push(end);
-      return { points, end, seconds: time };
-    }
-    points.push(next);
-    last = next;
-  }
-  return { points, end: last, seconds: FUSE_SECONDS };
-}
-
-/** A line of the flight, made of thin boxes so that it can be seen on any screen. */
-export class FlightLine {
+/** A line made of thin boxes, so that it can be seen on any screen. */
+export class PathLine {
   readonly group = new Group();
   private readonly material: MeshBasicMaterial;
   private readonly geometry = new BoxGeometry(1, 1, 1);

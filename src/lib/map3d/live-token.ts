@@ -15,6 +15,8 @@ type Claims = {
   canClear: boolean;
   /** May show the others the map through their own camera. */
   canLead: boolean;
+  /** When the connection ends, in milliseconds. After that the site is asked again. */
+  endsAt?: number;
 };
 
 /** `scripts/live.mjs` has no other way to know who connects. It checks this in the same way. */

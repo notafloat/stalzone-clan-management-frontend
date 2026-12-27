@@ -89,6 +89,10 @@ export class Walker {
 
   constructor(private readonly collidersIn: CollidersIn) {}
 
+  get isMoving() {
+    return Math.hypot(this.velocity.x, this.velocity.z) > 0.5;
+  }
+
   /** Follows the stance and the ground smoothly. */
   get eyeHeight() {
     return this.stanceEyes + this.eyesBehind;
@@ -120,10 +124,33 @@ export class Walker {
   }
 
   canStand(point: Vector3) {
+    return this.fits(point, "stand");
+  }
+
+  fits(point: Vector3, stance: Stance) {
     return (
-      this.hasHeadroom(point, "stand") &&
-      this.pushFrom(point, "stand").length() < 0.05
+      this.hasHeadroom(point, stance) &&
+      this.pushFrom(point, stance).length() < 0.05
     );
+  }
+
+  /** The same place, a little to the side if a wall next to it is in the way. */
+  besideWalls(point: Vector3, stance: Stance) {
+    if (this.fits(point, stance)) return point;
+    const aside = point.clone().add(this.pushFrom(point, stance));
+    const floor = this.floorUnder(aside, 0.25, 0.25);
+    if (floor === null || aside.distanceTo(point) > RADII[stance]) return null;
+    aside.y = floor;
+    return this.fits(aside, stance) ? aside : null;
+  }
+
+  /** The first thing on the way that a player can't go through. */
+  cast(from: Vector3, direction: Vector3, far: number) {
+    ray.origin.copy(from);
+    ray.direction.copy(direction);
+    const end = ray.at(far, new Vector3());
+    const box = new Box3().setFromPoints([from, end]).expandByScalar(0.05);
+    return castRay(this.collidersIn(box), ray, far);
   }
 
   /** Down to the first floor under the point, if there is one. */

@@ -46,6 +46,8 @@ import {
   type TemplateSettings,
 } from "@/lib/settings/settings";
 import { useSaveQueue } from "@/lib/use-save-queue";
+import { GuestAccess } from "@/components/map3d/GuestAccess";
+import { useGuestLinks } from "@/components/map3d/use-guest-links";
 import { AccessTab } from "./AccessTab";
 
 const TABS = [
@@ -53,6 +55,7 @@ const TABS = [
   { value: "inactivity", label: "Неактивность" },
   { value: "kv", label: "Явка на КВ" },
   { value: "access", label: "Доступ" },
+  { value: "guests", label: "Лобби 3D-карты" },
 ] as const;
 type TabId = (typeof TABS)[number]["value"];
 
@@ -126,7 +129,9 @@ export function AdminView({
   /** To the current lineup, which takes access to the squads. */
   canApplyTemplates: boolean;
 }) {
-  const tabs = TABS.filter(({ value }) => value !== "access" || access);
+  const tabs = TABS.filter(
+    ({ value }) => access || (value !== "access" && value !== "guests"),
+  );
   const [tab, setTab] = useState<TabId>(
     tabs.find(({ value }) => value === initialTab)?.value ?? "templates",
   );
@@ -150,6 +155,7 @@ export function AdminView({
         <InactivityTab initial={initialRules} members={members} />
       )}
       {tab === "kv" && <KvTab initial={initialKvRules} wars={wars} />}
+      {tab === "guests" && access && <GuestsTab />}
       {tab === "access" && access && <AccessTab initial={access} me={me} />}
     </>
   );
@@ -693,5 +699,13 @@ function KvTab({ initial, wars }: { initial: KvRules; wars: KvWar[] }) {
       </div>
       <SaveState status={status} />
     </>
+  );
+}
+
+function GuestsTab() {
+  return (
+    <div className="max-w-160">
+      <GuestAccess {...useGuestLinks(true)} managesAll />
+    </div>
   );
 }

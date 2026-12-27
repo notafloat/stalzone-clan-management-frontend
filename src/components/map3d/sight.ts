@@ -11,7 +11,8 @@ import {
   type Scene,
   type WebGLRenderer,
 } from "three";
-import type { Stance, Vec3 } from "@/lib/map3d/field";
+import type { Sector, Stance, Vec3 } from "@/lib/map3d/field";
+import { headAt } from "./enemies";
 import type { MapUniforms } from "./materials";
 import { HEIGHTS } from "./walker";
 
@@ -45,6 +46,47 @@ void main() {
 
 const NOTHING = new Color(1, 1, 1);
 
+/** Draws the scene as distances from a point. */
+export class DistancePass {
+  private readonly material = new RawShaderMaterial({
+    glslVersion: GLSL3,
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    uniforms: { uFrom: { value: new Vector3() }, uFar: { value: 1 } },
+    side: DoubleSide,
+  });
+
+  /** `blocking` is what stops a look. The rest of the scene stays out of it. */
+  draw(
+    scene: Scene,
+    blocking: Object3D[],
+    from: Vector3,
+    far: number,
+    render: () => void,
+  ) {
+    this.material.uniforms.uFrom.value.copy(from);
+    this.material.uniforms.uFar.value = far;
+    const hidden = scene.children.filter(
+      (child) =>
+        child.visible &&
+        !("isLight" in child) &&
+        !blocking.includes(child as Object3D),
+    );
+    for (const child of hidden) child.visible = false;
+    const { background } = scene;
+    scene.background = NOTHING;
+    scene.overrideMaterial = this.material;
+    render();
+    scene.overrideMaterial = null;
+    scene.background = background;
+    for (const child of hidden) child.visible = true;
+  }
+
+  dispose() {
+    this.material.dispose();
+  }
+}
+
 /**
  * What can be seen from one place. The map is drawn from there in all directions, only as
  * distances, and then its shader checks every point of it against that.
@@ -52,12 +94,14 @@ const NOTHING = new Color(1, 1, 1);
 export class Sight {
   readonly at = new Vector3();
   stance: Stance = "stand";
+  /** Null for whoever can look around. */
+  sector: Sector | null = null;
   isOn = false;
   /** Something around has changed since it was drawn. */
   isStale = false;
   private readonly target: WebGLCubeRenderTarget;
   private readonly camera: CubeCamera;
-  private readonly material: RawShaderMaterial;
+  private readonly pass = new DistancePass();
 
   constructor(
     private readonly renderer: WebGLRenderer,
@@ -70,18 +114,12 @@ export class Sight {
       generateMipmaps: false,
     });
     this.camera = new CubeCamera(0.05, 1000, this.target);
-    this.material = new RawShaderMaterial({
-      glslVersion: GLSL3,
-      vertexShader: VERTEX,
-      fragmentShader: FRAGMENT,
-      uniforms: { uFrom: { value: new Vector3() }, uFar: { value: 1 } },
-      side: DoubleSide,
-    });
   }
 
-  show(at: Vector3, stance: Stance) {
+  show(at: Vector3, stance: Stance, sector: Sector | null = null) {
     this.at.copy(at);
     this.stance = stance;
+    this.sector = sector;
     this.isOn = true;
     this.isStale = true;
   }
@@ -91,6 +129,7 @@ export class Sight {
   }
 
   get eye() {
+    if (this.sector) return headAt(this.at, this.stance, this.sector.turn);
     const { x, y, z } = this.at;
     return new Vector3(x, y + HEIGHTS[this.stance].eyes, z);
   }
@@ -101,6 +140,7 @@ export class Sight {
       ? {
           at: at.map((value) => Math.round(value * 100) / 100) as Vec3,
           stance: this.stance,
+          sector: this.sector,
         }
       : null;
   }
@@ -109,31 +149,25 @@ export class Sight {
   update(scene: Scene, blocking: Object3D[], far: number) {
     this.isStale = false;
     const { eye } = this;
-    this.material.uniforms.uFrom.value.copy(eye);
-    this.material.uniforms.uFar.value = far;
-    const hidden = scene.children.filter(
-      (child) =>
-        child.visible &&
-        !("isLight" in child) &&
-        !blocking.includes(child as Object3D),
-    );
-    for (const child of hidden) child.visible = false;
-    const { background } = scene;
-    scene.background = NOTHING;
-    scene.overrideMaterial = this.material;
-    this.camera.position.copy(eye);
-    this.camera.update(this.renderer, scene);
-    scene.overrideMaterial = null;
-    scene.background = background;
-    for (const child of hidden) child.visible = true;
+    this.pass.draw(scene, blocking, eye, far, () => {
+      this.camera.position.copy(eye);
+      this.camera.update(this.renderer, scene);
+    });
 
     this.uniforms.uSightAt.value.copy(eye);
     this.uniforms.uSightFar.value = far;
+    const { turn, angle } = this.sector ?? { turn: 0, angle: Math.PI * 2 };
+    this.uniforms.uSightSector.value.set(
+      -Math.sin(turn),
+      -Math.cos(turn),
+      // All around, also with what the rounding does to the angle.
+      angle > 6.28 ? -2 : Math.cos(angle / 2),
+    );
     this.uniforms.uSight.value = this.target.texture;
   }
 
   dispose() {
     this.target.dispose();
-    this.material.dispose();
+    this.pass.dispose();
   }
 }

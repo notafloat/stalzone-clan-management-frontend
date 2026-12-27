@@ -1,0 +1,1 @@
+ALTER TABLE "map3d_links" ADD COLUMN "owner_id" text;

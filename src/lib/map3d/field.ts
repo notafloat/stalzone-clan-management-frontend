@@ -12,6 +12,8 @@ export type Box = {
   colour: string;
   /** Turned about the length of the structure, for a roof. Radians. */
   tilt?: number;
+  /** Only drawn: it stops nobody. */
+  isAir?: boolean;
 };
 
 const STEEL = "#6b7076";
@@ -21,6 +23,11 @@ const SAND = "#b39a6b";
 const MESH = "#8d8f83";
 const CANVAS = "#5c6345";
 const CANVAS_DARK = "#4a5138";
+const ENEMY = "#b3312a";
+const ENEMY_DARK = "#4d1f1c";
+const GUN = "#26282b";
+
+export const MAX_ENEMIES = 20;
 
 /**
  * The names, the sizes and how many a clan may have at once are the game's. The boxes are only a
@@ -90,6 +97,67 @@ export const STRUCTURES = [
       { at: [0, 2.8, 0], size: [2.4, 0.4, 2.4], colour: CANVAS_DARK },
     ],
   },
+  // Not of the game: enemies to practise with. They stand, are saved and are
+  // taken away like all the rest, and look where the back of a structure is.
+  {
+    id: "enemy",
+    label: "Враг стоя",
+    short: "Стоя",
+    limit: MAX_ENEMIES,
+    countsAs: "enemy",
+    stance: "stand",
+    boxes: [
+      { at: [0, 1.12, 0], size: [0.5, 0.75, 0.28], colour: ENEMY },
+      { at: [-0.13, 0.375, 0], size: [0.19, 0.75, 0.24], colour: ENEMY_DARK },
+      { at: [0.13, 0.375, 0], size: [0.19, 0.75, 0.24], colour: ENEMY_DARK },
+      { at: [0, 1.65, 0], size: [0.26, 0.28, 0.28], colour: ENEMY_DARK },
+      {
+        at: [0.2, 1.25, -0.42],
+        size: [0.07, 0.1, 0.86],
+        colour: GUN,
+        isAir: true,
+      },
+    ],
+  },
+  {
+    id: "enemy-crouch",
+    label: "Враг в приседе",
+    short: "Присед",
+    limit: MAX_ENEMIES,
+    countsAs: "enemy",
+    stance: "crouch",
+    boxes: [
+      { at: [0, 0.82, 0], size: [0.5, 0.62, 0.3], colour: ENEMY },
+      { at: [-0.14, 0.26, 0.08], size: [0.2, 0.52, 0.5], colour: ENEMY_DARK },
+      { at: [0.14, 0.26, 0.08], size: [0.2, 0.52, 0.5], colour: ENEMY_DARK },
+      { at: [0, 1.24, -0.03], size: [0.26, 0.26, 0.28], colour: ENEMY_DARK },
+      {
+        at: [0.2, 0.95, -0.42],
+        size: [0.07, 0.1, 0.86],
+        colour: GUN,
+        isAir: true,
+      },
+    ],
+  },
+  {
+    id: "enemy-prone",
+    label: "Враг лёжа",
+    short: "Лёжа",
+    limit: MAX_ENEMIES,
+    countsAs: "enemy",
+    stance: "prone",
+    boxes: [
+      { at: [0, 0.2, 0.55], size: [0.5, 0.28, 0.8], colour: ENEMY },
+      { at: [0, 0.15, 1.35], size: [0.42, 0.24, 0.82], colour: ENEMY_DARK },
+      { at: [0, 0.45, 0.05], size: [0.26, 0.26, 0.28], colour: ENEMY_DARK },
+      {
+        at: [0.2, 0.35, -0.5],
+        size: [0.07, 0.1, 0.9],
+        colour: GUN,
+        isAir: true,
+      },
+    ],
+  },
 ] as const satisfies readonly {
   id: string;
   label: string;
@@ -97,12 +165,17 @@ export const STRUCTURES = [
   limit: number | null;
   /** Kinds with the same one share their limit. */
   countsAs?: string;
+  /** Of an enemy. */
+  stance?: Stance;
   boxes: readonly Box[];
 }[];
 
 export type StructureKind = (typeof STRUCTURES)[number]["id"];
 
-/** Radius, time and whom it works on are from the game's item database. */
+/**
+ * Radius, time and whom it works on are from the game's item database, colours
+ * from the labels on the grenades.
+ */
 export const GRENADES = [
   {
     id: "smoke",
@@ -110,7 +183,7 @@ export const GRENADES = [
     radius: 6,
     seconds: 30,
     target: "Все",
-    colour: "#cfd4d8",
+    colour: "#cfd0cb",
   },
   {
     id: "napalm",
@@ -118,7 +191,7 @@ export const GRENADES = [
     radius: 4,
     seconds: 10,
     target: "Противники",
-    colour: "#ff7a1f",
+    colour: "#ff8a1f",
   },
   {
     id: "heal",
@@ -126,7 +199,7 @@ export const GRENADES = [
     radius: 5,
     seconds: 15,
     target: "Союзники",
-    colour: "#5fd36a",
+    colour: "#3fd06a",
   },
   {
     id: "flash",
@@ -134,7 +207,7 @@ export const GRENADES = [
     radius: 12,
     seconds: 3,
     target: "Все",
-    colour: "#fff3b0",
+    colour: "#5fd0f5",
   },
   {
     id: "thunder",
@@ -143,7 +216,7 @@ export const GRENADES = [
     // It works for 0.1 s. Longer here, or nobody would see where.
     seconds: 1.5,
     target: "Противники",
-    colour: "#8fb8ff",
+    colour: "#f2dc2e",
   },
   {
     id: "stink",
@@ -151,20 +224,100 @@ export const GRENADES = [
     radius: 5,
     seconds: 10,
     target: "Противники",
-    colour: "#b7c43a",
+    colour: "#a89d34",
+  },
+  // For the launcher under the barrel. Of the ones with the contents of a hand
+  // grenade the database only has the names, so they work the way those do.
+  {
+    id: "vog",
+    label: "ВОГ-25",
+    radius: 6,
+    // It is over at once. Longer here, or nobody would see where.
+    seconds: 2,
+    target: "Все",
+    colour: "#8d9560",
+  },
+  {
+    id: "vog-jump",
+    label: "ВОГ-25П",
+    radius: 6,
+    seconds: 2,
+    target: "Все",
+    colour: "#b58b4a",
+  },
+  {
+    id: "vog-smoke",
+    label: "ВОГ «Завеса»",
+    radius: 6,
+    seconds: 30,
+    target: "Все",
+    colour: "#cfd0cb",
+  },
+  {
+    id: "vog-napalm",
+    label: "ВОГ «Напалм»",
+    radius: 4,
+    seconds: 10,
+    target: "Противники",
+    colour: "#ff8a1f",
+  },
+  {
+    id: "vog-heal",
+    label: "ВОГ «Подорожник»",
+    radius: 5,
+    seconds: 15,
+    target: "Союзники",
+    colour: "#3fd06a",
+  },
+  {
+    id: "vog-flash",
+    label: "ВОГ «Искра»",
+    radius: 12,
+    seconds: 3,
+    target: "Все",
+    colour: "#5fd0f5",
+  },
+  {
+    id: "vog-stink",
+    label: "ВОГ «Вонючка»",
+    radius: 5,
+    seconds: 10,
+    target: "Противники",
+    colour: "#a89d34",
   },
 ] as const;
 
 export type GrenadeKind = (typeof GRENADES)[number]["id"];
 
+/** Shot from the launcher under the barrel, not thrown. */
+export const isRound = (kind: GrenadeKind) => kind.startsWith("vog");
+
+export type EffectKind =
+  "smoke" | "napalm" | "heal" | "flash" | "thunder" | "stink" | "blast";
+
+/** What comes out of it, the same for a grenade and for a round. */
+export function effectOf(kind: GrenadeKind): EffectKind {
+  if (kind === "vog" || kind === "vog-jump") return "blast";
+  return kind.replace("vog-", "") as EffectKind;
+}
+
+/** Over in a moment: how long it is shown says nothing about the game. */
+export const isInstant = (kind: GrenadeKind) =>
+  ["thunder", "blast"].includes(effectOf(kind));
+
 /** They go off when they touch something, or after this long. */
-export const FUSE_SECONDS = 5;
+export const fuseOf = (kind: GrenadeKind) => (isRound(kind) ? 8 : 5);
 
 export const structureOf = (kind: StructureKind) =>
   STRUCTURES.find(({ id }) => id === kind)!;
 const countsAs = (kind: StructureKind) => {
   const structure = structureOf(kind);
   return "countsAs" in structure ? structure.countsAs : kind;
+};
+/** Null for what isn't an enemy. */
+export const stanceOfEnemy = (kind: StructureKind): Stance | null => {
+  const structure = structureOf(kind);
+  return "stance" in structure ? structure.stance : null;
 };
 /** How many of the kind stand, with those that share its limit. */
 export const countPlaced = (placed: readonly Placed[], kind: StructureKind) =>
@@ -197,6 +350,14 @@ export type Throw = {
 export const STANCES = ["stand", "crouch", "prone"] as const;
 export type Stance = (typeof STANCES)[number];
 
+/** What the body does besides standing and walking. */
+export const MOVES = ["air", "hang", "climb", "ladder", "back"] as const;
+export type Move = (typeof MOVES)[number];
+
+/** What the arms do. Otherwise they carry the gun. */
+export const ARMS = ["gun", "aim", "grenade", "cocked"] as const;
+export type Arms = (typeof ARMS)[number];
+
 /** Where a player is and looks. Sent up to ten times a second, so it is short. */
 export type Pose = {
   at: Vec3;
@@ -205,6 +366,8 @@ export type Pose = {
   stance: Stance;
   /** Looks from above or flies, so nobody stands at `at`. */
   isAway: boolean;
+  move?: Move;
+  arms?: Arms;
 };
 
 export type Person = {
@@ -214,6 +377,9 @@ export type Person = {
   number: number;
   pose: Pose | null;
 };
+
+/** Which way somebody looks, and how wide. Radians. */
+export type Sector = { turn: number; angle: number };
 
 /** Where the camera of the one who leads is, and what they show the others with it. */
 export type CameraView = {
@@ -227,7 +393,8 @@ export type CameraView = {
   /** Everything higher is hidden, from above. */
   cut: number | null;
   ruler: [Vec3, Vec3] | null;
-  sight: { at: Vec3; stance: Stance } | null;
+  /** The sector is only there for an enemy: everybody else looks around. */
+  sight: { at: Vec3; stance: Stance; sector?: Sector | null } | null;
 };
 
 /** What was put up at once, from a saved plan. */
@@ -235,6 +402,9 @@ export type Layout = {
   name: string;
   placed: Placed[];
 };
+
+/** From the gun of a player. `hit` is the id of another one who was in the way. */
+export type Shot = { from: Vec3; to: Vec3; hit?: string };
 
 /** What a browser sends. */
 export type ToServer =
@@ -244,6 +414,7 @@ export type ToServer =
   | { t: "clear" }
   | { t: "throw"; thrown: Omit<Throw, "by"> }
   | { t: "ping"; at: Vec3 }
+  | ({ t: "shot" } & Shot)
   | { t: "load"; layout: Layout }
   | { t: "lead"; isOn: boolean }
   | { t: "view"; view: CameraView };
@@ -268,6 +439,7 @@ export type ToBrowser =
   | { t: "remove"; ids: string[] }
   | { t: "throw"; thrown: Throw }
   | { t: "ping"; at: Vec3; by: string }
+  | ({ t: "shot" } & Shot)
   | { t: "loaded"; layout: Layout; by: string }
   | { t: "lead"; id: string | null }
   | { t: "view"; view: CameraView }
@@ -293,13 +465,21 @@ const isId = (value: unknown): value is string =>
   typeof value === "string" && /^[\w-]{1,40}$/.test(value);
 
 export function parsePose(value: unknown): Pose | null {
-  const { at, yaw, pitch, stance, isAway } = (value ?? {}) as Pose;
+  const { at, yaw, pitch, stance, isAway, move, arms } = (value ?? {}) as Pose;
   return isVector(at) &&
     isNumber(yaw, 100) &&
     isNumber(pitch, 100) &&
     STANCES.includes(stance) &&
     typeof isAway === "boolean"
-    ? { at, yaw, pitch, stance, isAway }
+    ? {
+        at,
+        yaw,
+        pitch,
+        stance,
+        isAway,
+        ...(MOVES.includes(move!) && { move }),
+        ...(ARMS.includes(arms!) && { arms }),
+      }
     : null;
 }
 
@@ -320,7 +500,7 @@ export function parseThrow(value: unknown): Omit<Throw, "by"> | null {
     isVector(from) &&
     isVector(velocity, MAX_SPEED) &&
     isVector(to) &&
-    isNumber(flight, FUSE_SECONDS) &&
+    isNumber(flight, fuseOf(kind)) &&
     flight >= 0
     ? { id, kind, from, velocity, to, flight }
     : null;
@@ -360,7 +540,12 @@ function parseView(value: unknown): CameraView | null {
       (Array.isArray(ruler) &&
         ruler.length === 2 &&
         ruler.every((end) => isVector(end)))) &&
-    (sight === null || (isVector(sight?.at) && STANCES.includes(sight.stance)));
+    (sight === null ||
+      (isVector(sight?.at) &&
+        STANCES.includes(sight.stance) &&
+        (!sight.sector ||
+          (isNumber(sight.sector.turn, 100) &&
+            isNumber(sight.sector.angle, 7)))));
   if (!isValid) return null;
   return {
     isTop,
@@ -370,7 +555,13 @@ function parseView(value: unknown): CameraView | null {
     metres,
     cut,
     ruler,
-    sight: sight && { at: sight.at, stance: sight.stance },
+    sight: sight && {
+      at: sight.at,
+      stance: sight.stance,
+      sector: sight.sector
+        ? { turn: sight.sector.turn, angle: sight.sector.angle }
+        : null,
+    },
   };
 }
 
@@ -399,6 +590,12 @@ export function parseMessage(text: string): ToServer | null {
       return isId(value.id) ? { t: "remove", id: value.id } : null;
     case "ping":
       return isVector(value.at) ? { t: "ping", at: value.at } : null;
+    case "shot": {
+      const { from, to, hit } = value;
+      return isVector(from) && isVector(to)
+        ? { t: "shot", from, to, ...(isId(hit) && { hit }) }
+        : null;
+    }
     case "clear":
       return { t: "clear" };
     case "load": {
@@ -425,6 +622,6 @@ export function whyNotPlaced(placed: readonly Placed[], kind: StructureKind) {
     return `${label}: можно поставить не больше ${limit}`;
   }
   return placed.length >= MAX_PLACED
-    ? `На карте не больше ${MAX_PLACED} построек`
+    ? `На карте не больше ${MAX_PLACED} построек и врагов`
     : null;
 }

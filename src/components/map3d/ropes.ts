@@ -64,7 +64,7 @@ const ropes = ROPES.map(
 );
 
 /** False if a wall is between them. */
-type IsClear = (from: Vector3, to: Vector3) => boolean;
+export type IsClear = (from: Vector3, to: Vector3) => boolean;
 
 type Reachable = { rope: Rope; along: number; hold: Vector3 };
 
@@ -170,7 +170,7 @@ export class RopeRide {
     // Through a hole in the wall or onto the floor below, or else up to the edge of a roof.
     const spot = isAtBottom
       ? null
-      : (this.findSpot(feet, 1) ?? this.findSpot(feet, HANG + 2));
+      : (this.spotAround(feet, 1) ?? this.spotAround(feet, HANG + 2));
     if (!spot) {
       walker.carry(feet, new Vector3());
       return false;
@@ -179,43 +179,57 @@ export class RopeRide {
     return true;
   }
 
+  private spotAround(feet: Vector3, reach: number) {
+    const { walker, isClear, rope } = this;
+    return findSpot(walker, isClear, feet, reach, rope.isUpright);
+  }
+
   private liftAt(hands: Vector3) {
     if (this.rope.isUpright) return 0;
     const below = hands.clone().addScaledVector(UP, -HANG);
     const floor = this.walker.floorUnder(below, HANG - 0.3, 0);
     return floor === null ? 0 : floor - below.y;
   }
+}
 
-  /** The closest place to stand on around the end of the rope. */
-  private findSpot(feet: Vector3, reach: number) {
-    const chest = feet.clone().addScaledVector(UP, SHOULDERS);
-    let best: Vector3 | null = null;
-    let least = Infinity;
-    for (let radius = 0; radius <= 2.6; radius += 0.2) {
-      for (let i = 0; i < (radius ? 16 : 1); i++) {
-        const angle = (i / 16) * Math.PI * 2;
-        const spot = feet.clone();
-        spot.x += Math.cos(angle) * radius;
-        spot.z += Math.sin(angle) * radius;
-        const floor = this.walker.floorUnder(spot, reach, 2.2);
-        if (floor === null) continue;
-        spot.y = floor;
-        const rise = floor - feet.y;
-        // Nobody climbs up to step off onto a ledge further down.
-        const weight = this.rope.isUpright && rise < 0 ? 2 : 0.5;
-        const slip = this.walker.isFirmAt(spot) ? 0 : 1.5;
-        const cost = radius + Math.abs(rise) * weight + slip;
-        if (cost >= least || !this.walker.canStand(spot)) continue;
-        const above = spot.clone().addScaledVector(UP, SHOULDERS);
-        const corner = chest.clone().setY(Math.max(chest.y, above.y));
-        // From the spot, as the rope would be in the way of a look that starts in it.
-        if (!this.isClear(above, corner)) continue;
-        least = cost;
-        best = spot;
-      }
+/**
+ * The closest place to stand on around the feet, up to `reach` above them.
+ * With `isAtTop` nobody wants one that is further down.
+ */
+export function findSpot(
+  walker: Walker,
+  isClear: IsClear,
+  feet: Vector3,
+  reach: number,
+  isAtTop: boolean,
+) {
+  const chest = feet.clone().addScaledVector(UP, SHOULDERS);
+  let best: Vector3 | null = null;
+  let least = Infinity;
+  for (let radius = 0; radius <= 2.6; radius += 0.2) {
+    for (let i = 0; i < (radius ? 16 : 1); i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const spot = feet.clone();
+      spot.x += Math.cos(angle) * radius;
+      spot.z += Math.sin(angle) * radius;
+      const floor = walker.floorUnder(spot, reach, 2.2);
+      if (floor === null) continue;
+      spot.y = floor;
+      const rise = floor - feet.y;
+      // Nobody climbs up to step off onto a ledge further down.
+      const weight = isAtTop && rise < 0 ? 2 : 0.5;
+      const slip = walker.isFirmAt(spot) ? 0 : 1.5;
+      const cost = radius + Math.abs(rise) * weight + slip;
+      if (cost >= least || !walker.canStand(spot)) continue;
+      const above = spot.clone().addScaledVector(UP, SHOULDERS);
+      const corner = chest.clone().setY(Math.max(chest.y, above.y));
+      // From the spot, as the rope would be in the way of a look that starts in it.
+      if (!isClear(above, corner)) continue;
+      least = cost;
+      best = spot;
     }
-    return best;
   }
+  return best;
 }
 
 /** The ropes in a bright colour, and faintly through the walls before them. */

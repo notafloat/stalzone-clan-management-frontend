@@ -1,16 +1,50 @@
-import { GRENADES, STRUCTURES } from "@/lib/map3d/field";
+import {
+  GRENADES,
+  isRound,
+  stanceOfEnemy,
+  STRUCTURES,
+} from "@/lib/map3d/field";
+import { SCOPES, type ScopeId } from "@/lib/map3d/weapons";
+import type { Action } from "./actions";
 import type { Tool } from "./tools";
 
-export type WheelKind = "structures" | "grenades";
+export type WheelKind =
+  "structures" | "grenades" | "rounds" | "enemies" | "scopes";
 
-export const WHEELS: Record<WheelKind, { title: string; tools: Tool[] }> = {
-  structures: { title: "Постройки", tools: STRUCTURES.map(({ id }) => id) },
-  grenades: { title: "Гранаты", tools: GRENADES.map(({ id }) => id) },
+export type Choice = Tool | Action | ScopeId;
+
+/** What a wheel offers. The one with actions is for something on the map. */
+export type Offer = {
+  kind: WheelKind | "actions";
+  title: string;
+  choices: readonly Choice[];
+};
+
+const KINDS = STRUCTURES.map(({ id }) => id);
+const THROWN = GRENADES.map(({ id }) => id);
+
+export const WHEELS: Record<
+  WheelKind,
+  { title: string; choices: readonly Choice[] }
+> = {
+  structures: {
+    title: "Постройки",
+    choices: KINDS.filter((id) => !stanceOfEnemy(id)),
+  },
+  grenades: {
+    title: "Гранаты",
+    choices: THROWN.filter((id) => !isRound(id)),
+  },
+  rounds: { title: "Подствольник", choices: THROWN.filter(isRound) },
+  enemies: { title: "Враги", choices: KINDS.filter(stanceOfEnemy) },
+  scopes: { title: "Прицелы", choices: SCOPES.map(({ id }) => id) },
 };
 
 export const WHEEL_KEYS: Partial<Record<string, WheelKind>> = {
   KeyC: "structures",
   KeyG: "grenades",
+  KeyB: "enemies",
+  KeyT: "scopes",
 };
 
 /** Pixels. In the hole nothing is chosen. */
@@ -24,22 +58,25 @@ const TAP_MS = 250;
 
 export type Point = { x: number; y: number };
 
-export type WheelView = {
-  kind: WheelKind;
+export type WheelView = Offer & {
   /** The middle, from the corner of the canvas. */
   at: Point;
-  chosen: Tool | null;
+  chosen: Choice | null;
 };
 
-/** The first tool is at the top, the others follow clockwise. */
-function toolAt(kind: WheelKind, { x, y }: Point) {
+export const isAction = (choice: Choice): choice is Action =>
+  choice.startsWith("act-");
+export const isScope = (choice: Choice): choice is ScopeId =>
+  choice.startsWith("scope-");
+
+/** The first choice is at the top, the others follow clockwise. */
+function choiceAt(choices: readonly Choice[], { x, y }: Point) {
   if (Math.hypot(x, y) < WHEEL_HOLE) return null;
-  const { tools } = WHEELS[kind];
   const turn = Math.atan2(x, -y) / (Math.PI * 2);
-  return tools[Math.round((turn + 1) * tools.length) % tools.length];
+  return choices[Math.round((turn + 1) * choices.length) % choices.length];
 }
 
-/** Hold a key, move the mouse towards a thing, and let go. */
+/** Hold a key or the right button, move the mouse towards a thing, and let go. */
 export class ToolWheel {
   private view: WheelView | null = null;
   /** Where the mouse points, from the middle. */
@@ -58,7 +95,7 @@ export class ToolWheel {
   }
 
   /** `pointer` is null if the mouse is caught or not over the canvas. */
-  open(kind: WheelKind, pointer: Point | null, canvas: Point) {
+  open(offer: Offer, pointer: Point | null, canvas: Point) {
     const within = (value: number, size: number) =>
       size < WHEEL_RADIUS * 2
         ? size / 2
@@ -69,7 +106,7 @@ export class ToolWheel {
     this.start = pointer;
     this.openedAt = performance.now();
     this.view = {
-      kind,
+      ...offer,
       at: { x: within(x, canvas.x), y: within(y, canvas.y) },
       chosen: null,
     };
@@ -104,7 +141,7 @@ export class ToolWheel {
   }
 
   /** The key went up. Returns what was chosen, if the wheel is done. */
-  letGo(kind: WheelKind) {
+  letGo(kind: Offer["kind"]) {
     if (this.view?.kind !== kind) return null;
     const { chosen } = this.view;
     if (chosen || performance.now() - this.openedAt > TAP_MS) this.close();
@@ -113,7 +150,7 @@ export class ToolWheel {
 
   private choose() {
     if (!this.view) return;
-    const chosen = toolAt(this.view.kind, this.aim);
+    const chosen = choiceAt(this.view.choices, this.aim);
     if (chosen === this.view.chosen) return;
     this.view = { ...this.view, chosen };
     this.onChange(this.view);

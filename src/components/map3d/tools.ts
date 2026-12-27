@@ -5,6 +5,8 @@ import type { GrenadeKind, StructureKind } from "@/lib/map3d/field";
 export type Tool =
   | StructureKind
   | GrenadeKind
+  /** The player's own, on foot. */
+  | "gun"
   /** Where the player stands. */
   | "stand"
   | "ping"
@@ -17,6 +19,8 @@ export const keyOf = (tool: Tool) => {
   if (tool === "ping") return "Tab";
   if (tool === "ruler") return "L";
   if (tool === "sight") return "O";
+  if (tool === "gun") return "5";
+  if (tool === "vog") return "6";
   return null;
 };
 

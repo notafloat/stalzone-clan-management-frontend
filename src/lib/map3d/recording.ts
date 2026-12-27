@@ -1,6 +1,7 @@
 import {
   isNumber,
   MAX_PLACED,
+  MOVES,
   parsePlaced,
   parsePlacedList,
   parseThrow,
@@ -51,19 +52,24 @@ const MAX_TRACKS = 80;
 
 const AWAY = STANCES.length;
 const GONE = AWAY + 1;
+/** Then what the body does besides standing, crouching and lying. */
+const FIRST_MOVE = GONE + 1;
 const DEGREES = 180 / Math.PI;
 
 /** Null for somebody who isn't on the map any more. */
 export function toSample(time: number, pose: Pose | null): number[] {
   const tenths = Math.round(time * 10);
   if (!pose) return [tenths, 0, 0, 0, 0, 0, GONE];
-  const { at, yaw, pitch, stance, isAway } = pose;
+  const { at, yaw, pitch, stance, isAway, move } = pose;
+  const state = move
+    ? FIRST_MOVE + MOVES.indexOf(move)
+    : STANCES.indexOf(stance);
   return [
     tenths,
     ...at.map((value) => Math.round(value * 10)),
     Math.round((yaw * DEGREES) % 360),
     Math.round(pitch * DEGREES),
-    isAway ? AWAY : STANCES.indexOf(stance),
+    isAway ? AWAY : state,
   ];
 }
 
@@ -120,12 +126,14 @@ export function poseAt(track: Track, time: number): Pose | null {
   const between = (index: number) =>
     from[index] + (to[index] - from[index]) * share;
   const turn = ((((to[4] - from[4]) % 360) + 540) % 360) - 180;
+  const move = MOVES[state - FIRST_MOVE];
   return {
     at: [between(1) / 10, between(2) / 10, between(3) / 10],
     yaw: (from[4] + turn * share) / DEGREES,
     pitch: between(5) / DEGREES,
-    stance: STANCES[state] ?? "stand",
+    stance: move === "back" ? "prone" : (STANCES[state] ?? "stand"),
     isAway: state === AWAY,
+    ...(move && { move }),
   };
 }
 
